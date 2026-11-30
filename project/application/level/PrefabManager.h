@@ -2,6 +2,7 @@
 #include <string>
 #include <unordered_map>
 #include <memory>
+#include "Singleton.h"
 #include "Vector3.h"
 
 /// <summary>
@@ -23,9 +24,10 @@ struct BlockPrefabDefinition {
 /// データ駆動型プレハブ管理クラス（シングルトン）。
 /// 各種プレハブの登録・取得を一元管理し、レベルローダーやStageBlockのインスタンス化を支援する。
 /// </summary>
-class PrefabManager {
+class PrefabManager : public Singleton<PrefabManager> {
 public:
-    static PrefabManager* GetInstance();
+    friend class Singleton<PrefabManager>;
+    friend struct std::default_delete<PrefabManager>;
 
     /// <summary>
     /// 初期化（組み込みプレハブの登録）
@@ -54,11 +56,11 @@ public:
         return prefabs_;
     }
 
-private:
+protected:
     PrefabManager() = default;
-    ~PrefabManager() = default;
-    PrefabManager(const PrefabManager&) = delete;
-    PrefabManager& operator=(const PrefabManager&) = delete;
+    ~PrefabManager() override = default;
+
+private:
 
     std::unordered_map<std::string, BlockPrefabDefinition> prefabs_;
     bool isInitialized_ = false;

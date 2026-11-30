@@ -5,6 +5,7 @@
 #include "EnemyAction.h"
 #include "EnemyState.h"
 #include "GameScene.h"
+#include "JsonConfigHelper.h"
 #include "JsonManager.h"
 #include "Logger.h"
 #include "ModelManager.h"
@@ -134,7 +135,7 @@ void Enemy::SaveConfig(const std::string &filePath) {
 
 void Enemy::ApplyColliderConfig() {
   radius_ = config_.collider.radius;
-  hitPoints_ = config_.combat.maxHP;
+  hitPoints_ = Gauge<int32_t>{config_.combat.maxHP};
   if (auto *col = GetCollider()) {
     col->initialize(this, radius_);
   }
@@ -158,7 +159,7 @@ void Enemy::Initialize() {
   moveSpeed_ = config_.movement.moveSpeed;
   gravityScale_ = config_.movement.gravityScale;
   radius_ = config_.collider.radius;
-  hitPoints_ = config_.combat.maxHP;
+  hitPoints_ = Gauge<int32_t>{config_.combat.maxHP};
 
   railMover_ = std::make_unique<RailMover>();
   ChangeBehavior(std::make_unique<EnemyBehaviorPatrol>());
@@ -211,9 +212,7 @@ void Enemy::Update() {
     HandleKnockback();
   } else {
     // 1. ノックバック中でない場合のみ現在の状態を更新
-    if (state_) {
-      state_->Update(this);
-    }
+    stateHolder_.Update(this);
   }
 
   // 3. 物理計算とレール座標の更新
@@ -302,17 +301,17 @@ void Enemy::ImGuiDrawDebugInfo() {
   ImGui::Text("--- Enemy States ---");
 
   // 敵の状態表示
-  if (state_) {
+  if (stateHolder_) {
     ImGui::TextColored(ImVec4(0.0f, 1.0f, 1.0f, 1.0f), "State: %s",
-                       state_->GetName());
+                       stateHolder_.GetName());
   } else {
     ImGui::Text("State: None");
   }
 
   // 敵の行動表示
-  if (behavior_) {
+  if (behaviorHolder_) {
     ImGui::TextColored(ImVec4(1.0f, 1.0f, 0.0f, 1.0f), "Behavior: %s",
-                       behavior_->GetName());
+                       behaviorHolder_.GetName());
   } else {
     ImGui::Text("Behavior: None");
   }
@@ -384,19 +383,11 @@ void Enemy::Move(float ratio) {
   }
 }
 void Enemy::ChangeBehavior(std::unique_ptr<IEnemyBehavior> newBehavior) {
-  if (behavior_)
-    behavior_->Finalize(this);
-  behavior_ = std::move(newBehavior);
-  if (behavior_)
-    behavior_->Initialize(this);
+  behaviorHolder_.Change(this, std::move(newBehavior));
 }
 
 void Enemy::ChangeState(std::unique_ptr<IEnemyState> newState) {
-  if (state_)
-    state_->Finalize(this);
-  state_ = std::move(newState);
-  if (state_)
-    state_->Initialize(this);
+  stateHolder_.Change(this, std::move(newState));
 }
 
 void Enemy::UpdatePhysics() {
@@ -467,7 +458,7 @@ void Enemy::HandleKnockback() {
   UpdateGravity();
 
   // 死亡時はきりもみ回転、生存時は徐々にのけぞり姿勢から復帰
-  if (state_ && state_->IsDead()) {
+  if (stateHolder_ && stateHolder_.Get()->IsDead()) {
     knockbackRoll_ += 360.0f * deltaTime_;
   } else {
     knockbackTilt_ += (0.0f - knockbackTilt_) * (8.0f * deltaTime_);
@@ -481,7 +472,7 @@ void Enemy::HandleKnockback() {
        knockbackTimer_ < config_.combat.knockbackDuration * 0.7f)) {
     isKnockback_ = false;
     knockbackTilt_ = 0.0f;
-    if (state_ && state_->IsDead()) {
+    if (stateHolder_ && stateHolder_.Get()->IsDead()) {
       isDeathFinished_ = true; // 演出完了により消滅可能フラグON
     }
   }
@@ -490,7 +481,7 @@ void Enemy::HandleKnockback() {
 void Enemy::OnCollision(GameObject *other) {
 
   // ぶつかった相手の有効性チェック（被弾中・ノックバック中・死亡演出後はスキップ）
-  if (!other || isDeathFinished_ || (state_ && state_->IsDead()))
+  if (!other || isDeathFinished_ || (stateHolder_ && stateHolder_.Get()->IsDead()))
     return;
 
   if (other->GetCategory() == CollisionCategory::Player ||
@@ -580,10 +571,10 @@ void Enemy::OnCollision(GameObject *other) {
 }
 
 void Enemy::TakeBulletDamage(float knockbackDirection) {
-  if (isDeathFinished_ || (state_ && state_->IsDead()))
+  if (isDeathFinished_ || (stateHolder_ && stateHolder_.Get()->IsDead()))
     return;
 
-  hitPoints_--;
+  hitPoints_.Consume(1);
   damageFlashTimer_ = 0.24f;
   if (object_) {
     object_->SetModelColor({1.0f, 0.15f, 0.15f, 1.0f});
@@ -593,7 +584,7 @@ void Enemy::TakeBulletDamage(float knockbackDirection) {
   DamagePopupManager::GetInstance()->AddDamagePopupFromWorld(25, GetWorldPosition() + Vector3{ 0.0f, 1.2f, 0.0f }, camera_);
 
   // 耐久値が0になったら大吹き飛ばしで撃破！
-  if (hitPoints_ <= 0) {
+  if (hitPoints_.IsEmpty()) {
     isDamaged_ = false;
     TakeDamage(knockbackDirection, true);
     return;
@@ -829,19 +820,19 @@ void Enemy::UpdateGravity() {
   }
 }
 const char *Enemy::GetStateName() const {
-  return state_ ? state_->GetName() : "None";
+  return stateHolder_.GetName("None");
 }
 
 const char *Enemy::GetBehaviorName() const {
-  return behavior_ ? behavior_->GetName() : "None";
+  return behaviorHolder_.GetName("None");
 }
 
 bool Enemy::IsDead() const {
-  return isDeathFinished_ || (state_ && state_->IsDead());
+  return isDeathFinished_ || (stateHolder_ && stateHolder_.Get()->IsDead());
 }
 
 bool Enemy::CanDamagePlayer() const {
-  return state_ ? state_->CanDamagePlayer() : false;
+  return stateHolder_ ? stateHolder_.Get()->CanDamagePlayer() : false;
 }
 
 void Enemy::PlayHitEffect() {

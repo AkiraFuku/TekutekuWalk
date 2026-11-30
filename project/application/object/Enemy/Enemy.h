@@ -4,7 +4,9 @@
 #include <unordered_map>
 #include "Transform.h"
 #include "Object3d.h"
+#include "BehaviorState.h"
 #include "GameObject.h"
+#include "Gauge.h"
 #include "Scene.h"
 
 /// <summary>
@@ -162,11 +164,11 @@ public:
     void UpdateGravity(); // 重力の更新処理
     // enemy状態取得
     IEnemyState* GetState() const {
-        return state_.get();
+        return stateHolder_.Get();
     }
     // enemy行動ビヘイビア取得
     IEnemyBehavior* GetBehavior() const {
-        return behavior_.get();
+        return behaviorHolder_.Get();
     };
     //状態名称取得
     const char* GetStateName() const;
@@ -282,8 +284,8 @@ private:
     Camera* camera_ = nullptr;
 
     float moveSpeed_ = 6.0f;
-    std::unique_ptr<IEnemyBehavior> behavior_; // 現在の行動状態
-    std::unique_ptr<IEnemyState> state_; // 現在の状態
+    StateHolder<Enemy, IEnemyBehavior> behaviorHolder_; // 現在の行動状態
+    StateHolder<Enemy, IEnemyState> stateHolder_;       // 現在の状態
 
     // 物理・移動関連の変数（Playerを参考に）
     bool isGrounded_ = true;
@@ -293,7 +295,7 @@ private:
 
     bool isDamaged_ = false;              // クールダウン中かどうかのフラグ
     float hitInvincibilityTimer_ = 0.0f;     // クールダウンタイマー
-    int hitPoints_ = 4;                      // 敵の耐久値（マシンガン4発分）
+    Gauge<int32_t> hitPoints_{4};            // 敵の耐久値（マシンガン4発分）
     float damageFlashTimer_ = 0.0f;          // 被弾時の赤点滅タイマー
 
     // ノックバック・放物線・のけぞり演出用変数

@@ -1,4 +1,5 @@
 #pragma once
+#include "Singleton.h"
 #include "Sprite.h"
 #include "Vector2.h"
 #include "Vector3.h"
@@ -32,9 +33,10 @@ struct ActiveDamagePopup {
 /// <summary>
 /// ダメージポップアップ管理クラス（FIFOキュー制御 & ImGuiデバッグ）
 /// </summary>
-class DamagePopupManager {
+class DamagePopupManager : public Singleton<DamagePopupManager> {
 public:
-  static DamagePopupManager *GetInstance();
+  friend class Singleton<DamagePopupManager>;
+  friend struct std::default_delete<DamagePopupManager>;
 
   void Initialize();
   void Update();
@@ -49,11 +51,11 @@ public:
   void SetIntervalFrames(int frames) { intervalFrames_ = frames; }
   int GetIntervalFrames() const { return intervalFrames_; }
 
-private:
+protected:
   DamagePopupManager() = default;
-  ~DamagePopupManager() = default;
-  DamagePopupManager(const DamagePopupManager &) = delete;
-  DamagePopupManager &operator=(const DamagePopupManager &) = delete;
+  ~DamagePopupManager() override = default;
+
+private:
 
   void Display();
 

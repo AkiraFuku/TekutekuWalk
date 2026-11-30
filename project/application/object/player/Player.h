@@ -3,6 +3,7 @@
 #include "Audio.h"
 #include "Behavior/PlayerState.h"
 #include "GameObject.h"
+#include "Gauge.h"
 #include "Object3d.h"
 #include "RailMover.h"
 #include "Transform.h"
@@ -209,9 +210,9 @@ public:
   void SetVelocity(const Vector3 &velocity) { velocity_ = velocity; }
 
   IPlayerBehavior *GetBehavior() const {
-    return baseState_ ? baseState_->GetBehavior() : nullptr;
+    return stateHolder_ ? stateHolder_.Get()->GetBehavior() : nullptr;
   }
-  IPlayerState *GetState() const { return baseState_.get(); }
+  IPlayerState *GetState() const { return stateHolder_.Get(); }
 
   void SetAngle(float angle) { playerAngle_ = angle; }
   void AddVelocity(Vector3 v);
@@ -271,10 +272,8 @@ public:
   void SetHovering(bool hovering) { isHovering_ = hovering; }
   bool IsHovering() const { return isHovering_; }
   void ConsumeHoverEnergy(float deltaTime);
-  void ResetHoverEnergy() { hoverEnergy_ = 1.0f; }
-  float GetHoverEnergyRatio() const {
-    return std::clamp(hoverEnergy_, 0.0f, 1.0f);
-  }
+  void ResetHoverEnergy() { hoverEnergy_.Recover(hoverEnergy_.GetMax()); }
+  float GetHoverEnergyRatio() const { return hoverEnergy_.GetRate(); }
   bool IsHoverConditionMet() const;
   bool IsHoverIconActive() const {
     return isHovering_ || IsHoverConditionMet();
@@ -382,8 +381,8 @@ public:
   const Triangle &GetRayHitTriangle() const {
     return GameObject::GetRayHitTriangle();
   }
-  int GetHitPoints() const { return hitPoints_.value; }
-  int GetMaxHitPoints() const { return hitPoints_.max; }
+  int GetHitPoints() const { return hitPoints_.GetCurrent(); }
+  int GetMaxHitPoints() const { return hitPoints_.GetMax(); }
 
   void SetDeltaTime(float deltaTime = DXCommon::kDeltaTime) {
     deltaTime_ = deltaTime;
@@ -404,7 +403,7 @@ public:
 private:
   float deltaTime_ = DXCommon::kDeltaTime;
 
-  std::unique_ptr<IPlayerState> baseState_;
+  StateHolder<Player, IPlayerState> stateHolder_;
   Scene *scene_ = nullptr;
   std::unique_ptr<InputHandler> inputHandler_;
   std::unique_ptr<Object3d> object_;
@@ -437,7 +436,7 @@ private:
   float coyoteTimer_ = 0.0f;
   float jumpBufferTimer_ = 0.0f;
   float jumpStartY_ = 0.0f;           // ジャンプ開始時のY座標（ホバー高度上限計算用）
-  float hoverEnergy_ = 1.0f;          // ホバーゲージ残量 (0.0～1.0)
+  Gauge<float> hoverEnergy_{1.0f};    // ホバーゲージ残量 (0.0～1.0)
   bool isHovering_ = false;           // ホバージャンプ中フラグ
   bool isDashAttackActive_ = false;   // ダッシュ派生攻撃中フラグ
   float dashEffectTimer_ = 0.0f;      // ダッシュエフェクト発生間隔タイマー
@@ -492,7 +491,7 @@ private:
   bool debugForceAttackHitbox_ = false; // デバッグ用：常時有効化トグル
 
   bool isDamaged_ = false;
-  Gauge hitPoints_ = {6, 6};
+  Gauge<int32_t> hitPoints_{6};
   float hitInvincibilityTimer_ = 0.0f; // 被弾時の無敵＆点滅タイマー
   float actionInvincibilityTimer_ =
       0.0f; // 攻撃・回避後の無敵余韻タイマー（点滅しない）

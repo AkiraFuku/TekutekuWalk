@@ -5,6 +5,7 @@
 #include <string>
 #include <unordered_map>
 #include <memory>
+#include "Singleton.h"
 #include "Vector4.h"
 #include "Vector3.h"
 
@@ -25,11 +26,12 @@ struct BlockInstanceDataGPU {
 /// <summary>
 /// 同一モデル・同一テクスチャを持つブロック群を1つのDrawCallで一括描画するレンダラー
 /// </summary>
-class InstancedBlockRenderer {
+class InstancedBlockRenderer : public Singleton<InstancedBlockRenderer> {
 public:
-    static constexpr uint32_t kMaxInstancesPerBatch = 2048;
+    friend class Singleton<InstancedBlockRenderer>;
+    friend struct std::default_delete<InstancedBlockRenderer>;
 
-    static InstancedBlockRenderer* GetInstance();
+    static constexpr uint32_t kMaxInstancesPerBatch = 2048;
 
     void Initialize();
     void Finalize();
@@ -55,11 +57,11 @@ public:
     void SetEnabled(bool enabled) { isEnabled_ = enabled; }
     bool IsEnabled() const { return isEnabled_; }
 
-private:
+protected:
     InstancedBlockRenderer() = default;
-    ~InstancedBlockRenderer() = default;
-    InstancedBlockRenderer(const InstancedBlockRenderer&) = delete;
-    InstancedBlockRenderer& operator=(const InstancedBlockRenderer&) = delete;
+    ~InstancedBlockRenderer() override = default;
+
+private:
 
     struct BatchKey {
         std::string modelName;

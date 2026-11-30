@@ -27,11 +27,11 @@ public:
     virtual IPlayerAction* GetShootAction() { return shootAction_.get(); }
 
     void ChangeBehavior(Player* player, std::unique_ptr<IPlayerBehavior> next);
-    IPlayerBehavior* GetBehavior() { return currentBehavior_.get(); }
+    IPlayerBehavior* GetBehavior() { return behaviorHolder_.Get(); }
 
 protected:
     std::shared_ptr<IPlayerFactory> factory_;
-    std::unique_ptr<IPlayerBehavior> currentBehavior_ = nullptr;
+    StateHolder<Player, IPlayerBehavior> behaviorHolder_;
 
     std::unique_ptr<IPlayerAction> moveAction_ = nullptr;
     std::unique_ptr<IPlayerAction> jumpAction_ = nullptr;

@@ -7,11 +7,6 @@
 #include <cmath>
 #include <iostream>
 
-DamagePopupManager *DamagePopupManager::GetInstance() {
-  static DamagePopupManager instance;
-  return &instance;
-}
-
 void DamagePopupManager::Initialize() {
   Clear();
   intervalFrames_ = 15;

@@ -1,11 +1,5 @@
 #include "PrefabManager.h"
 
-PrefabManager* PrefabManager::GetInstance()
-{
-    static PrefabManager instance;
-    return &instance;
-}
-
 void PrefabManager::Initialize()
 {
     if (isInitialized_) return;

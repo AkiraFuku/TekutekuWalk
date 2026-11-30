@@ -10,12 +10,6 @@
 #include "MathFunction.h"
 #include <cassert>
 
-InstancedBlockRenderer* InstancedBlockRenderer::GetInstance()
-{
-    static InstancedBlockRenderer instance;
-    return &instance;
-}
-
 void InstancedBlockRenderer::Initialize()
 {
     if (isInitialized_) return;

@@ -15,30 +15,20 @@ void IPlayerState::Initialize(Player* player) {
 }
 
 void IPlayerState::Update(Player* player) {
-    if (currentBehavior_) currentBehavior_->Update(player);
+    behaviorHolder_.Update(player);
 }
 
 void IPlayerState::Finalize(Player* player) {
-    if (currentBehavior_) {
-        currentBehavior_->Finalize(player);
-        currentBehavior_.reset();
-    }
+    behaviorHolder_.Clear(player);
 }
 
 void IPlayerState::HandleInput(Player* player, ICommand* command) {
-    if (currentBehavior_) {
-        currentBehavior_->HandleInput(player, command);
+    if (auto* behavior = behaviorHolder_.Get()) {
+        behavior->HandleInput(player, command);
     }
 }
 
 void IPlayerState::ChangeBehavior(Player* player, std::unique_ptr<IPlayerBehavior> next) {
     if (!factory_) return;
-    
-    if (currentBehavior_) {
-        currentBehavior_->Finalize(player);
-    }
-    currentBehavior_ = std::move(next);
-    if (currentBehavior_) {
-        currentBehavior_->Initialize(player);
-    }
+    behaviorHolder_.Change(player, std::move(next));
 }

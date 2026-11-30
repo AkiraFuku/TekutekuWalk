@@ -5,6 +5,7 @@
 #include "GpuParticleManager.h"
 #include "Input.h"
 #include "InputHandler.h"
+#include "JsonConfigHelper.h"
 #include "JsonManager.h"
 #include "Logger.h"
 #include "ModelManager.h"
@@ -408,7 +409,7 @@ void Player::Initialize() {
   object_->Update();
 
   lastGroundY_ = worldY_ - config_.collider.heightOffset;
-  hitPoints_.value = hitPoints_.max;
+  hitPoints_.Recover(hitPoints_.GetMax());
 
   HitSE_ = Audio::GetInstance()->LoadAudio(config_.paths.hitSE);
   DamageSE_ = Audio::GetInstance()->LoadAudio(config_.paths.damageSE);
@@ -498,9 +499,7 @@ void Player::Update() {
   HandleKnockback();
   HandleInput();
 
-  if (baseState_) {
-    baseState_->Update(this);
-  }
+  stateHolder_.Update(this);
 
   // 2. 今フレームの移動結果を踏まえて1回だけレイキャスト＆重力＆地面吸着を実行
   RayCastUpdate();
@@ -508,7 +507,7 @@ void Player::Update() {
 
   // 3. 接地確定後に先行入力が残っていれば即座にジャンプを実行
   if (isGrounded_) {
-    hoverEnergy_ = 1.0f;
+    ResetHoverEnergy();
     if (jumpBufferTimer_ > 0.0f) {
       TryExecuteBufferedJump();
     }
@@ -714,10 +713,10 @@ bool Player::TryExecuteBufferedJump() {
         config_.juice.jumpStretchDuration); // ジャンプ縦伸び発動！
 
     // ジャンプビヘイビアへ遷移
-    if (baseState_) {
-      if (auto factory = baseState_->GetFactory()) {
-        baseState_->ChangeBehavior(this,
-                                   factory->CreateBehavior(BehaviorType::Jump));
+    if (auto *state = stateHolder_.Get()) {
+      if (auto factory = state->GetFactory()) {
+        state->ChangeBehavior(this,
+                              factory->CreateBehavior(BehaviorType::Jump));
       }
     }
     return true;
@@ -728,12 +727,9 @@ void Player::Attack() {}
 
 void Player::ConsumeHoverEnergy(float deltaTime) {
   if (config_.hover.maxDuration > 0.0f) {
-    hoverEnergy_ -= deltaTime / config_.hover.maxDuration;
+    hoverEnergy_.Consume(deltaTime / config_.hover.maxDuration);
   } else {
-    hoverEnergy_ = 0.0f;
-  }
-  if (hoverEnergy_ < 0.0f) {
-    hoverEnergy_ = 0.0f;
+    hoverEnergy_.SetRate(0.0f);
   }
 }
 
@@ -741,7 +737,7 @@ bool Player::IsHoverConditionMet() const {
   if (isGrounded_) {
     return false;
   }
-  if (hoverEnergy_ <= 0.0f) {
+  if (hoverEnergy_.IsEmpty()) {
     return false;
   }
   if ((worldY_ - jumpStartY_) >= config_.hover.maxTotalHeight) {
@@ -1294,8 +1290,8 @@ void Player::HandleInput() {
 
   auto commands = inputHandler_->HandleInput();
   for (auto &command : commands) {
-    if (baseState_) {
-      baseState_->HandleInput(this, command.get());
+    if (auto *state = stateHolder_.Get()) {
+      state->HandleInput(this, command.get());
     }
   }
 }
@@ -1342,7 +1338,7 @@ void Player::TakeDamage(int knockbackDirection) {
       !isInvincible_) {
     isDamaged_ = true;
     hitInvincibilityTimer_ = config_.combat.hitInvincibilityDuration;
-    hitPoints_.value--;
+    hitPoints_.Consume(1);
 
     // ノックバック開始
     isKnockback_ = true;
@@ -1357,15 +1353,17 @@ void Player::TakeDamage(int knockbackDirection) {
     }
 
     // アタック中などの特殊状態を解除して通常行動に戻す
-    if (baseState_ && baseState_->GetFactory()) {
-      baseState_->ChangeBehavior(
-          this, baseState_->GetFactory()->CreateBehavior(BehaviorType::Root));
+    if (auto *state = stateHolder_.Get()) {
+      if (state->GetFactory()) {
+        state->ChangeBehavior(
+            this, state->GetFactory()->CreateBehavior(BehaviorType::Root));
+      }
     }
   }
 }
 
 void Player::HandleAlive() {
-  if (hitPoints_.value <= 0) {
+  if (hitPoints_.IsEmpty()) {
     isAlive_ = false;
   }
 }
@@ -1382,14 +1380,10 @@ void Player::ImGuiDrawDebugInfo() {
   ImGui::Separator();
   ImGui::Text("--- Player States ---");
 
-  if (baseState_) {
-    ImGui::Text("Base State: %s", baseState_->GetName());
-  } else {
-    ImGui::Text("Base State: None");
-  }
+  ImGui::Text("Base State: %s", stateHolder_.GetName());
 
-  if (baseState_ && baseState_->GetBehavior()) {
-    ImGui::Text("Behavior: %s", baseState_->GetBehavior()->GetName());
+  if (auto *behavior = GetBehavior()) {
+    ImGui::Text("Behavior: %s", behavior->GetName());
   } else {
     ImGui::Text("Behavior: None");
   }
@@ -1416,7 +1410,7 @@ void Player::ImGuiDrawDebugInfo() {
     ImGui::Text("STATUS: Normal");
   }
 
-  ImGui::Text("Hit Points: %d", hitPoints_.value);
+  ImGui::Text("Hit Points: %d", hitPoints_.GetCurrent());
   ImGui::ProgressBar(hitInvincibilityTimer_ /
                          config_.combat.hitInvincibilityDuration,
                      ImVec2(0, 0), "Hit Timer");
@@ -1616,16 +1610,12 @@ void Player::ImGuiDrawDebugInfo() {
 }
 
 void Player::ChangeState(std::unique_ptr<IPlayerState> newState) {
-  if (baseState_)
-    baseState_->Finalize(this);
-  baseState_ = std::move(newState);
-  if (baseState_)
-    baseState_->Initialize(this);
+  stateHolder_.Change(this, std::move(newState));
 }
 
 void Player::ChangeBehavior(std::unique_ptr<IPlayerBehavior> newBehavior) {
-  if (baseState_) {
-    baseState_->ChangeBehavior(this, std::move(newBehavior));
+  if (auto *state = stateHolder_.Get()) {
+    state->ChangeBehavior(this, std::move(newBehavior));
   }
 }
 
@@ -1686,13 +1676,12 @@ void Player::SetFacingDirection(int dir) {
 }
 
 const char *Player::GetStateName() const {
-  return baseState_ ? baseState_->GetName() : "NoState";
+  return stateHolder_.GetName("NoState");
 }
 
 const char *Player::GetBehaviorName() const {
-  return (baseState_ && baseState_->GetBehavior())
-             ? baseState_->GetBehavior()->GetName()
-             : "NoBehavior";
+  const auto *behavior = GetBehavior();
+  return behavior ? behavior->GetName() : "NoBehavior";
 }
 
 void Player::SetScene(Scene *scene) { scene_ = scene; }
@@ -1709,8 +1698,8 @@ bool Player::IsAttackHitboxActive() const {
 }
 
 bool Player::IsAttacking() const {
-  if (baseState_ && baseState_->GetBehavior()) {
-    return baseState_->GetBehavior()->IsAttacking();
+  if (const auto *behavior = GetBehavior()) {
+    return behavior->IsAttacking();
   }
   return false;
 }

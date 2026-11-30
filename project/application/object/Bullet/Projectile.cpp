@@ -7,6 +7,7 @@
 #include "Scene.h"
 #include "DrawFunction.h"
 #include "Physics.h"
+#include "JsonConfigHelper.h"
 #include "JsonManager.h"
 #include "Logger.h"
 #include "GpuParticleManager.h"
@@ -18,24 +19,21 @@
 #endif
 
 void Projectile::LoadGlobalConfig(const std::string& filePath) {
-    auto jsonMgr = JsonManager::GetInstance();
-    if (!jsonMgr->Load("GameObjectsConfig", filePath)) {
-        return;
-    }
-    const auto& root = jsonMgr->Get("GameObjectsConfig");
-    if (!root.contains("projectile")) return;
+    JsonConfigHelper::LoadConfig("GameObjectsConfig", filePath, "Projectile", [](const nlohmann::json& root) {
+        if (!root.contains("projectile")) return;
 
-    const auto& j = root["projectile"];
-    s_config.modelPath = j.value("modelPath", s_config.modelPath);
-    if (j.contains("scale") && j["scale"].is_array() && j["scale"].size() >= 3) {
-        s_config.scale.x = j["scale"][0].get<float>();
-        s_config.scale.y = j["scale"][1].get<float>();
-        s_config.scale.z = j["scale"][2].get<float>();
-    }
-    s_config.radius = j.value("radius", s_config.radius);
-    s_config.lifeTimer = j.value("lifeTimer", s_config.lifeTimer);
-    s_config.gravity = j.value("gravity", s_config.gravity);
-    s_config.drag = j.value("drag", s_config.drag);
+        const auto& j = root["projectile"];
+        s_config.modelPath = j.value("modelPath", s_config.modelPath);
+        if (j.contains("scale") && j["scale"].is_array() && j["scale"].size() >= 3) {
+            s_config.scale.x = j["scale"][0].get<float>();
+            s_config.scale.y = j["scale"][1].get<float>();
+            s_config.scale.z = j["scale"][2].get<float>();
+        }
+        s_config.radius = j.value("radius", s_config.radius);
+        s_config.lifeTimer = j.value("lifeTimer", s_config.lifeTimer);
+        s_config.gravity = j.value("gravity", s_config.gravity);
+        s_config.drag = j.value("drag", s_config.drag);
+    });
 }
 
 void Projectile::SaveGlobalConfig(const std::string& filePath) {
