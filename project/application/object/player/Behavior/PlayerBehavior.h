@@ -3,6 +3,7 @@
 
 class Player;
 class ICommand;
+class Enemy;
 
 class IPlayerBehavior : public IBehavior {
 public:
@@ -53,6 +54,8 @@ private:
     float effectTimer_ = 0.0f;
     int attackDir_ = 1;
     bool isStrikePhase_ = false;
+    Enemy* lockOnTarget_ = nullptr;
+    bool isLockOnRush_ = false;
 };
 
 class BehaviorJump : public IPlayerBehavior {

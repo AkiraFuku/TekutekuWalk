@@ -1209,6 +1209,9 @@ void GameScene::Draw() {
 
     playerHPUI_->Draw();
     scoreUI_->Draw();
+    if (player) {
+        player->DrawUI();
+    }
     DamagePopupManager::GetInstance()->Draw();
 
     if (gaidUI_) {

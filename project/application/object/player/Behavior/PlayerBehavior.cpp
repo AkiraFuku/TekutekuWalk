@@ -1,5 +1,6 @@
 #include "PlayerBehavior.h"
 #include "Command.h"
+#include "Enemy.h"
 #include "IPlayerFactory.h"
 #include "Player.h"
 #include "PlayerAction.h"
@@ -184,12 +185,25 @@ void BehaviorAttack::HandleInput(Player *player, ICommand *command) {
   (void)command;
 }
 
-// --- BehaviorDashAttack（ダッシュ派生：高速突進打撃） ---
+// --- BehaviorDashAttack（ダッシュ派生：高速突進打撃＆ロックオン急接近） ---
 void BehaviorDashAttack::Initialize(Player *player) {
   timer_ = 0.0f;
   effectTimer_ = 0.0f;
   isStrikePhase_ = false;
+  lockOnTarget_ = player->GetLockedTarget();
+  isLockOnRush_ = (lockOnTarget_ != nullptr && !lockOnTarget_->IsDead());
   attackDir_ = player->GetMoveDirection();
+
+  if (isLockOnRush_) {
+    Vector3 toTarget = lockOnTarget_->GetWorldPosition() - player->GetWorldPosition();
+    Vector3 railFwd = player->GetDirection();
+    float dot = toTarget.x * railFwd.x + toTarget.z * railFwd.z;
+    attackDir_ = (dot >= 0.0f) ? 1 : -1;
+    player->SetFacingDirection(attackDir_);
+    player->SetGravityScale(0.0f);
+    player->SetVelocity({0.0f, 0.0f, 0.0f});
+  }
+
   player->SetDashAttackActive(true);
   player->SetAttackHitboxActive(false);
   player->StartAttackAnimation();
@@ -205,8 +219,84 @@ void BehaviorDashAttack::Initialize(Player *player) {
 void BehaviorDashAttack::Update(Player *player) {
   auto state = player->GetState();
   const auto &config = player->GetConfig().dashAttack;
+  const auto &lockCfg = player->GetConfig().lockOn;
   float dt = player->GetDeltaTime();
   timer_ += dt;
+
+  // ロックオン急接近モード
+  if (isLockOnRush_) {
+    if (!isStrikePhase_) {
+      bool targetValid = (lockOnTarget_ != nullptr && !lockOnTarget_->IsDead());
+      if (!targetValid) {
+        // 途中で敵が倒された場合はその場で打撃フェーズへ移行して終了
+        isStrikePhase_ = true;
+        timer_ = config.windupDuration;
+      } else {
+        Vector3 myPos = player->GetWorldPosition();
+        Vector3 targetPos = lockOnTarget_->GetWorldPosition();
+        Vector3 diff = targetPos - myPos;
+        float dist = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
+
+        // 接近トレイルエフェクト
+        effectTimer_ += dt;
+        if (effectTimer_ >= 0.03f) {
+          effectTimer_ = 0.0f;
+          Vector3 backDir = player->GetDirection() * (attackDir_ < 0 ? 1.0f : -1.0f);
+          GpuParticleManager::GetInstance()->Emit("PlayerDash", myPos, backDir);
+        }
+
+        if (dist <= lockCfg.triggerDistance || timer_ >= lockCfg.rushMaxDuration) {
+          // ターゲットに到達 → 近接打撃フェーズへ移行
+          isStrikePhase_ = true;
+          timer_ = config.windupDuration;
+          player->TriggerSquashStretch(0.20f, config.rushDuration);
+
+          Vector3 forward = player->GetDirection() * (attackDir_ < 0 ? -1.0f : 1.0f);
+          float len = std::sqrt(forward.x * forward.x + forward.y * forward.y + forward.z * forward.z);
+          forward = (len > 1e-4f) ? (forward / len) : Vector3{0.0f, 0.0f, 1.0f};
+          const auto &colCfg = player->GetConfig().collider;
+          Vector3 emitPos = myPos + forward * (colCfg.attackOffsetForward * 0.45f);
+          emitPos.y += colCfg.attackOffsetY;
+          GpuParticleManager::GetInstance()->Emit("PlayerDashAttack", emitPos, forward);
+          player->SetAttackHitboxActive(true);
+        } else {
+          // ターゲットのレール位置・高さへ向けて高速急接近
+          Vector3 railFwd = player->GetDirection();
+          float horizSignedDist = diff.x * railFwd.x + diff.z * railFwd.z;
+          attackDir_ = (horizSignedDist >= 0.0f) ? 1 : -1;
+          player->SetFacingDirection(attackDir_);
+
+          float stepHoriz = lockCfg.rushSpeed * dt;
+          float moveSpeed = (std::abs(horizSignedDist) < stepHoriz && dt > 1e-5f)
+                                ? (horizSignedDist / dt)
+                                : (static_cast<float>(attackDir_) * lockCfg.rushSpeed);
+          player->MoveAtSpeed(moveSpeed);
+          player->MoveTowardWorldY(targetPos.y, lockCfg.rushSpeed, dt);
+        }
+      }
+      return;
+    }
+
+    // 打撃＆硬直フェーズ
+    float strikeEnd = config.windupDuration + config.rushDuration;
+    float totalDuration = strikeEnd + config.recoveryDuration;
+    if (timer_ < strikeEnd) {
+      player->SetAttackHitboxActive(true);
+    } else {
+      player->SetAttackHitboxActive(false);
+    }
+
+    if (timer_ >= totalDuration) {
+      if (state) {
+        if (auto factory = state->GetFactory()) {
+          BehaviorType next =
+              player->IsGround() ? BehaviorType::Root : BehaviorType::Jump;
+          state->ChangeBehavior(player, factory->CreateBehavior(next));
+        }
+      }
+    }
+    return;
+  }
 
   float windupEnd = config.windupDuration;
   float strikeEnd = windupEnd + config.rushDuration;
@@ -280,6 +370,9 @@ void BehaviorDashAttack::Update(Player *player) {
 
 void BehaviorDashAttack::Finalize(Player *player) {
   isStrikePhase_ = false;
+  isLockOnRush_ = false;
+  lockOnTarget_ = nullptr;
+  player->SetGravityScale(1.0f);
   player->SetDashAttackActive(false);
   player->SetAttackHitboxActive(false);
   player->StopAttackAnimation();

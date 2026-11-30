@@ -17,6 +17,8 @@
 #include "RailMover.h"
 #include "RailPath.h"
 #include "Scene.h"
+#include "Sprite.h"
+#include "WinApp.h"
 #include "collider.h"
 #include "imgui.h"
 #include <numbers>
@@ -413,6 +415,15 @@ void Player::Initialize() {
 
   HitSE_ = Audio::GetInstance()->LoadAudio(config_.paths.hitSE);
   DamageSE_ = Audio::GetInstance()->LoadAudio(config_.paths.damageSE);
+
+  // ロックオンカーソル（4辺ブラケットスプライト）の初期化
+  for (int i = 0; i < 4; ++i) {
+    lockOnCursorBrackets_[i] = std::make_unique<Sprite>();
+    lockOnCursorBrackets_[i]->Initialize("resources/white.png");
+    lockOnCursorBrackets_[i]->SetAnchorPoint({0.5f, 0.5f});
+    lockOnCursorBrackets_[i]->SetSize({18.0f, 3.5f});
+    lockOnCursorBrackets_[i]->SetColor({0.2f, 0.95f, 1.0f, 0.95f});
+  }
 }
 void Player::Update() {
   //   if (!isActive_) return;
@@ -499,6 +510,15 @@ void Player::Update() {
   HandleKnockback();
   HandleInput();
 
+  // 壁けり直後の水平推進力適用（入力ロック時間中）
+  if (wallKickLockTimer_ > 0.0f) {
+    wallKickLockTimer_ -= deltaTime_;
+    if (wallKickLockTimer_ < 0.0f) {
+      wallKickLockTimer_ = 0.0f;
+    }
+    MoveAtSpeed(wallKickHorizontalVel_);
+  }
+
   stateHolder_.Update(this);
 
   // 2. 今フレームの移動結果を踏まえて1回だけレイキャスト＆重力＆地面吸着を実行
@@ -507,6 +527,8 @@ void Player::Update() {
 
   // 3. 接地確定後に先行入力が残っていれば即座にジャンプを実行
   if (isGrounded_) {
+    wallKickLockTimer_ = 0.0f;
+    wallKickHorizontalVel_ = 0.0f;
     ResetHoverEnergy();
     if (jumpBufferTimer_ > 0.0f) {
       TryExecuteBufferedJump();
@@ -542,6 +564,11 @@ void Player::Update() {
   UpdateSquashStretch();
   UpdateSubPartAnimation();
   UpdateRailPath();
+
+  // 6. ロックオン対象検索＆カーソルエフェクト更新
+  UpdateLockOnTarget();
+  UpdateLockOnCursor();
+
   ImGuiDrawDebugInfo();
 }
 
@@ -628,6 +655,10 @@ void Player::SetRail(RailPath *rail) {
 }
 
 void Player::Move(float ratio) {
+  // 壁けり直後の入力ロック中は、壁方向への逆戻りを抑止
+  if (wallKickLockTimer_ > 0.0f) {
+    return;
+  }
   if (std::abs(ratio) > 0.001f) {
     isMoving_ = true;
     frameMoveDir_ = (ratio > 0.0f) ? 1 : -1;
@@ -653,9 +684,53 @@ void Player::MoveAtSpeed(float speedMetersPerSec) {
 }
 
 void Player::Jump() {
+  // 空中で壁に接触している場合は即座に壁けりを試みる
+  if (!isGrounded_ && isTouchingWall_) {
+    if (TryExecuteWallJump()) {
+      return;
+    }
+  }
   // ジャンプボタンが押されたら先行入力タイマーをチャージ
   jumpBufferTimer_ = config_.movement.jumpBufferDuration;
   TryExecuteBufferedJump();
+}
+
+bool Player::TryExecuteWallJump() {
+  if (isGrounded_ || !isTouchingWall_ || wallContactDir_ == 0 ||
+      IsLandingStaggered()) {
+    return false;
+  }
+
+  int kickDir = -wallContactDir_;
+  SetFacingDirection(kickDir);
+  jumpStartY_ = worldY_;
+  velocity_.y = config_.wallJump.kickUpSpeed;
+  wallKickHorizontalVel_ =
+      static_cast<float>(kickDir) * config_.wallJump.kickHorizontalSpeed;
+  wallKickLockTimer_ = config_.wallJump.controlLockDuration;
+
+  isTouchingWall_ = false;
+  isWallSliding_ = false;
+  isJumping_ = true;
+  coyoteTimer_ = 0.0f;
+  jumpBufferTimer_ = 0.0f;
+
+  TriggerSquashStretch(config_.juice.jumpStretchIntensity,
+                       config_.juice.jumpStretchDuration);
+
+  // 壁蹴りキックエフェクト（蹴った壁側へ噴射）
+  Vector3 wallDirVec =
+      GetDirection() * static_cast<float>(wallContactDir_ != 0 ? wallContactDir_ : 1);
+  Vector3 emitPos =
+      GetWorldPosition() + wallDirVec * (config_.collider.modelRadius * 0.8f);
+  GpuParticleManager::GetInstance()->Emit("PlayerDash", emitPos, wallDirVec);
+
+  if (auto *state = stateHolder_.Get()) {
+    if (auto factory = state->GetFactory()) {
+      state->ChangeBehavior(this, factory->CreateBehavior(BehaviorType::Jump));
+    }
+  }
+  return true;
 }
 
 bool Player::TryExecuteBufferedJump() {
@@ -892,8 +967,28 @@ void Player::UpdateGravity() {
 
   // 1.
   // 重力加速度と垂直速度の積分（先に移動してから床判定を行うことで1フレームの地面めり込みを防止）
+  isWallSliding_ = false;
   if (!isGrounded_) {
     velocity_.y += (config_.movement.gravity * gravityScale_) * deltaTime_;
+
+    // 壁ずり落ち（Wall Slide）：空中で壁に接触しながら落下中は落下速度を抑える
+    if (isTouchingWall_ && gravityScale_ > 0.0f &&
+        velocity_.y < -config_.wallJump.wallSlideMaxFallSpeed) {
+      velocity_.y = -config_.wallJump.wallSlideMaxFallSpeed;
+      isWallSliding_ = true;
+
+      wallSlideEffectTimer_ -= deltaTime_;
+      if (wallSlideEffectTimer_ <= 0.0f) {
+        wallSlideEffectTimer_ = 0.07f;
+        Vector3 wallDirVec = GetDirection() * static_cast<float>(wallContactDir_);
+        Vector3 emitPos = GetWorldPosition() +
+                          wallDirVec * (config_.collider.modelRadius * 0.85f);
+        GpuParticleManager::GetInstance()->Emit("PlayerDash", emitPos,
+                                                {0.0f, 1.0f, 0.0f});
+      }
+    } else {
+      wallSlideEffectTimer_ = 0.0f;
+    }
   } else if (velocity_.y < 0.0f) {
     velocity_.y = 0.0f;
   }
@@ -1190,6 +1285,28 @@ void Player::UpdateRayCollisions() {
   hasPrevSafeDistance_ = true;
 
   wallPushOffset_ = {0.0f, 0.0f, 0.0f};
+
+  // 壁けり用：空中での壁接触判定（FrontWall / BackWall）
+  isTouchingWall_ = false;
+  wallContactDir_ = 0;
+  if (!isGrounded_) {
+    const float wallCheckDist =
+        config_.collider.modelRadius + config_.wallJump.wallCheckMargin;
+    const auto *fw = GetRayInfo("FrontWall");
+    const auto *bw = GetRayInfo("BackWall");
+    bool hitFront = fw && fw->isColide && fw->distance <= wallCheckDist;
+    bool hitBack = bw && bw->isColide && bw->distance <= wallCheckDist;
+    if (hitFront && hitBack) {
+      wallContactDir_ = (fw->distance <= bw->distance) ? 1 : -1;
+      isTouchingWall_ = true;
+    } else if (hitFront) {
+      wallContactDir_ = 1;
+      isTouchingWall_ = true;
+    } else if (hitBack) {
+      wallContactDir_ = -1;
+      isTouchingWall_ = true;
+    }
+  }
 
   // ─── Phase 4: 押し戻し後の確定XZ座標で Floor レイを判定 ───
   float playerBottomY = worldY_ - config_.collider.heightOffset;
@@ -1979,4 +2096,159 @@ void Player::UpdateSubPartAnimation() {
   object_->SetSubPartTransform("LeftHand", leftHandAnim_);
   object_->SetSubPartTransform("RightFoot", rightFootAnim_);
   object_->SetSubPartTransform("LeftFoot", leftFootAnim_);
+}
+
+void Player::UpdateLockOnTarget() {
+  // ダッシュ攻撃中は現在のターゲットを優先維持（死亡・範囲外なら解除）
+  if (isDashAttackActive_ && lockedTarget_) {
+    if (lockedTarget_->IsDead()) {
+      lockedTarget_ = nullptr;
+    }
+    return;
+  }
+
+  Enemy *prevTarget = lockedTarget_;
+  lockedTarget_ = nullptr;
+
+  auto *gameScene = dynamic_cast<GameScene *>(scene_);
+  if (!gameScene || !isAlive_) {
+    return;
+  }
+
+  const Vector3 myPos = GetWorldPosition();
+  Vector3 facing = GetDirection() * static_cast<float>(GetMoveDirection());
+  float fLen = std::sqrt(facing.x * facing.x + facing.y * facing.y + facing.z * facing.z);
+  if (fLen > 1e-4f) {
+    facing = facing / fLen;
+  } else {
+    facing = {0.0f, 0.0f, 1.0f};
+  }
+
+  const float maxRangeSq = config_.lockOn.maxRange * config_.lockOn.maxRange;
+  float bestScore = FLT_MAX;
+
+  for (const auto &enemyPtr : gameScene->GetEnemies()) {
+    Enemy *enemy = enemyPtr.get();
+    if (!enemy || enemy->IsDead()) {
+      continue;
+    }
+
+    Vector3 diff = enemy->GetWorldPosition() - myPos;
+    float distSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
+    if (distSq > maxRangeSq) {
+      continue;
+    }
+
+    float dist = std::sqrt(distSq);
+    float dot = 0.0f;
+    if (dist > 1e-4f) {
+      dot = (diff.x * facing.x + diff.y * facing.y + diff.z * facing.z) / dist;
+    }
+
+    // 向いている方向の敵を優先（後方だとスコアにペナルティ）
+    float score = dist * (dot >= 0.0f ? 0.85f : 1.45f);
+    if (score < bestScore) {
+      bestScore = score;
+      lockedTarget_ = enemy;
+    }
+  }
+
+  // 新しいターゲットにロックオンした瞬間にカーソル収束＆エフェクト発火
+  if (lockedTarget_ && lockedTarget_ != prevTarget) {
+    lockOnAcquireAnimTimer_ = 0.22f;
+    Vector3 tPos = lockedTarget_->GetWorldPosition();
+    Vector3 toPlayer = myPos - tPos;
+    float len = std::sqrt(toPlayer.x * toPlayer.x + toPlayer.y * toPlayer.y + toPlayer.z * toPlayer.z);
+    Vector3 dir = (len > 1e-4f) ? (toPlayer / len) : Vector3{0.0f, 1.0f, 0.0f};
+    GpuParticleManager::GetInstance()->Emit("PlayerDash", tPos, dir);
+  }
+}
+
+void Player::UpdateLockOnCursor() {
+  isLockOnTargetVisible_ = false;
+  if (!lockedTarget_ || lockedTarget_->IsDead() || !camera_ || !isAlive_) {
+    return;
+  }
+
+  Vector3 targetPos = lockedTarget_->GetWorldPosition();
+  const Matrix4x4 &mat = camera_->GetViewProtectionMatrix();
+  float x = targetPos.x * mat.m[0][0] + targetPos.y * mat.m[1][0] +
+            targetPos.z * mat.m[2][0] + mat.m[3][0];
+  float y = targetPos.x * mat.m[0][1] + targetPos.y * mat.m[1][1] +
+            targetPos.z * mat.m[2][1] + mat.m[3][1];
+  float w = targetPos.x * mat.m[0][3] + targetPos.y * mat.m[1][3] +
+            targetPos.z * mat.m[2][3] + mat.m[3][3];
+
+  if (w <= 0.001f) {
+    return;
+  }
+
+  float ndcX = x / w;
+  float ndcY = y / w;
+  float sx = (ndcX + 1.0f) * 0.5f * static_cast<float>(WinApp::kClientWidth);
+  float sy = (1.0f - ndcY) * 0.5f * static_cast<float>(WinApp::kClientHeight);
+
+  isLockOnTargetVisible_ = true;
+
+  lockOnPulseTimer_ += deltaTime_;
+  if (lockOnAcquireAnimTimer_ > 0.0f) {
+    lockOnAcquireAnimTimer_ = (std::max)(0.0f, lockOnAcquireAnimTimer_ - deltaTime_);
+  }
+
+  // ロックオン持続中のターゲット周囲パーティクルエフェクト
+  lockOnParticleTimer_ += deltaTime_;
+  if (lockOnParticleTimer_ >= (isDashing_ || isDashAttackActive_ ? 0.08f : 0.16f)) {
+    lockOnParticleTimer_ = 0.0f;
+    GpuParticleManager::GetInstance()->Emit(
+        isDashing_ || isDashAttackActive_ ? "PlayerDashAttack" : "PlayerDash",
+        targetPos, {0.0f, 1.0f, 0.0f});
+  }
+
+  float acquireRatio = lockOnAcquireAnimTimer_ / 0.22f;
+  float acquireScale = 1.0f + acquireRatio * 1.4f;
+  float pulse = 1.0f + 0.12f * std::sin(lockOnPulseTimer_ * 8.0f);
+  float radius = config_.lockOn.cursorBaseSize * 0.5f * acquireScale * pulse;
+  float baseRot = lockOnPulseTimer_ * 2.2f + acquireRatio * 1.8f;
+
+  // ダッシュ中／ダッシュ攻撃中は攻撃連動可能を示すオレンジレッド、通常はシアン
+  Vector4 cursorColor = (isDashing_ || isDashAttackActive_)
+                            ? Vector4{1.0f, 0.35f, 0.12f, 0.98f}
+                            : Vector4{0.2f, 0.95f, 1.0f, 0.92f};
+  float barLength = (isDashing_ || isDashAttackActive_) ? 22.0f : 18.0f;
+
+  const float halfPi = std::numbers::pi_v<float> * 0.5f;
+  for (int i = 0; i < 4; ++i) {
+    if (!lockOnCursorBrackets_[i]) {
+      continue;
+    }
+    float angle = baseRot + static_cast<float>(i) * halfPi;
+    float bx = sx + std::cos(angle) * radius;
+    float by = sy + std::sin(angle) * radius;
+    lockOnCursorBrackets_[i]->SetPosition({bx, by});
+    lockOnCursorBrackets_[i]->SetSize({barLength, 3.5f});
+    lockOnCursorBrackets_[i]->SetRotation(angle + halfPi);
+    lockOnCursorBrackets_[i]->SetColor(cursorColor);
+    lockOnCursorBrackets_[i]->Update();
+  }
+}
+
+void Player::DrawUI() {
+  if (!isLockOnTargetVisible_) {
+    return;
+  }
+  for (int i = 0; i < 4; ++i) {
+    if (lockOnCursorBrackets_[i]) {
+      lockOnCursorBrackets_[i]->Draw();
+    }
+  }
+}
+
+void Player::MoveTowardWorldY(float targetY, float speed, float dt) {
+  float diffY = targetY - worldY_;
+  float maxStep = speed * dt;
+  if (std::abs(diffY) <= maxStep) {
+    worldY_ = targetY;
+  } else {
+    worldY_ += (diffY > 0.0f ? 1.0f : -1.0f) * maxStep;
+  }
 }

@@ -132,6 +132,22 @@ struct PlayerConfig {
     float duration = 0.30f;     // すり抜け足場床判定無視時間 (秒)
     float downVelocity = -6.0f; // すり抜け降下初速 (m/s)
   } dropThrough;
+
+  struct WallJump {
+    float wallCheckMargin = 0.14f;     // 壁接触とみなすモデル半径からの余裕距離 (m)
+    float wallSlideMaxFallSpeed = 3.5f; // 壁ずり落ち時の最大落下速度 (m/s)
+    float kickUpSpeed = 16.5f;         // 壁けり上方向初速 (m/s)
+    float kickHorizontalSpeed = 13.0f; // 壁けり水平推進速度 (m/s)
+    float controlLockDuration = 0.18f; // 壁けり直後の入力ロック時間 (秒)
+  } wallJump;
+
+  struct LockOn {
+    float maxRange = 14.0f;            // ロックオン索敵最大距離 (m)
+    float rushSpeed = 30.0f;           // ロックオン急接近突進速度 (m/s)
+    float rushMaxDuration = 0.45f;     // ロックオン急接近の最大継続時間 (秒)
+    float triggerDistance = 1.35f;     // 急接近から近接打撃へ移行する距離 (m)
+    float cursorBaseSize = 42.0f;      // ロックオンカーソル基本サイズ (px)
+  } lockOn;
 };
 
 class InputHandler;
@@ -143,6 +159,7 @@ class IPlayerBehavior;
 class Robot;
 class Enemy;
 class Scene;
+class Sprite;
 
 class Player : public GameObject {
 public:
@@ -225,6 +242,19 @@ public:
   void MoveAtSpeed(float speedMetersPerSec);
   void Jump();
   bool TryExecuteBufferedJump();
+
+  // 壁けり（Wall Jump / Wall Slide）制御
+  bool IsTouchingWall() const { return isTouchingWall_; }
+  int GetWallContactDir() const { return wallContactDir_; }
+  bool IsWallSliding() const { return isWallSliding_; }
+  bool TryExecuteWallJump();
+
+  // ロックオン＆カーソルUI制御
+  Enemy *GetLockedTarget() const { return lockedTarget_; }
+  void UpdateLockOnTarget();
+  void UpdateLockOnCursor();
+  void DrawUI();
+  void MoveTowardWorldY(float targetY, float speed, float dt);
 
   // スクワッシュ＆ストレッチ（伸縮演出）のトリガーと更新
   void TriggerSquashStretch(float intensityY, float duration);
@@ -523,4 +553,20 @@ private:
   EulerTransform leftHandAnim_ = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
   EulerTransform rightFootAnim_ = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
   EulerTransform leftFootAnim_ = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
+
+  // 壁けり（Wall Jump / Wall Slide）状態
+  bool isTouchingWall_ = false;
+  int wallContactDir_ = 0; // +1: 前方壁, -1: 後方壁, 0: なし
+  bool isWallSliding_ = false;
+  float wallKickHorizontalVel_ = 0.0f;
+  float wallKickLockTimer_ = 0.0f;
+  float wallSlideEffectTimer_ = 0.0f;
+
+  // ロックオン＆カーソルエフェクト状態
+  Enemy *lockedTarget_ = nullptr;
+  float lockOnAcquireAnimTimer_ = 0.0f;
+  float lockOnPulseTimer_ = 0.0f;
+  float lockOnParticleTimer_ = 0.0f;
+  std::unique_ptr<Sprite> lockOnCursorBrackets_[4]; // 四隅ブラケット用スプライト
+  bool isLockOnTargetVisible_ = false;
 };
