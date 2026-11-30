@@ -245,8 +245,9 @@ void BehaviorDashAttack::Update(Player *player) {
           GpuParticleManager::GetInstance()->Emit("PlayerDash", myPos, backDir);
         }
 
-        if (dist <= lockCfg.triggerDistance || timer_ >= lockCfg.rushMaxDuration) {
-          // ターゲットに到達 → 近接打撃フェーズへ移行
+        if (dist <= lockCfg.triggerDistance || timer_ >= lockCfg.rushMaxDuration ||
+            (player->IsTouchingWall() && player->GetWallContactDir() == attackDir_)) {
+          // ターゲットに到達（または壁に遮られた）→ 近接打撃フェーズへ移行
           isStrikePhase_ = true;
           timer_ = config.windupDuration;
           player->TriggerSquashStretch(0.20f, config.rushDuration);

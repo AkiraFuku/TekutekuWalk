@@ -142,7 +142,8 @@ struct PlayerConfig {
   } wallJump;
 
   struct LockOn {
-    float maxRange = 14.0f;            // ロックオン索敵最大距離 (m)
+    float maxRange = 30.0f;            // ロックオン索敵最大距離 (m)
+    float cameraNdcMargin = 0.95f;     // カメラ内判定のNDCマージン (1.0=画面端)
     float rushSpeed = 30.0f;           // ロックオン急接近突進速度 (m/s)
     float rushMaxDuration = 0.45f;     // ロックオン急接近の最大継続時間 (秒)
     float triggerDistance = 1.35f;     // 急接近から近接打撃へ移行する距離 (m)
@@ -251,6 +252,7 @@ public:
 
   // ロックオン＆カーソルUI制御
   Enemy *GetLockedTarget() const { return lockedTarget_; }
+  bool IsWorldPosInCamera(const Vector3 &worldPos, float ndcMargin) const;
   void UpdateLockOnTarget();
   void UpdateLockOnCursor();
   void DrawUI();
@@ -346,6 +348,7 @@ public:
   void SetFacingDirection(int dir);
   void CheckGroundCollision();
   void UpdateGravity();
+  void ResolveTrianglePenetration();
   void
   RayCastUpdate() override; // 互換性のため残し、中でUpdateRayCollisionsを呼ぶ
   const CollisionRayInfo *GetRayInfo(const std::string &name) const;
@@ -501,6 +504,7 @@ private:
   bool isCurrentGroundOneway_ = false; // 現在乗っている床がすり抜け足場かどうか
   float lastGroundY_ = 0.0f;           // 直前フレームの確定接地高さ（段差落下判定用）
   float prevSafeDistance_ = 0.0f;      // 前フレームの確定レール距離（壁スイープ判定用）
+  float prevSafeWorldY_ = 0.0f;        // 前フレームの確定Y座標（斜めスイープ判定用）
   bool hasPrevSafeDistance_ = false;   // 前フレーム距離が記録済みか
 
   // 地面レイキャスト判定パラメータ
@@ -568,5 +572,7 @@ private:
   float lockOnPulseTimer_ = 0.0f;
   float lockOnParticleTimer_ = 0.0f;
   std::unique_ptr<Sprite> lockOnCursorBrackets_[4]; // 四隅ブラケット用スプライト
+  std::unique_ptr<Sprite> lockOnMouseParts_[4];     // 0:枠, 1:本体下部, 2:左ボタン, 3:右ボタン
   bool isLockOnTargetVisible_ = false;
+  bool isLockOnMouseIconVisible_ = false;
 };

@@ -424,6 +424,13 @@ void Player::Initialize() {
     lockOnCursorBrackets_[i]->SetSize({18.0f, 3.5f});
     lockOnCursorBrackets_[i]->SetColor({0.2f, 0.95f, 1.0f, 0.95f});
   }
+
+  // ロックオン攻撃可能時のマウス左ボタンマーク用スプライト初期化
+  for (int i = 0; i < 4; ++i) {
+    lockOnMouseParts_[i] = std::make_unique<Sprite>();
+    lockOnMouseParts_[i]->Initialize("resources/white.png");
+    lockOnMouseParts_[i]->SetAnchorPoint({0.5f, 0.5f});
+  }
 }
 void Player::Update() {
   //   if (!isActive_) return;
@@ -524,6 +531,14 @@ void Player::Update() {
   // 2. 今フレームの移動結果を踏まえて1回だけレイキャスト＆重力＆地面吸着を実行
   RayCastUpdate();
   UpdateGravity();
+  ResolveTrianglePenetration();
+
+  // 次フレームのスイープ用に確定した安全位置を記録
+  if (railMover_) {
+    prevSafeDistance_ = railMover_->GetCurrentDistance();
+    prevSafeWorldY_ = worldY_;
+    hasPrevSafeDistance_ = true;
+  }
 
   // 3. 接地確定後に先行入力が残っていれば即座にジャンプを実行
   if (isGrounded_) {
@@ -1089,39 +1104,61 @@ void Player::UpdateRayCollisions() {
                                                    : Vector3{0.0f, 0.0f, 1.0f};
   Vector3 rightDir = Normalize(Cross({0.0f, 1.0f, 0.0f}, forwardDir));
 
-  // ─── Phase 0: 高速移動時の壁スイープ判定（トンネリング防止） ───
+  // ─── Phase 0: 高速移動時の壁スイープ判定（トンネリング防止・3D斜め移動対応） ───
   if (hasPrevSafeDistance_ && path && !triangles.empty()) {
     float moveDelta = currentDist - prevSafeDistance_;
-    if (std::abs(moveDelta) > 0.0001f) {
+    float deltaY = worldY_ - prevSafeWorldY_;
+    if (std::abs(moveDelta) > 0.0001f || std::abs(deltaY) > 0.0001f) {
       Vector3 prevPos = path->GetPosition(path->GetTFromDistance(prevSafeDistance_));
-      Vector3 sweepOrigin = {prevPos.x, worldY_ + config_.collider.wallRayHeight,
-                             prevPos.z};
-      Vector3 sweepDir =
-          (moveDelta > 0.0f) ? forwardDir : Multiply(-1.0f, forwardDir);
-      float targetWallDist = config_.collider.modelRadius + 0.005f;
-      float sweepLen = std::abs(moveDelta) + targetWallDist;
+      Vector3 currPos = railMover_->GetCurrentPosition();
+      Vector3 moveVec3 = {currPos.x - prevPos.x, deltaY, currPos.z - prevPos.z};
+      float moveVecLen = Length(moveVec3);
 
-      Ray sweepRay;
-      sweepRay.origin = sweepOrigin;
-      sweepRay.diff = Multiply(sweepLen, sweepDir);
-      auto sweepHits = Physics::RaycastAll(sweepRay, triangles, 1000.0f,
-                                           CollisionLayer::All);
-      for (const auto &hit : sweepHits) {
-        if (hit.triangle.isOneway) {
-          continue;
+      if (moveVecLen > 0.0001f) {
+        Vector3 sweepDir3 = Multiply(1.0f / moveVecLen, moveVec3);
+        float targetWallDist = config_.collider.modelRadius + 0.005f;
+        float sweepLen = moveVecLen + targetWallDist;
+
+        float checkOffsets[3] = {
+            config_.collider.wallRayHeight,
+            config_.collider.wallRayHeight + config_.collider.heightOffset * 0.65f,
+            config_.collider.wallRayHeight - config_.collider.heightOffset * 0.65f};
+        int checkCount = (!isGrounded_ || isDashAttackActive_) ? 3 : 2;
+        float minAllowedRatio = 1.0f;
+        bool hasSweepHit = false;
+
+        for (int h = 0; h < checkCount; ++h) {
+          Ray sweepRay;
+          sweepRay.origin = {prevPos.x, prevSafeWorldY_ + checkOffsets[h],
+                             prevPos.z};
+          sweepRay.diff = Multiply(sweepLen, sweepDir3);
+          auto sweepHits = Physics::RaycastAll(sweepRay, triangles, 1000.0f,
+                                               CollisionLayer::All);
+          for (const auto &hit : sweepHits) {
+            if (hit.triangle.isOneway) {
+              continue;
+            }
+            if (hit.normal.y >= config_.movement.maxSlopeCos) {
+              continue;
+            }
+            if (hit.distance < sweepLen) {
+              float allowed3D = (std::max)(0.0f, hit.distance - targetWallDist);
+              float ratio = std::clamp(allowed3D / moveVecLen, 0.0f, 1.0f);
+              minAllowedRatio = (std::min)(minAllowedRatio, ratio);
+              hasSweepHit = true;
+            }
+            break;
+          }
         }
-        if (hit.normal.y >= config_.movement.maxSlopeCos) {
-          continue;
-        }
-        if (hit.distance < sweepLen) {
-          float allowedMove = (std::max)(0.0f, hit.distance - targetWallDist);
-          float clampedDist =
-              prevSafeDistance_ +
-              (moveDelta > 0.0f ? allowedMove : -allowedMove);
+
+        if (hasSweepHit) {
+          float clampedDist = prevSafeDistance_ + moveDelta * minAllowedRatio;
           railMover_->SetProgress(path->GetTFromDistance(clampedDist));
           currentDist = railMover_->GetCurrentDistance();
+          if (isDashAttackActive_) {
+            worldY_ = prevSafeWorldY_ + deltaY * minAllowedRatio;
+          }
         }
-        break;
       }
     }
   }
@@ -1162,22 +1199,38 @@ void Player::UpdateRayCollisions() {
     }
 
     if (!triangles.empty()) {
-      auto hits = Physics::RaycastAll(rayInfo.ray, triangles, 1000.0f,
-                                      CollisionLayer::All);
-      for (const auto &hit : hits) {
-        if (hit.triangle.isOneway) {
-          continue; // 壁レイはすり抜け足場を無視
-        }
-        if (hit.normal.y >= config_.movement.maxSlopeCos) {
-          continue; // 歩行可能な緩斜面は壁から除外
-        }
+      float checkOffsets[3] = {
+          config_.collider.wallRayHeight,
+          config_.collider.wallRayHeight + config_.collider.heightOffset * 0.65f,
+          config_.collider.wallRayHeight - config_.collider.heightOffset * 0.65f};
+      // 前後壁かつ空中/ダッシュ攻撃中は足元・中心・頭付近の3高さでプレハブめり込みを検知
+      bool isFrontOrBack =
+          (rayInfo.name == "FrontWall" || rayInfo.name == "BackWall");
+      int checkCount =
+          (isFrontOrBack && (!isGrounded_ || isDashAttackActive_)) ? 3 : 1;
 
-        rayInfo.distance = hit.distance;
-        rayInfo.crossPoint = hit.point;
-        rayInfo.hitNormal = hit.normal;
-        rayInfo.hitTriangle = hit.triangle;
-        rayInfo.isColide = true;
-        break;
+      for (int h = 0; h < checkCount; ++h) {
+        Ray multiRay = rayInfo.ray;
+        multiRay.origin.y = center.y + checkOffsets[h];
+        auto hits = Physics::RaycastAll(multiRay, triangles, 1000.0f,
+                                        CollisionLayer::All);
+        for (const auto &hit : hits) {
+          if (hit.triangle.isOneway) {
+            continue; // 壁レイはすり抜け足場を無視
+          }
+          if (hit.normal.y >= config_.movement.maxSlopeCos) {
+            continue; // 歩行可能な緩斜面は壁から除外
+          }
+
+          if (hit.distance < rayInfo.distance) {
+            rayInfo.distance = hit.distance;
+            rayInfo.crossPoint = hit.point;
+            rayInfo.hitNormal = hit.normal;
+            rayInfo.hitTriangle = hit.triangle;
+            rayInfo.isColide = true;
+          }
+          break;
+        }
       }
     }
 
@@ -2098,8 +2151,28 @@ void Player::UpdateSubPartAnimation() {
   object_->SetSubPartTransform("LeftFoot", leftFootAnim_);
 }
 
+bool Player::IsWorldPosInCamera(const Vector3 &worldPos,
+                                  float ndcMargin) const {
+  if (!camera_) {
+    return false;
+  }
+  const Matrix4x4 &mat = camera_->GetViewProtectionMatrix();
+  float x = worldPos.x * mat.m[0][0] + worldPos.y * mat.m[1][0] +
+            worldPos.z * mat.m[2][0] + mat.m[3][0];
+  float y = worldPos.x * mat.m[0][1] + worldPos.y * mat.m[1][1] +
+            worldPos.z * mat.m[2][1] + mat.m[3][1];
+  float w = worldPos.x * mat.m[0][3] + worldPos.y * mat.m[1][3] +
+            worldPos.z * mat.m[2][3] + mat.m[3][3];
+  if (w <= 0.001f) {
+    return false;
+  }
+  float ndcX = x / w;
+  float ndcY = y / w;
+  return (std::abs(ndcX) <= ndcMargin) && (std::abs(ndcY) <= ndcMargin);
+}
+
 void Player::UpdateLockOnTarget() {
-  // ダッシュ攻撃中は現在のターゲットを優先維持（死亡・範囲外なら解除）
+  // ダッシュ攻撃中は現在のターゲットを優先維持（死亡なら解除）
   if (isDashAttackActive_ && lockedTarget_) {
     if (lockedTarget_->IsDead()) {
       lockedTarget_ = nullptr;
@@ -2111,7 +2184,7 @@ void Player::UpdateLockOnTarget() {
   lockedTarget_ = nullptr;
 
   auto *gameScene = dynamic_cast<GameScene *>(scene_);
-  if (!gameScene || !isAlive_) {
+  if (!gameScene || !isAlive_ || !camera_) {
     return;
   }
 
@@ -2133,7 +2206,13 @@ void Player::UpdateLockOnTarget() {
       continue;
     }
 
-    Vector3 diff = enemy->GetWorldPosition() - myPos;
+    Vector3 enemyPos = enemy->GetWorldPosition();
+    // カメラ内の敵のみロックオン対象にする
+    if (!IsWorldPosInCamera(enemyPos, config_.lockOn.cameraNdcMargin)) {
+      continue;
+    }
+
+    Vector3 diff = enemyPos - myPos;
     float distSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
     if (distSq > maxRangeSq) {
       continue;
@@ -2153,19 +2232,15 @@ void Player::UpdateLockOnTarget() {
     }
   }
 
-  // 新しいターゲットにロックオンした瞬間にカーソル収束＆エフェクト発火
+  // 新しいターゲットにロックオンした瞬間にカーソル収束アニメーションを発火
   if (lockedTarget_ && lockedTarget_ != prevTarget) {
     lockOnAcquireAnimTimer_ = 0.22f;
-    Vector3 tPos = lockedTarget_->GetWorldPosition();
-    Vector3 toPlayer = myPos - tPos;
-    float len = std::sqrt(toPlayer.x * toPlayer.x + toPlayer.y * toPlayer.y + toPlayer.z * toPlayer.z);
-    Vector3 dir = (len > 1e-4f) ? (toPlayer / len) : Vector3{0.0f, 1.0f, 0.0f};
-    GpuParticleManager::GetInstance()->Emit("PlayerDash", tPos, dir);
   }
 }
 
 void Player::UpdateLockOnCursor() {
   isLockOnTargetVisible_ = false;
+  isLockOnMouseIconVisible_ = false;
   if (!lockedTarget_ || lockedTarget_->IsDead() || !camera_ || !isAlive_) {
     return;
   }
@@ -2195,15 +2270,6 @@ void Player::UpdateLockOnCursor() {
     lockOnAcquireAnimTimer_ = (std::max)(0.0f, lockOnAcquireAnimTimer_ - deltaTime_);
   }
 
-  // ロックオン持続中のターゲット周囲パーティクルエフェクト
-  lockOnParticleTimer_ += deltaTime_;
-  if (lockOnParticleTimer_ >= (isDashing_ || isDashAttackActive_ ? 0.08f : 0.16f)) {
-    lockOnParticleTimer_ = 0.0f;
-    GpuParticleManager::GetInstance()->Emit(
-        isDashing_ || isDashAttackActive_ ? "PlayerDashAttack" : "PlayerDash",
-        targetPos, {0.0f, 1.0f, 0.0f});
-  }
-
   float acquireRatio = lockOnAcquireAnimTimer_ / 0.22f;
   float acquireScale = 1.0f + acquireRatio * 1.4f;
   float pulse = 1.0f + 0.12f * std::sin(lockOnPulseTimer_ * 8.0f);
@@ -2230,6 +2296,42 @@ void Player::UpdateLockOnCursor() {
     lockOnCursorBrackets_[i]->SetColor(cursorColor);
     lockOnCursorBrackets_[i]->Update();
   }
+
+  // ロックオン攻撃可能（ダッシュ中かつ突進中でない）ならカーソルの上にマウス左ボタンマークを表示
+  if (isDashing_ && !isDashAttackActive_) {
+    isLockOnMouseIconVisible_ = true;
+    float bounceY = std::sin(lockOnPulseTimer_ * 10.0f) * 3.0f;
+    float mx = sx;
+    float my = sy - (config_.lockOn.cursorBaseSize * 0.65f + 22.0f) + bounceY;
+    float blink = 0.5f + 0.5f * std::sin(lockOnPulseTimer_ * 14.0f);
+    Vector4 leftBtnColor = {1.0f, 0.35f + 0.55f * blink, 0.10f + 0.25f * blink, 1.0f};
+
+    // 0: 外枠（黒半透明）, 1: 本体下部, 2: 左クリックボタン（強調）, 3: 右クリックボタン（暗色）
+    if (lockOnMouseParts_[0]) {
+      lockOnMouseParts_[0]->SetPosition({mx, my});
+      lockOnMouseParts_[0]->SetSize({24.0f, 32.0f});
+      lockOnMouseParts_[0]->SetColor({0.08f, 0.08f, 0.10f, 0.85f});
+      lockOnMouseParts_[0]->Update();
+    }
+    if (lockOnMouseParts_[1]) {
+      lockOnMouseParts_[1]->SetPosition({mx, my + 7.0f});
+      lockOnMouseParts_[1]->SetSize({20.0f, 14.0f});
+      lockOnMouseParts_[1]->SetColor({0.88f, 0.90f, 0.95f, 0.95f});
+      lockOnMouseParts_[1]->Update();
+    }
+    if (lockOnMouseParts_[2]) {
+      lockOnMouseParts_[2]->SetPosition({mx - 5.2f, my - 7.0f});
+      lockOnMouseParts_[2]->SetSize({9.2f, 12.0f});
+      lockOnMouseParts_[2]->SetColor(leftBtnColor);
+      lockOnMouseParts_[2]->Update();
+    }
+    if (lockOnMouseParts_[3]) {
+      lockOnMouseParts_[3]->SetPosition({mx + 5.2f, my - 7.0f});
+      lockOnMouseParts_[3]->SetSize({9.2f, 12.0f});
+      lockOnMouseParts_[3]->SetColor({0.35f, 0.38f, 0.44f, 0.92f});
+      lockOnMouseParts_[3]->Update();
+    }
+  }
 }
 
 void Player::DrawUI() {
@@ -2241,14 +2343,147 @@ void Player::DrawUI() {
       lockOnCursorBrackets_[i]->Draw();
     }
   }
+  if (isLockOnMouseIconVisible_) {
+    for (int i = 0; i < 4; ++i) {
+      if (lockOnMouseParts_[i]) {
+        lockOnMouseParts_[i]->Draw();
+      }
+    }
+  }
 }
 
 void Player::MoveTowardWorldY(float targetY, float speed, float dt) {
   float diffY = targetY - worldY_;
   float maxStep = speed * dt;
-  if (std::abs(diffY) <= maxStep) {
-    worldY_ = targetY;
-  } else {
-    worldY_ += (diffY > 0.0f ? 1.0f : -1.0f) * maxStep;
+  float deltaY = (std::abs(diffY) <= maxStep)
+                     ? diffY
+                     : ((diffY > 0.0f ? 1.0f : -1.0f) * maxStep);
+
+  if (std::abs(deltaY) > 1e-5f && scene_ && railMover_) {
+    const std::vector<Triangle> &triangles = scene_->GetTriangle();
+    if (!triangles.empty()) {
+      Vector3 railPos = railMover_->GetCurrentPosition();
+      Ray verticalRay;
+      verticalRay.origin = {railPos.x, worldY_, railPos.z};
+      float checkDist = config_.collider.heightOffset + std::abs(deltaY) + 0.02f;
+      verticalRay.diff = {0.0f, (deltaY > 0.0f ? checkDist : -checkDist), 0.0f};
+
+      auto hits = Physics::RaycastAll(verticalRay, triangles, 1000.0f,
+                                      CollisionLayer::All);
+      for (const auto &hit : hits) {
+        if (hit.triangle.isOneway) {
+          continue;
+        }
+        if (deltaY > 0.0f && hit.normal.y < -0.3f) {
+          float maxY = hit.point.y - config_.collider.heightOffset - 0.01f;
+          worldY_ = (std::min)(worldY_ + deltaY, maxY);
+          return;
+        }
+        if (deltaY < 0.0f && hit.normal.y > 0.3f) {
+          float minY = hit.point.y + config_.collider.heightOffset;
+          worldY_ = (std::max)(worldY_ + deltaY, minY);
+          return;
+        }
+      }
+    }
+  }
+
+  worldY_ += deltaY;
+}
+
+void Player::ResolveTrianglePenetration() {
+  if (!scene_ || !railMover_) {
+    return;
+  }
+  const std::vector<Triangle> &triangles = scene_->GetTriangle();
+  if (triangles.empty()) {
+    return;
+  }
+
+  Vector3 railDir = railMover_->GetCurrentDirection();
+  Vector3 horizDir = {railDir.x, 0.0f, railDir.z};
+  Vector3 forwardDir = (Length(horizDir) > 0.001f) ? Normalize(horizDir)
+                                                   : Vector3{0.0f, 0.0f, 1.0f};
+
+  // モデル半径の球体でプレハブとのめり込みを反復解消（角や斜め突進対策）
+  const float r = (std::max)(0.1f, config_.collider.modelRadius * 0.96f);
+  const int kMaxIterations = 3;
+
+  for (int iter = 0; iter < kMaxIterations; ++iter) {
+    bool resolvedAny = false;
+    Vector3 railPos = railMover_->GetCurrentPosition();
+    Vector3 center = {railPos.x, worldY_, railPos.z};
+
+    for (const auto &tri : triangles) {
+      if (tri.isOneway) {
+        continue;
+      }
+
+      // 簡易AABBカリングで無関係な三角形を高速スキップ
+      float minX = (std::min)({tri.vertices[0].x, tri.vertices[1].x, tri.vertices[2].x});
+      float maxX = (std::max)({tri.vertices[0].x, tri.vertices[1].x, tri.vertices[2].x});
+      if (center.x + r < minX || center.x - r > maxX) continue;
+
+      float minY = (std::min)({tri.vertices[0].y, tri.vertices[1].y, tri.vertices[2].y});
+      float maxY = (std::max)({tri.vertices[0].y, tri.vertices[1].y, tri.vertices[2].y});
+      if (center.y + r < minY || center.y - r > maxY) continue;
+
+      float minZ = (std::min)({tri.vertices[0].z, tri.vertices[1].z, tri.vertices[2].z});
+      float maxZ = (std::max)({tri.vertices[0].z, tri.vertices[1].z, tri.vertices[2].z});
+      if (center.z + r < minZ || center.z - r > maxZ) continue;
+
+      Vector3 closest = Physics::ClosestPointOnTriangle(center, tri);
+      Vector3 diff = center - closest;
+      float distSq = Dot(diff, diff);
+      if (distSq >= r * r) {
+        continue;
+      }
+
+      Vector3 pushDir = {0.0f, 1.0f, 0.0f};
+      float penetration = r;
+      if (distSq > 1e-8f) {
+        float dist = std::sqrt(distSq);
+        pushDir = diff / dist;
+        penetration = r - dist;
+      } else {
+        Vector3 v01 = tri.vertices[1] - tri.vertices[0];
+        Vector3 v12 = tri.vertices[2] - tri.vertices[1];
+        Vector3 triN = Cross(v01, v12);
+        if (Length(triN) > 1e-5f) {
+          pushDir = Normalize(triN);
+        }
+      }
+
+      // 接地中の足元床面との微小な接触は無視（ガタつき防止）
+      if (isGrounded_ && pushDir.y >= config_.movement.maxSlopeCos &&
+          penetration < 0.03f) {
+        continue;
+      }
+
+      // 1. 垂直方向（床・天井）の押し出し
+      if (std::abs(pushDir.y) > 0.35f) {
+        worldY_ += pushDir.y * penetration;
+        if (pushDir.y < -0.35f && velocity_.y > 0.0f) {
+          velocity_.y = 0.0f;
+        }
+        center.y = worldY_;
+        resolvedAny = true;
+      }
+
+      // 2. 水平方向（プレハブ側面・角）のレール方向への押し出し
+      Vector3 horizPush = {pushDir.x * penetration, 0.0f, pushDir.z * penetration};
+      float railPush = Dot(horizPush, forwardDir);
+      if (std::abs(railPush) > 1e-5f) {
+        railMover_->Advance(railPush);
+        railPos = railMover_->GetCurrentPosition();
+        center.x = railPos.x;
+        center.z = railPos.z;
+        resolvedAny = true;
+      }
+    }
+
+    if (!resolvedAny) {
+      break;
+    }
   }
 }
