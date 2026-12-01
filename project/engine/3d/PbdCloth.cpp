@@ -147,7 +147,7 @@ void PbdCloth::Update() {
 }
 
 void PbdCloth::Draw() {
-    if (indexCount_ == 0 || !vertexResource_ || !indexResource_) return;
+    if (!isVisible_ || indexCount_ == 0 || !vertexResource_ || !indexResource_) return;
 
     // カメラの自動同期
     if (!camera_) {

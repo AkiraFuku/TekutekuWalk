@@ -67,6 +67,18 @@ LRESULT WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 void WinApp::Initialize() {
     HRESULT hr = CoInitializeEx(0, COINIT_MULTITHREADED);
 
+    // Shift連打でOSの固定キー機能ダイアログが表示されないよう一時無効化
+    startupStickyKeys_.cbSize = sizeof(STICKYKEYS);
+    if (SystemParametersInfo(SPI_GETSTICKYKEYS, sizeof(STICKYKEYS), &startupStickyKeys_, 0)) {
+        if ((startupStickyKeys_.dwFlags & SKF_STICKYKEYSON) == 0) {
+            STICKYKEYS skOff = startupStickyKeys_;
+            skOff.dwFlags &= ~(SKF_HOTKEYACTIVE | SKF_CONFIRMHOTKEY);
+            if (SystemParametersInfo(SPI_SETSTICKYKEYS, sizeof(STICKYKEYS), &skOff, 0)) {
+                stickyKeysModified_ = true;
+            }
+        }
+    }
+
 
     //ウィンドウプロシージャ
     wc.lpfnWndProc = WindowProc;
@@ -118,6 +130,11 @@ void WinApp::Initialize() {
 void WinApp::Update() {}
 void WinApp::Finalize()
 {
+    if (stickyKeysModified_) {
+        SystemParametersInfo(SPI_SETSTICKYKEYS, sizeof(STICKYKEYS), &startupStickyKeys_, 0);
+        stickyKeysModified_ = false;
+    }
+
     CoUninitialize();
     //デバッグレイヤーの解放
 

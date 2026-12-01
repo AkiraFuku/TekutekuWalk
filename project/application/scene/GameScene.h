@@ -66,8 +66,17 @@ public:
         return scoreUI_.get();
     }
     PauseMenu* GetPauseMenu() { return pauseMenu_.get(); }
-    bool IsDebugFrozen() const { return isDebugFrozen_; }
+    bool IsDebugFrozen() const { return IsEditorPaused(); }
     bool IsGameTimeStopped() const override;
+
+    // エディター連携オーバーライド
+    const char* GetSceneName() const override { return "GameScene"; }
+    void DrawDebugView() override;
+    void DrawCameraPathGizmo() override;
+    bool SaveSceneConfig() override;
+    bool LoadSceneConfig() override;
+    bool IsUsingDebugCamera() const override { return isDebugCamera_; }
+    void SetUsingDebugCamera(bool use) override;
     StageManager* GetStageManager() {
         return stageManager_.get();
     }
@@ -148,6 +157,7 @@ private:
     std::unique_ptr<PauseMenu> pauseMenu_;
 
     // デバッグ時間停止・コマ送り用
+    void Draw3D();
     bool isDebugFrozen_ = false;
     bool isStepFrame_ = false;
     bool isGameTimeUpdatedThisFrame_ = true;

@@ -70,7 +70,10 @@ public:
     uint32_t GetTextureIndex() const {
         return textureIndex_;
     }
+    void SetVisible(bool visible) { isVisible_ = visible; }
+    bool IsVisible() const { return isVisible_; }
 private:
+    bool isVisible_ = true;
     Camera* camera_ = nullptr;
     //buffer
     Microsoft::WRL::ComPtr<ID3D12Resource> vertexRecourse_;

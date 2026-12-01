@@ -12,7 +12,9 @@ void ImGuiManager::Initialize() {
     #ifdef USE_IMGUI
 
     ImGui::CreateContext();
-    ImGui::GetIO().IniFilename = "externals/imgui/my_imgui_settings.ini";
+    ImGuiIO& io = ImGui::GetIO();
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    io.IniFilename = "externals/imgui/my_imgui_settings.ini";
     ImGui::StyleColorsDark();
     ImGui_ImplWin32_Init(WinApp::GetInstance()->GetHwnd());
 

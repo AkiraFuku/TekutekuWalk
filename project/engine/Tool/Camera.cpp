@@ -2,9 +2,11 @@
 #include "MathFunction.h"
 #include "ImGuI.h"
 #include "ImGuiManager.h"
+#include "EditorManager.h"
 #include "DXCommon.h"
 #include "Object3dCommon.h"
 #include <cmath>
+#include <format>
 Camera::Camera()
     :worldTransform_({ {1.0f,1.0f,1.0f},{0.0f,0.0f,0.0f},{0.0f,0.0f,0.0f} })
     , fovY(1.047f) // 60度 (約1.047 rad)
@@ -30,9 +32,10 @@ void Camera::UpdateEditorCamera() {
     bool isMouseDownRight = ImGui::IsMouseDown(ImGuiMouseButton_Right);
     bool isMouseDownMiddle = ImGui::IsMouseDown(ImGuiMouseButton_Middle);
 
-    // ドラッグ開始判定：新規クリック時にImGuiのUI操作中(WantCaptureMouse)なら開始しない
+    // ドラッグ開始判定：新規クリック時にImGuiのUI操作中(WantCaptureMouse)なら開始しない（ただしSceneビューポート上は許可）
+    bool allowMouseInput = !io.WantCaptureMouse || EditorManager::GetInstance()->IsSceneViewportHovered();
     if (!isRightDragging_ && isMouseDownRight) {
-        if (!io.WantCaptureMouse) {
+        if (allowMouseInput) {
             isRightDragging_ = true;
         }
     } else if (!isMouseDownRight) {
@@ -40,7 +43,7 @@ void Camera::UpdateEditorCamera() {
     }
 
     if (!isMiddleDragging_ && isMouseDownMiddle) {
-        if (!io.WantCaptureMouse) {
+        if (allowMouseInput) {
             isMiddleDragging_ = true;
         }
     } else if (!isMouseDownMiddle) {
@@ -130,7 +133,7 @@ void Camera::UpdateEditorCamera() {
     }
 
     // 3. 通常時のホイール回転：前後ズーム
-    if (!isRightDragging_ && !io.WantCaptureMouse && std::abs(io.MouseWheel) > 0.01f) {
+    if (!isRightDragging_ && allowMouseInput && std::abs(io.MouseWheel) > 0.01f) {
         float zoomSpeed = moveSpeed_ * 2.0f;
         if (ImGui::IsKeyDown(ImGuiKey_LeftShift) || ImGui::IsKeyDown(ImGuiKey_RightShift)) {
             zoomSpeed *= 3.0f;
@@ -150,37 +153,37 @@ void Camera::Update() {
     worldMatrix = MakeAffineMatrix(worldTransform_.scale, worldTransform_.rotate, worldTransform_.translate);
 
 #ifdef USE_IMGUI
-    ImGui::Begin("Camera");
-
-    ImGui::Checkbox("Editor Camera Mode", &isEditorMode_);
-    if (isEditorMode_) {
-        ImGui::DragFloat("Move Speed", &moveSpeed_, 0.02f, 0.01f, 10.0f);
-        ImGui::DragFloat("Rotate Speed", &rotateSpeed_, 0.0002f, 0.0005f, 0.05f);
-        if (ImGui::Button("Reset Camera")) {
-            worldTransform_ = initialTransform_;
+    std::string camId = std::format("Camera_{:x}", reinterpret_cast<uintptr_t>(this));
+    std::string camLabel = isEditorMode_ ? "Camera (Editor Mode)" : "Camera";
+    EditorManager::GetInstance()->RegisterInspectorItem(camId, camLabel, "Cameras", [this]() {
+        ImGui::Checkbox("Editor Camera Mode", &isEditorMode_);
+        if (isEditorMode_) {
+            ImGui::DragFloat("Move Speed", &moveSpeed_, 0.02f, 0.01f, 10.0f);
+            ImGui::DragFloat("Rotate Speed", &rotateSpeed_, 0.0002f, 0.0005f, 0.05f);
+            if (ImGui::Button("Reset Camera")) {
+                worldTransform_ = initialTransform_;
+            }
+            ImGui::Separator();
+            ImGui::TextDisabled("Controls:");
+            ImGui::TextDisabled("- Right Drag + WASD / QE : Flythrough");
+            ImGui::TextDisabled("- Shift : Boost Speed");
+            ImGui::TextDisabled("- Middle Drag : Pan");
+            ImGui::TextDisabled("- Wheel : Zoom / Speed Adj");
         }
+
         ImGui::Separator();
-        ImGui::TextDisabled("Controls:");
-        ImGui::TextDisabled("- Right Drag + WASD / QE : Flythrough");
-        ImGui::TextDisabled("- Shift : Boost Speed");
-        ImGui::TextDisabled("- Middle Drag : Pan");
-        ImGui::TextDisabled("- Wheel : Zoom / Speed Adj");
-    }
-
-    ImGui::Separator();
-    float fovDegrees = fovY * (180.0f / 3.14159265f);
-    if (ImGui::SliderFloat("FOV (Degree)", &fovDegrees, 20.0f, 100.0f, "%.1f deg")) {
-        fovY = fovDegrees * (3.14159265f / 180.0f);
-    }
-    float globalCurvature = Object3dCommon::GetInstance()->GetGlobalCurvature();
-    if (ImGui::SliderFloat("Curvature (空間湾曲)", &globalCurvature, 0.0f, 0.005f, "%.5f")) {
-        Object3dCommon::GetInstance()->SetGlobalCurvature(globalCurvature);
-    }
-    ImGui::DragFloat3("Rotate", &(worldTransform_.rotate.x), 0.01f);
-    ImGui::DragFloat3("Scale", &(worldTransform_.scale.x), 0.01f);
-    ImGui::DragFloat3("Translate", &(worldTransform_.translate.x), 0.1f);
-    ImGui::End();
-
+        float fovDegrees = fovY * (180.0f / 3.14159265f);
+        if (ImGui::SliderFloat("FOV (Degree)", &fovDegrees, 20.0f, 100.0f, "%.1f deg")) {
+            fovY = fovDegrees * (3.14159265f / 180.0f);
+        }
+        float globalCurvature = Object3dCommon::GetInstance()->GetGlobalCurvature();
+        if (ImGui::SliderFloat("Curvature (空間湾曲)", &globalCurvature, 0.0f, 0.005f, "%.5f")) {
+            Object3dCommon::GetInstance()->SetGlobalCurvature(globalCurvature);
+        }
+        ImGui::DragFloat3("Rotate", &(worldTransform_.rotate.x), 0.01f);
+        ImGui::DragFloat3("Scale", &(worldTransform_.scale.x), 0.01f);
+        ImGui::DragFloat3("Translate", &(worldTransform_.translate.x), 0.1f);
+    });
 #endif // USE_IMGUI
 
     UpdateView();

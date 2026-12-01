@@ -46,6 +46,8 @@ public:
     void SetColor(const Vector4& color);
     void SetEnableLighting(bool enable);
     void SetCamera(Camera* camera) { camera_ = camera; }
+    void SetVisible(bool visible) { isVisible_ = visible; }
+    bool IsVisible() const { return isVisible_; }
 
     // トランスフォーム制御
     void SetTranslate(const Vector3& translate) { translate_ = translate; }
@@ -110,4 +112,5 @@ private:
     // テクスチャ
     std::string textureFilePath_ = "resources/default/white.png";
     uint32_t textureIndex_ = 0;
+    bool isVisible_ = true;
 };

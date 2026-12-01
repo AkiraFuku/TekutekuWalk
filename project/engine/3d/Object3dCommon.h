@@ -38,6 +38,10 @@ public:
     void SetGlobalCurvature(float curvature) { globalCurvature_ = curvature; }
     float GetGlobalCurvature() const { return globalCurvature_; }
 
+    // エディターSceneビューポート用カメラオーバーライド
+    void SetOverrideCamera(Camera* camera) { overrideCamera_ = camera; }
+    Camera* GetOverrideCamera() const { return overrideCamera_; }
+
 protected:
     Object3dCommon() = default;
     ~Object3dCommon() override = default;
@@ -45,6 +49,7 @@ protected:
 private:
 
     float globalCurvature_ = 0.0f; // グローバル空間湾曲率 (例: 0.001f)
+    Camera* overrideCamera_ = nullptr;
 
     HRESULT hr_;
     SkyBox* defaultBox_=nullptr;

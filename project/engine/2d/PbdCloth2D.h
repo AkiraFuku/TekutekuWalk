@@ -65,6 +65,8 @@ public:
     void SetColor(const Vector4& color);
     void SetBlendMode(BlendMode mode) { blendMode_ = mode; }
     void SetPinMode(int pinMode);
+    void SetVisible(bool visible) { isVisible_ = visible; }
+    bool IsVisible() const { return isVisible_; }
 
     // 物理パラメータ
     void SetWindEnabled(bool enabled) { windEnabled_ = enabled; }
@@ -141,4 +143,5 @@ private:
     std::string textureFilePath_ = "resources/default/white.png";
     uint32_t textureIndex_ = 0;
     BlendMode blendMode_ = BlendMode::Normal;
+    bool isVisible_ = true;
 };

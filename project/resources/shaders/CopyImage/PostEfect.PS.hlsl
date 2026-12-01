@@ -136,7 +136,6 @@ PixelShaderOutput main(VertexShaderOutput input)
     }
     
 
-    float baseAlpha = gTexture.Sample(gSampler, input.texcoord).a;
-    output.color = float4(finalColor, baseAlpha);
+    output.color = float4(finalColor, 1.0f);
     return output;
 }

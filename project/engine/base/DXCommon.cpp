@@ -137,6 +137,140 @@ void DXCommon::SwapChainDraw()
 
     commandList_->ResourceBarrier(1, &depthBarrier_);
 }
+void DXCommon::BeginPostEffectToTexture(size_t index)
+{
+    assert(index < renderTextures_.size() && index != 0);
+
+    // レンダーテクスチャ[0]の書き込みを完了し、SRV状態へ遷移
+    barrier_.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+    barrier_.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
+    barrier_.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+    barrier_.Transition.pResource = renderTextures_[0].resource.Get();
+    barrier_.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
+    barrier_.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+    commandList_->ResourceBarrier(1, &barrier_);
+
+    // 深度バッファもSRV状態へ遷移（OffScreenポストエフェクトがt1として参照するため）
+    depthBarrier_.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+    depthBarrier_.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
+    depthBarrier_.Transition.pResource = depthTexture_.resource.Get();
+    depthBarrier_.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+    depthBarrier_.Transition.StateBefore = D3D12_RESOURCE_STATE_DEPTH_WRITE;
+    depthBarrier_.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+    commandList_->ResourceBarrier(1, &depthBarrier_);
+
+    // 出力先レンダーテクスチャ[index]をRENDER_TARGET状態へ遷移
+    const auto& rt = renderTextures_[index];
+    barrier_.Transition.pResource = rt.resource.Get();
+    barrier_.Transition.StateBefore = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+    barrier_.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
+    commandList_->ResourceBarrier(1, &barrier_);
+
+    commandList_->OMSetRenderTargets(1, &rt.rtvHandle, FALSE, nullptr);
+    float clearColor[] = { rt.clearColor.x, rt.clearColor.y, rt.clearColor.z, rt.clearColor.w };
+    commandList_->ClearRenderTargetView(rt.rtvHandle, clearColor, 0, nullptr);
+
+    commandList_->RSSetViewports(1, &viewport_);
+    commandList_->RSSetScissorRects(1, &scissorRect_);
+}
+void DXCommon::EndPostEffectToTexture(size_t index)
+{
+    assert(index < renderTextures_.size() && index != 0);
+
+    barrier_.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+    barrier_.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
+    barrier_.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+    barrier_.Transition.pResource = renderTextures_[index].resource.Get();
+    barrier_.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
+    barrier_.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+    commandList_->ResourceBarrier(1, &barrier_);
+}
+void DXCommon::SwapChainDrawOnly()
+{
+    UINT backBufferIndex = swapChain_->GetCurrentBackBufferIndex();
+    commandList_->OMSetRenderTargets(1, &rtvHandles_[backBufferIndex], FALSE, nullptr);
+
+    float clearColor[] = { 0.14f, 0.14f, 0.14f, 1.0f };
+    commandList_->ClearRenderTargetView(rtvHandles_[backBufferIndex], clearColor, 0, nullptr);
+
+    commandList_->RSSetViewports(1, &viewport_);
+    commandList_->RSSetScissorRects(1, &scissorRect_);
+}
+void DXCommon::FlushCommandList()
+{
+    hr_ = commandList_->Close();
+    assert(SUCCEEDED(hr_));
+    ID3D12CommandList* commandLists[] = { commandList_.Get() };
+    commandQueue_->ExecuteCommandLists(1, commandLists);
+
+    fenceValue_++;
+    commandQueue_->Signal(fence_.Get(), fenceValue_);
+    if (fence_.Get()->GetCompletedValue() < fenceValue_)
+    {
+        fenceEvent_ = CreateEvent(NULL, FALSE, FALSE, NULL);
+        assert(fenceEvent_ != nullptr);
+        fence_.Get()->SetEventOnCompletion(fenceValue_, fenceEvent_);
+        WaitForSingleObject(fenceEvent_, INFINITE);
+        CloseHandle(fenceEvent_);
+    }
+
+    hr_ = commandAllocator_->Reset();
+    assert(SUCCEEDED(hr_));
+    hr_ = commandList_->Reset(commandAllocator_.Get(), nullptr);
+    assert(SUCCEEDED(hr_));
+    SrvManager::GetInstance()->PreDraw();
+}
+void DXCommon::BeginSceneViewportDraw(size_t index)
+{
+    assert(index < renderTextures_.size() && index != 0);
+
+    // 深度バッファをPIXEL_SHADER_RESOURCEからDEPTH_WRITEへ戻す
+    depthBarrier_.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+    depthBarrier_.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
+    depthBarrier_.Transition.pResource = depthTexture_.resource.Get();
+    depthBarrier_.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+    depthBarrier_.Transition.StateBefore = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+    depthBarrier_.Transition.StateAfter = D3D12_RESOURCE_STATE_DEPTH_WRITE;
+    commandList_->ResourceBarrier(1, &depthBarrier_);
+
+    const auto& rt = renderTextures_[index];
+    barrier_.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+    barrier_.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
+    barrier_.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+    barrier_.Transition.pResource = rt.resource.Get();
+    barrier_.Transition.StateBefore = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+    barrier_.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
+    commandList_->ResourceBarrier(1, &barrier_);
+
+    commandList_->OMSetRenderTargets(1, &rt.rtvHandle, FALSE, &depthTexture_.dsvHandle);
+    float clearColor[] = { 0.16f, 0.22f, 0.30f, 1.0f };
+    commandList_->ClearRenderTargetView(rt.rtvHandle, clearColor, 0, nullptr);
+    commandList_->ClearDepthStencilView(depthTexture_.dsvHandle, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
+
+    commandList_->RSSetViewports(1, &viewport_);
+    commandList_->RSSetScissorRects(1, &scissorRect_);
+}
+void DXCommon::EndSceneViewportDraw(size_t index)
+{
+    assert(index < renderTextures_.size() && index != 0);
+
+    barrier_.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+    barrier_.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
+    barrier_.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+    barrier_.Transition.pResource = renderTextures_[index].resource.Get();
+    barrier_.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
+    barrier_.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+    commandList_->ResourceBarrier(1, &barrier_);
+
+    // PostDraw()がPIXEL_SHADER_RESOURCE -> DEPTH_WRITEを期待するため揃えておく
+    depthBarrier_.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+    depthBarrier_.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
+    depthBarrier_.Transition.pResource = depthTexture_.resource.Get();
+    depthBarrier_.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+    depthBarrier_.Transition.StateBefore = D3D12_RESOURCE_STATE_DEPTH_WRITE;
+    depthBarrier_.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+    commandList_->ResourceBarrier(1, &depthBarrier_);
+}
 void DXCommon::RenderTextureDraw(size_t index)
 {
     assert(index < renderTextures_.size());
@@ -654,8 +788,8 @@ void DXCommon::CreateDescriptorHeaps()
     descriptorSizeRTV_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
     descriptorSizeDSV_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
 
-    //RTVヒープの作成
-    rtvHeap_ = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 4, false);
+    //RTVヒープの作成 (SwapChain 2枚 + RenderTexture kRenderTextureCount枚)
+    rtvHeap_ = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 2 + static_cast<UINT>(kRenderTextureCount), false);
     //DSVヒープの作成
     dsvHeap_ = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1, false);
 

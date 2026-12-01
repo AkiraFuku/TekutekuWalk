@@ -10,6 +10,7 @@
 
 #ifdef USE_IMGUI
 #include "imgui.h"
+#include "EditorManager.h"
 #endif
 
 void Coin::LoadGlobalConfig(const std::string& filePath) {
@@ -50,25 +51,24 @@ void Coin::SaveGlobalConfig(const std::string& filePath) {
 
 void Coin::ImGuiDrawDebugInfo() {
 #ifdef USE_IMGUI
-    ImGui::Begin("Debug/Coin");
-    ImGui::Text("--- Coin Global Config ---");
+    EditorManager::GetInstance()->RegisterInspectorItem("CoinConfig", "Coin Config", "Configs", []() {
+        ImGui::Text("--- Coin Global Config ---");
 
-    if (ImGui::Button("💾 Save Coin Config")) {
-        SaveGlobalConfig();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("🔄 Reload")) {
-        LoadGlobalConfig();
-    }
+        if (ImGui::Button("Save Coin Config")) {
+            SaveGlobalConfig();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Reload")) {
+            LoadGlobalConfig();
+        }
 
-    ImGui::SliderInt("Score Value", &s_config.scoreValue, 10, 1000);
-    ImGui::SliderFloat("Radius", &s_config.radius, 0.1f, 3.0f);
-    ImGui::SliderFloat("Rotate Speed", &s_config.rotateSpeed, 0.5f, 10.0f);
-    ImGui::SliderFloat("Bobbing Speed", &s_config.bobbingSpeed, 0.5f, 15.0f);
-    ImGui::SliderFloat("Bobbing Height", &s_config.bobbingHeight, 0.05f, 1.0f);
-    ImGui::SliderFloat("Collect Anim Duration", &s_config.collectAnimDuration, 0.1f, 2.0f);
-
-    ImGui::End();
+        ImGui::SliderInt("Score Value", &s_config.scoreValue, 10, 1000);
+        ImGui::SliderFloat("Radius", &s_config.radius, 0.1f, 3.0f);
+        ImGui::SliderFloat("Rotate Speed", &s_config.rotateSpeed, 0.5f, 10.0f);
+        ImGui::SliderFloat("Bobbing Speed", &s_config.bobbingSpeed, 0.5f, 15.0f);
+        ImGui::SliderFloat("Bobbing Height", &s_config.bobbingHeight, 0.05f, 1.0f);
+        ImGui::SliderFloat("Collect Anim Duration", &s_config.collectAnimDuration, 0.1f, 2.0f);
+    });
 #endif
 }
 

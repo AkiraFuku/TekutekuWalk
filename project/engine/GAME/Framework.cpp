@@ -4,6 +4,7 @@
 #include "SceneManager.h"
 #include "WinApp.h"//フレームワークに移植
 #include "ImGuiManager.h"//フレームワークに移植
+#include "EditorManager.h"
 #include"Audio.h"//フレームワークに移植
 #include"Input.h"//フレームワークに移植
 #include"StringUtility.h"//フレームワークに移植
@@ -92,6 +93,7 @@ void Framework::Initialize()
     OffScreen::GetInstance()->Initialize();
 
     ImGuiManager::GetInstance()->Initialize();
+    EditorManager::GetInstance()->Initialize();
     JsonManager::GetInstance()->Initialize();
     TextureManager::GetInstance()->Initialize();
     ModelManager::GetInstance()->Initialize();
@@ -128,6 +130,7 @@ void Framework::Finalize()
     PbdCommon::GetInstance()->Finalize();
     Object3dCommon::GetInstance()->Finalize();
 
+    EditorManager::GetInstance()->Finalize();
     ImGuiManager::GetInstance()->Finalize();
 
     SpriteCommon::GetInstance()->Finalize();
@@ -147,16 +150,28 @@ void Framework::Update()
     }
 #ifdef USE_IMGUI
     ImGuiManager::GetInstance()->Begin();
+    EditorManager::GetInstance()->BeginFrame();
 #endif
     Input::GetInstance()->Update();
 #ifdef USE_IMGUI
-    if (Input::GetInstance()->TriggerKeyDown(DIK_F3)) {
+    if (Input::GetInstance()->TriggerSystemKeyDown(DIK_F3)) {
         ImGuiManager::GetInstance()->ToggleShow();
     }
-    if (Input::GetInstance()->TriggerKeyDown(DIK_F4)) {
+    if (Input::GetInstance()->TriggerSystemKeyDown(DIK_F4)) {
         PrimitiveDrawer::GetInstance()->ToggleEnable();
     }
+    bool blockGameInput = ImGuiManager::GetInstance()->IsShow() &&
+        (EditorManager::GetInstance()->IsDebugMode() ||
+         EditorManager::GetInstance()->IsSceneViewportHovered() ||
+         EditorManager::GetInstance()->IsSceneViewportFocused());
+    Input::GetInstance()->SetGameInputBlocked(blockGameInput);
+    if (ImGuiManager::GetInstance()->IsShow()) {
+        EditorManager::GetInstance()->UpdateDebugCamera();
+    }
 #endif
+    Scene* curScene = SceneManager::GetInstance()->GetCurrentScene();
+    bool pauseAudio = curScene ? curScene->IsEditorPaused() : false;
+    Audio::GetInstance()->SetGlobalPaused(pauseAudio);
     Audio::GetInstance()->Update();
     LightManager::GetInstance()->Update();
 
@@ -171,10 +186,36 @@ void Framework::PreDraw()
 
 void Framework::Draw()
 {
-    DXCommon::GetInstance()->SwapChainDraw();
-    OffScreen::GetInstance()->Draw();
+#ifdef USE_IMGUI
+    bool useEditorViewport = ImGuiManager::GetInstance()->IsShow();
+#else
+    bool useEditorViewport = false;
+#endif
+
+    if (useEditorViewport) {
+        DXCommon::GetInstance()->BeginPostEffectToTexture(1);
+        OffScreen::GetInstance()->Draw();
+        DXCommon::GetInstance()->EndPostEffectToTexture(1);
 
 #ifdef USE_IMGUI
+        if (EditorManager::GetInstance()->IsSceneViewportVisible()) {
+            DXCommon::GetInstance()->FlushCommandList();
+            DXCommon::GetInstance()->BeginSceneViewportDraw(2);
+            Object3dCommon::GetInstance()->SetOverrideCamera(EditorManager::GetInstance()->GetDebugCamera());
+            SceneManager::GetInstance()->DrawDebugView();
+            Object3dCommon::GetInstance()->SetOverrideCamera(nullptr);
+            DXCommon::GetInstance()->EndSceneViewportDraw(2);
+        }
+#endif
+
+        DXCommon::GetInstance()->SwapChainDrawOnly();
+    } else {
+        DXCommon::GetInstance()->SwapChainDraw();
+        OffScreen::GetInstance()->Draw();
+    }
+
+#ifdef USE_IMGUI
+    EditorManager::GetInstance()->Draw();
     ImGuiManager::GetInstance()->End();
 
     ImGuiManager::GetInstance()->Draw();

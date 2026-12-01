@@ -35,41 +35,39 @@ void Object3d::Update()
     {
         model_->Update();
     }
-    //  WVP行列の作成
+    UpdateMatrixForCamera(camera_, false);
+}
+
+void Object3d::UpdateMatrixForCamera(Camera* cam, bool disableCurvature)
+{
+    if (!wvpResource_) return;
     Matrix4x4 worldMatrix = MakeAffineMatrix(worldTransform_.scale, worldTransform_.rotate, worldTransform_.translate);
-    //ワールド行列とビュー行列とプロジェクション行列を掛け算
     Matrix4x4 worldViewProjectionMatrix = {};
     Matrix4x4 viewMatrix = Makeidentity4x4();
     Matrix4x4 projectionMatrix = Makeidentity4x4();
-    if (camera_)
+    if (cam)
     {
-        cameraData_->worldPosition = camera_->GetTranslate();
-        viewMatrix = camera_->GetViewMatrix();
-        projectionMatrix = camera_->GetProjectionMatrix();
-        worldViewProjectionMatrix = Multiply(worldMatrix, camera_->GetViewProtectionMatrix());
+        viewMatrix = cam->GetViewMatrix();
+        projectionMatrix = cam->GetProjectionMatrix();
+        worldViewProjectionMatrix = Multiply(worldMatrix, cam->GetViewProtectionMatrix());
     } else {
         Matrix4x4 viewProjectionMatrix = Multiply(viewMatrix, projectionMatrix);
         worldViewProjectionMatrix = Multiply(worldMatrix, viewProjectionMatrix);
     }
-    //行列をGPUに転送
     wvpResource_->WVP = worldViewProjectionMatrix;
     wvpResource_->World = worldMatrix;
     wvpResource_->WorldInverseTranspose = Transpose(Inverse(worldMatrix));
     wvpResource_->View = viewMatrix;
     wvpResource_->Projection = projectionMatrix;
 
-    // 湾曲率の決定: 個別設定が負ならグローバル設定を使用
-    float activeCurvature = (curvature_ >= 0.0f) ? curvature_ : Object3dCommon::GetInstance()->GetGlobalCurvature();
+    float activeCurvature = disableCurvature ? 0.0f : ((curvature_ >= 0.0f) ? curvature_ : Object3dCommon::GetInstance()->GetGlobalCurvature());
     wvpResource_->curvature = activeCurvature;
 
-    if (camera_ && cameraData_)
+    if (cam && cameraData_)
     {
-        cameraData_->worldPosition = camera_->GetTranslate();
-        cameraData_->farClip = camera_->GetFarCrip(); // ★ここを追加
-        // ★追加: カメラのワールド行列から前方ベクトル(Z軸)を抽出
-        // 一般的な行優先(Row-Major)の4x4行列の場合、3行目(m[2])がZ軸(Forward)です
-        const Matrix4x4& mat = camera_->GetWorldMatrix();
-        // 正規化されているはずですが、念のため正規化して送ると安全です
+        cameraData_->worldPosition = cam->GetTranslate();
+        cameraData_->farClip = cam->GetFarCrip();
+        const Matrix4x4& mat = cam->GetWorldMatrix();
         Vector3 forward = { mat.m[2][0], mat.m[2][1], mat.m[2][2] };
         cameraData_->cameraForward = Normalize(forward);
     }
@@ -77,10 +75,16 @@ void Object3d::Update()
 
 void Object3d::Draw()
 {
-
+    if (!isVisible_) {
+        return;
+    }
 
     if (!model_ && !box_) {
         return;
+    }
+
+    if (Camera* overrideCam = Object3dCommon::GetInstance()->GetOverrideCamera()) {
+        UpdateMatrixForCamera(overrideCam, true);
     }
 
     if (model_ && model_->HasSkinning())

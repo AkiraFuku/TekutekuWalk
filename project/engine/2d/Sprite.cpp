@@ -4,6 +4,35 @@
 #include "TextureManager.h"
 #include "DXCommon.h"
 #include "Transform.h"
+#include <algorithm>
+
+std::vector<Sprite*>& Sprite::GetActiveSprites() {
+    static std::vector<Sprite*> activeSprites;
+    return activeSprites;
+}
+
+Sprite::Sprite() {
+    GetActiveSprites().push_back(this);
+}
+
+Sprite::~Sprite() {
+    auto& list = GetActiveSprites();
+    list.erase(std::remove(list.begin(), list.end(), this), list.end());
+}
+
+std::string Sprite::GetDisplayName() const {
+    if (!debugName_.empty()) {
+        return debugName_;
+    }
+    if (!textureFilePath_.empty()) {
+        size_t pos = textureFilePath_.find_last_of("/\\");
+        if (pos != std::string::npos) {
+            return textureFilePath_.substr(pos + 1);
+        }
+        return textureFilePath_;
+    }
+    return "Sprite";
+}
 
 void Sprite::Initialize(std::string textureFilePath) {
     // UVトランスフォームの初期化（等倍、回転なし、ズレなし）
@@ -111,6 +140,9 @@ void Sprite::Update() {
 }
 
 void Sprite::Draw() {
+    if (!isVisible_) {
+        return;
+    }
     // 共通の描画前準備処理を呼び出し
     SpriteCommon::GetInstance()->SpriteCommonDraw();
 

@@ -172,6 +172,9 @@ void SkyBox::Update()
 
 void SkyBox::Draw()
 {
+    if (!isVisible_) {
+        return;
+    }
     auto psoSet = PSOManager::GetInstance()->GetPso("SkyBox", BlendMode::Normal, FillMode::kSolid);
     // PSOをセット
     DXCommon::GetInstance()->GetCommandList()->SetPipelineState(psoSet.pipelineState.Get());

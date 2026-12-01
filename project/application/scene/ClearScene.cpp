@@ -17,6 +17,8 @@
 
 #ifdef USE_IMGUI
 #include "imgui.h"
+#include "EditorManager.h"
+#include "JsonManager.h"
 #endif
 
 ClearScene::ClearScene() = default;
@@ -154,6 +156,8 @@ void ClearScene::Initialize()
     clearBGM_ = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/Stageclear.mp3");
     clearBGMVoice_ = Audio::GetInstance()->PlayAudio(clearBGM_, false, 0.35f, "SE");
     decisionSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
+
+    LoadSceneConfig();
 }
 
 void ClearScene::InitializeConfetti()
@@ -323,6 +327,111 @@ void ClearScene::UpdateIrisOpen(float dt)
 
 void ClearScene::Update()
 {
+#ifdef USE_IMGUI
+    EditorManager::GetInstance()->RegisterInspectorItem("SceneSettings", "ClearScene Settings", "", [this]() {
+        ImGui::Text("=== STAGE CLEAR SCENE ===");
+
+        const char* menuNames[] = { "Stage Select Scene", "Title Scene", "Goal Demo Scene" };
+        int currentItem = static_cast<int>(selectedMenu_);
+        if (ImGui::Combo("Next Destination", &currentItem, menuNames, IM_ARRAYSIZE(menuNames))) {
+            selectedMenu_ = static_cast<MenuItem>(currentItem);
+        }
+
+        ImGui::Separator();
+        ImGui::Text("--- Colors (Warm Sunset & Cream) ---");
+        ImGui::ColorEdit4("Backdrop Color", &backdropColor_.x);
+        ImGui::ColorEdit4("Stage Floor Color", &floorColor_.x);
+
+        ImGui::Separator();
+        ImGui::Text("--- Right Hand & Star Pose ---");
+        ImGui::Checkbox("Use Screen-Right Hand", &useScreenRightHand_);
+        ImGui::DragFloat3("Hand Raise Offset", &rightHandRaiseOffset_.x, 0.02f, -1.5f, 2.0f);
+        ImGui::DragFloat3("Star Offset from Hand", &starOffsetFromHand_.x, 0.02f, -1.5f, 2.0f);
+        ImGui::DragFloat("Star Rotate Speed", &goalRotateSpeed_, 0.1f, 0.0f, 20.0f);
+        ImGui::DragFloat3("Player Pos", &playerBasePos_.x, 0.05f);
+        ImGui::DragFloat3("Floor Pos", &floorPos_.x, 0.05f);
+        ImGui::DragFloat3("Floor Scale", &floorScale_.x, 0.1f);
+
+        ImGui::Separator();
+        ImGui::Text("--- Cloth Banner (PbdCloth2D) ---");
+        ImGui::DragFloat2("Banner Pos", &bannerPos_.x, 1.0f);
+        if (ImGui::DragFloat2("Banner Size", &bannerSize_.x, 1.0f, 100.0f, 1280.0f)) {
+            if (clearClothBanner_) {
+                clearClothBanner_->SetSize(bannerSize_);
+                clearClothBanner_->Reset();
+            }
+        }
+        ImGui::DragFloat("Banner Depth Z", &bannerDepthZ_, 0.1f, 0.0f, 99.9f);
+        const char* pinModes[] = { "Top Corners (2 Points)", "Top Edge All", "Four Corners (4 Points)" };
+        if (ImGui::Combo("Banner Pin Mode", &bannerPinMode_, pinModes, IM_ARRAYSIZE(pinModes))) {
+            if (clearClothBanner_) {
+                clearClothBanner_->SetPinMode(bannerPinMode_);
+            }
+        }
+        if (ImGui::SliderFloat("Banner Stiffness", &bannerStiffness_, 0.05f, 1.0f)) {
+            if (clearClothBanner_) {
+                clearClothBanner_->SetK(bannerStiffness_);
+            }
+        }
+        ImGui::Checkbox("Banner Wind", &bannerWindEnabled_);
+        ImGui::SliderFloat("Wind Strength", &bannerWindStrength_, 0.0f, 600.0f);
+
+        ImGui::Separator();
+        if (ImGui::Button("Go to Stage Select", ImVec2(180, 36))) {
+            selectedMenu_ = MenuItem::StageSelect;
+            imguiTriggerStageSelect_ = true;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Go to Title", ImVec2(180, 36))) {
+            selectedMenu_ = MenuItem::Title;
+            imguiTriggerTitle_ = true;
+        }
+        if (ImGui::Button("Go to Goal Demo (R)", ImVec2(368, 36))) {
+            selectedMenu_ = MenuItem::GoalDemo;
+            imguiTriggerGoalDemo_ = true;
+        }
+        ImGui::Checkbox("Auto Return to Goal Demo", &s_autoReturnToGoalDemo_);
+        if (s_autoReturnToGoalDemo_) {
+            ImGui::SliderFloat("Auto Return Delay (s)", &s_autoReturnDelay_, 0.5f, 10.0f, "%.1fs");
+            ImGui::Text("Auto Return: %.1f / %.1f s", autoReturnTimer_, s_autoReturnDelay_);
+        }
+    });
+
+    // ClearScene内の全オブジェクトをテンプレート経由でHierarchyに登録
+    EditorManager::GetInstance()->RegisterInstance("ClearPlayer", "Player", "Scene Objects", playerObject_.get(), [this]() {
+        ImGui::Text("Animation Base Params");
+        ImGui::DragFloat3("Base Pos", &playerBasePos_.x, 0.05f);
+        ImGui::DragFloat3("Base Scale", &playerBaseScale_.x, 0.05f);
+        ImGui::Checkbox("Use Screen-Right Hand", &useScreenRightHand_);
+        ImGui::DragFloat3("Hand Raise Offset", &rightHandRaiseOffset_.x, 0.02f, -1.5f, 2.0f);
+    });
+    EditorManager::GetInstance()->RegisterInstance("ClearGoal", "Goal Star", "Scene Objects", goalObject_.get(), [this]() {
+        ImGui::DragFloat3("Star Offset from Hand", &starOffsetFromHand_.x, 0.02f, -1.5f, 2.0f);
+        ImGui::DragFloat("Star Rotate Speed", &goalRotateSpeed_, 0.1f, 0.0f, 20.0f);
+    });
+    EditorManager::GetInstance()->RegisterInstance("ClearFloor", "Stage Floor", "Scene Objects", stageFloorObject_.get(), [this]() {
+        ImGui::DragFloat3("Floor Pos", &floorPos_.x, 0.05f);
+        ImGui::DragFloat3("Floor Scale", &floorScale_.x, 0.1f);
+        ImGui::ColorEdit4("Stage Floor Color", &floorColor_.x);
+    });
+    EditorManager::GetInstance()->RegisterInstance("ClearBackdrop", "Backdrop", "Scene Objects", backdropObject_.get(), [this]() {
+        ImGui::ColorEdit4("Backdrop Color", &backdropColor_.x);
+    });
+    EditorManager::GetInstance()->RegisterInstance("ClearBanner", "Cloth Banner (PBD2D)", "Scene Objects", clearClothBanner_.get());
+    EditorManager::GetInstance()->RegisterInstance("ClearSkyBox", "SkyBox", "Scene Objects", skyBox_.get());
+#endif
+
+    if (!BeginSimulationFrame()) {
+        if (activeCamera_) {
+            activeCamera_->Update();
+        }
+        if (playerObject_)     playerObject_->UpdateMatrixForCamera(activeCamera_);
+        if (goalObject_)       goalObject_->UpdateMatrixForCamera(activeCamera_);
+        if (stageFloorObject_) stageFloorObject_->UpdateMatrixForCamera(activeCamera_);
+        if (backdropObject_)   backdropObject_->UpdateMatrixForCamera(activeCamera_);
+        return;
+    }
+
     const float dt = 1.0f / 60.0f;
     timer_ += dt;
 
@@ -435,78 +544,12 @@ void ClearScene::Update()
     Input* input = Input::GetInstance();
 
 #ifdef USE_IMGUI
-    ImGui::Begin("Clear Scene Settings");
-    ImGui::Text("=== STAGE CLEAR SCENE ===");
-
-    bool triggerStageSelect = false;
-    bool triggerTitle = false;
-    bool triggerGoalDemo = false;
-
-    const char* menuNames[] = { "Stage Select Scene", "Title Scene", "Goal Demo Scene" };
-    int currentItem = static_cast<int>(selectedMenu_);
-    if (ImGui::Combo("Next Destination", &currentItem, menuNames, IM_ARRAYSIZE(menuNames))) {
-        selectedMenu_ = static_cast<MenuItem>(currentItem);
-    }
-
-    ImGui::Separator();
-    ImGui::Text("--- Colors (Warm Sunset & Cream) ---");
-    ImGui::ColorEdit4("Backdrop Color", &backdropColor_.x);
-    ImGui::ColorEdit4("Stage Floor Color", &floorColor_.x);
-
-    ImGui::Separator();
-    ImGui::Text("--- Right Hand & Star Pose ---");
-    ImGui::Checkbox("Use Screen-Right Hand", &useScreenRightHand_);
-    ImGui::DragFloat3("Hand Raise Offset", &rightHandRaiseOffset_.x, 0.02f, -1.5f, 2.0f);
-    ImGui::DragFloat3("Star Offset from Hand", &starOffsetFromHand_.x, 0.02f, -1.5f, 2.0f);
-    ImGui::DragFloat("Star Rotate Speed", &goalRotateSpeed_, 0.1f, 0.0f, 20.0f);
-    ImGui::DragFloat3("Player Pos", &playerBasePos_.x, 0.05f);
-    ImGui::DragFloat3("Floor Pos", &floorPos_.x, 0.05f);
-    ImGui::DragFloat3("Floor Scale", &floorScale_.x, 0.1f);
-
-    ImGui::Separator();
-    ImGui::Text("--- Cloth Banner (PbdCloth2D) ---");
-    ImGui::DragFloat2("Banner Pos", &bannerPos_.x, 1.0f);
-    if (ImGui::DragFloat2("Banner Size", &bannerSize_.x, 1.0f, 100.0f, 1280.0f)) {
-        if (clearClothBanner_) {
-            clearClothBanner_->SetSize(bannerSize_);
-            clearClothBanner_->Reset();
-        }
-    }
-    ImGui::DragFloat("Banner Depth Z", &bannerDepthZ_, 0.1f, 0.0f, 99.9f);
-    const char* pinModes[] = { "Top Corners (2 Points)", "Top Edge All", "Four Corners (4 Points)" };
-    if (ImGui::Combo("Banner Pin Mode", &bannerPinMode_, pinModes, IM_ARRAYSIZE(pinModes))) {
-        if (clearClothBanner_) {
-            clearClothBanner_->SetPinMode(bannerPinMode_);
-        }
-    }
-    if (ImGui::SliderFloat("Banner Stiffness", &bannerStiffness_, 0.05f, 1.0f)) {
-        if (clearClothBanner_) {
-            clearClothBanner_->SetK(bannerStiffness_);
-        }
-    }
-    ImGui::Checkbox("Banner Wind", &bannerWindEnabled_);
-    ImGui::SliderFloat("Wind Strength", &bannerWindStrength_, 0.0f, 600.0f);
-
-    ImGui::Separator();
-    if (ImGui::Button("Go to Stage Select", ImVec2(180, 36))) {
-        selectedMenu_ = MenuItem::StageSelect;
-        triggerStageSelect = true;
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Go to Title", ImVec2(180, 36))) {
-        selectedMenu_ = MenuItem::Title;
-        triggerTitle = true;
-    }
-    if (ImGui::Button("Go to Goal Demo (R)", ImVec2(368, 36))) {
-        selectedMenu_ = MenuItem::GoalDemo;
-        triggerGoalDemo = true;
-    }
-    ImGui::Checkbox("Auto Return to Goal Demo", &s_autoReturnToGoalDemo_);
-    if (s_autoReturnToGoalDemo_) {
-        ImGui::SliderFloat("Auto Return Delay (s)", &s_autoReturnDelay_, 0.5f, 10.0f, "%.1fs");
-        ImGui::Text("Auto Return: %.1f / %.1f s", autoReturnTimer_, s_autoReturnDelay_);
-    }
-    ImGui::End();
+    bool triggerStageSelect = imguiTriggerStageSelect_;
+    bool triggerTitle = imguiTriggerTitle_;
+    bool triggerGoalDemo = imguiTriggerGoalDemo_;
+    imguiTriggerStageSelect_ = false;
+    imguiTriggerTitle_ = false;
+    imguiTriggerGoalDemo_ = false;
 #endif
 
     if (!isTransitioning_ && isIrisOpenFinished_) {
@@ -665,4 +708,48 @@ void ClearScene::Finalize()
     stageFloorObject_.reset();
     backdropObject_.reset();
     skyBox_.reset();
+}
+
+bool ClearScene::SaveSceneConfig()
+{
+    JsonManager::json root;
+    root["playerBasePos"]        = { playerBasePos_.x, playerBasePos_.y, playerBasePos_.z };
+    root["playerBaseScale"]      = { playerBaseScale_.x, playerBaseScale_.y, playerBaseScale_.z };
+    root["rightHandRaiseOffset"] = { rightHandRaiseOffset_.x, rightHandRaiseOffset_.y, rightHandRaiseOffset_.z };
+    root["starOffsetFromHand"]   = { starOffsetFromHand_.x, starOffsetFromHand_.y, starOffsetFromHand_.z };
+    root["useScreenRightHand"]   = useScreenRightHand_;
+    root["goalRotateSpeed"]      = goalRotateSpeed_;
+    root["floorPos"]             = { floorPos_.x, floorPos_.y, floorPos_.z };
+    root["floorScale"]           = { floorScale_.x, floorScale_.y, floorScale_.z };
+    root["backdropColor"]        = { backdropColor_.x, backdropColor_.y, backdropColor_.z, backdropColor_.w };
+    root["floorColor"]           = { floorColor_.x, floorColor_.y, floorColor_.z, floorColor_.w };
+    return JsonManager::GetInstance()->Save("resources/config/scenes/ClearScene.json", root);
+}
+
+bool ClearScene::LoadSceneConfig()
+{
+    bool ok = false;
+    auto root = JsonManager::GetInstance()->LoadDirect("resources/config/scenes/ClearScene.json", &ok);
+    if (!ok) return false;
+    auto loadVec3 = [&](const char* key, Vector3& dst) {
+        if (root.contains(key) && root[key].is_array() && root[key].size() == 3) {
+            dst = { root[key][0], root[key][1], root[key][2] };
+        }
+    };
+    auto loadVec4 = [&](const char* key, Vector4& dst) {
+        if (root.contains(key) && root[key].is_array() && root[key].size() == 4) {
+            dst = { root[key][0], root[key][1], root[key][2], root[key][3] };
+        }
+    };
+    loadVec3("playerBasePos", playerBasePos_);
+    loadVec3("playerBaseScale", playerBaseScale_);
+    loadVec3("rightHandRaiseOffset", rightHandRaiseOffset_);
+    loadVec3("starOffsetFromHand", starOffsetFromHand_);
+    if (root.contains("useScreenRightHand")) useScreenRightHand_ = root["useScreenRightHand"].get<bool>();
+    if (root.contains("goalRotateSpeed"))    goalRotateSpeed_    = root["goalRotateSpeed"].get<float>();
+    loadVec3("floorPos", floorPos_);
+    loadVec3("floorScale", floorScale_);
+    loadVec4("backdropColor", backdropColor_);
+    loadVec4("floorColor", floorColor_);
+    return true;
 }

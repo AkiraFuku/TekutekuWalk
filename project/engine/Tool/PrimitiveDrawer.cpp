@@ -1,6 +1,7 @@
 #include "PrimitiveDrawer.h"
 
 #include "Camera.h"
+#include "Object3dCommon.h"
 #include "DXCommon.h"
 #include "Logger.h"
 #include "MathFunction.h"
@@ -104,8 +105,12 @@ void PrimitiveDrawer::Draw() {
     auto psoManager = PSOManager::GetInstance();
 
     // 1. WVP更新
-    if (camera_) {
-        wvpData_->WVP = camera_->GetViewProtectionMatrix();
+    Camera* activeCam = Object3dCommon::GetInstance()->GetOverrideCamera();
+    if (!activeCam) {
+        activeCam = camera_;
+    }
+    if (activeCam) {
+        wvpData_->WVP = activeCam->GetViewProtectionMatrix();
     } else {
         wvpData_->WVP = Makeidentity4x4();
     }

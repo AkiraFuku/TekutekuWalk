@@ -63,6 +63,7 @@ public:
     void Initialize();
     void Update();
     void Draw();
+    void DrawDebugImGui();
 
     void SetCamera(Camera* camera) {
         camera_ = camera;

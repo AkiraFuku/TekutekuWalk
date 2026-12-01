@@ -308,6 +308,9 @@
     <ClCompile Include="engine\Tool\ImGuiManager.cpp">
       <Filter>engine\Tool</Filter>
     </ClCompile>
+    <ClCompile Include="engine\Tool\EditorManager.cpp">
+      <Filter>engine\Tool</Filter>
+    </ClCompile>
     <ClCompile Include="engine\Tool\JsonManager.cpp">
       <Filter>engine\Tool</Filter>
     </ClCompile>
@@ -660,6 +663,9 @@
       <Filter>engine\audio</Filter>
     </ClInclude>
     <ClInclude Include="engine\Tool\ImGuiManager.h">
+      <Filter>engine\Tool</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\Tool\EditorManager.h">
       <Filter>engine\Tool</Filter>
     </ClInclude>
     <ClInclude Include="externals\imgui\imconfig.h">

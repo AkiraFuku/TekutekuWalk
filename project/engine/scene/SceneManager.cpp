@@ -7,6 +7,7 @@
 #include "ParticleManager.h"
 #include "GpuParticleManager.h"
 #include "EffectManager.h"
+#include "EditorManager.h"
 #include "Fade.h"
 
 void SceneManager::Finalize() {
@@ -58,6 +59,16 @@ void SceneManager::Draw() {
     }
     Fade::GetInstance()->Draw();
 
+}
+
+void SceneManager::DrawDebugView() {
+    if (scene_) {
+        scene_->DrawDebugView();
+#ifdef USE_IMGUI
+        EditorManager::GetInstance()->DrawSceneGizmos();
+#endif
+        PrimitiveDrawer::GetInstance()->Draw();
+    }
 }
 
 void SceneManager::ChangeScene(const std::string& sceneName)

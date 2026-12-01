@@ -10,6 +10,7 @@
 #include <imgui.h>
 #include "PrimitiveDrawer.h"
 #include "SrvManager.h"
+#include "EditorManager.h"
 
 void Model::Initialize(const std::string& directoryPath, const std::string& filename)
 {
@@ -70,31 +71,27 @@ void Model::Update()
 
     materialData_->uvTransform = uvMatrix;
 #ifdef USE_IMGUI
-    ImGui::Begin((std::string("Settings: ") + name_).c_str());
-    int* pEnableLighting = reinterpret_cast<int*>(&materialData_->enableLighting);
-    int* pEnvironment = reinterpret_cast<int*>(&materialData_->environment);
-    ImGui::Checkbox("Enable Lighting", (bool*)pEnableLighting);
-    ImGui::Checkbox("Environment", (bool*)pEnvironment);
-    if (materialData_->enableLighting) {
-        ImGui::Text("Diffuse (Base)");
-        const char* diffuseItems[] = { "Lambert", "Half-Lambert" };
-        ImGui::Combo("Diffuse Type", &materialData_->diffuseType, diffuseItems, IM_ARRAYSIZE(diffuseItems));
+    EditorManager::GetInstance()->RegisterSection("Materials", name_, [this]() {
+        int* pEnableLighting = reinterpret_cast<int*>(&materialData_->enableLighting);
+        int* pEnvironment = reinterpret_cast<int*>(&materialData_->environment);
+        ImGui::Checkbox("Enable Lighting", (bool*)pEnableLighting);
+        ImGui::Checkbox("Environment", (bool*)pEnvironment);
+        if (materialData_->enableLighting) {
+            ImGui::Text("Diffuse (Base)");
+            const char* diffuseItems[] = { "Lambert", "Half-Lambert" };
+            ImGui::Combo("Diffuse Type", &materialData_->diffuseType, diffuseItems, IM_ARRAYSIZE(diffuseItems));
 
-        ImGui::Text("Specular (Shininess)");
-        const char* specularItems[] = { "None", "Phong", "Blinn-Phong" };
-        ImGui::Combo("Specular Type", &materialData_->specularType, specularItems, IM_ARRAYSIZE(specularItems));
+            ImGui::Text("Specular (Shininess)");
+            const char* specularItems[] = { "None", "Phong", "Blinn-Phong" };
+            ImGui::Combo("Specular Type", &materialData_->specularType, specularItems, IM_ARRAYSIZE(specularItems));
 
-        ImGui::DragFloat("Shininess", &materialData_->shininess, 0.1f, 1.0f, 256.0f);
-    }
-    if (materialData_->environment)
-    {
-        ImGui::DragFloat("EnvironmentCoefficient", &materialData_->environmentCoefficient, 0.1f, 1.0f, 256.0f);
-    }
-
-
-
-    ImGui::End();
-
+            ImGui::DragFloat("Shininess", &materialData_->shininess, 0.1f, 1.0f, 256.0f);
+        }
+        if (materialData_->environment)
+        {
+            ImGui::DragFloat("EnvironmentCoefficient", &materialData_->environmentCoefficient, 0.1f, 1.0f, 256.0f);
+        }
+    });
 #endif // USE_IMGUI
 
 }

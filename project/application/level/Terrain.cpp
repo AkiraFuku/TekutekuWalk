@@ -4,6 +4,7 @@
 #include "PSOManager.h"
 #include "TextureManager.h"
 #include "DXCommon.h"
+#include "Object3dCommon.h"
 #include "MathFunction.h"
 #include <sstream>
 #include <algorithm>
@@ -839,6 +840,18 @@ void Terrain::Update()
 void Terrain::Draw()
 {
     if (indices_.empty()) return;
+
+    if (Camera* overrideCam = Object3dCommon::GetInstance()->GetOverrideCamera()) {
+        Matrix4x4 world = MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
+        if (wvpData_) {
+            wvpData_->WVP   = Multiply(world, overrideCam->GetViewProtectionMatrix());
+            wvpData_->World = world;
+            wvpData_->WorldInverseTranspose = Transpose(Inverse(world));
+        }
+        if (materialData_) {
+            materialData_->cameraPos = overrideCam->GetTranslate();
+        }
+    }
 
     auto cmdList = DXCommon::GetInstance()->GetCommandList();
     auto psoSet  = PSOManager::GetInstance()->GetPso("Terrain", BlendMode::Normal, FillMode::kSolid);

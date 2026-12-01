@@ -28,6 +28,16 @@ public:
     // 描画終了後処理
     void PostDraw();
     void SwapChainDraw();
+    // エディターViewport用：RenderTexture[0]の描画をOffScreenポストエフェクトでrenderTextures_[index]へ出力
+    void BeginPostEffectToTexture(size_t index = 1);
+    void EndPostEffectToTexture(size_t index = 1);
+    // エディターScene(Debug)ビュー用：指定レンダーテクスチャに直接3Dシーンを描画
+    void BeginSceneViewportDraw(size_t index = 2);
+    void EndSceneViewportDraw(size_t index = 2);
+    // コマンドリストを一旦実行・完了待機し、次パス用にリセットする
+    void FlushCommandList();
+    // エディターViewport用：SwapChainのみをクリアして描画ターゲットにセット
+    void SwapChainDrawOnly();
 
     // getter
     Microsoft::WRL::ComPtr<ID3D12Device> GetDevice() const {
@@ -123,8 +133,8 @@ private:
     Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> commandList_;
     // レンダーテクスチャ
 public:
-    // レンダーテクスチャの枚数（ピンポンバッファなら2枚）
-    static constexpr size_t kRenderTextureCount = 2;
+    // レンダーテクスチャの枚数（メイン描画 + Gameビュー + Scene(Debug)ビュー）
+    static constexpr size_t kRenderTextureCount = 3;
 
 
 

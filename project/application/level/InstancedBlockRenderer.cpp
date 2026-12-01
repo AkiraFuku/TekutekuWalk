@@ -1,6 +1,7 @@
 #include "InstancedBlockRenderer.h"
 #include "StageBlock.h"
 #include "Camera.h"
+#include "Object3dCommon.h"
 #include "Model.h"
 #include "ModelManager.h"
 #include "TextureManager.h"
@@ -114,8 +115,17 @@ void InstancedBlockRenderer::Render(Camera* camera)
         SrvManager::GetInstance()->GetGPUDescriptorHandle(instancingSrvIndex_)
     );
 
+    Camera* overrideCam = Object3dCommon::GetInstance()->GetOverrideCamera();
+
     for (auto& [key, batch] : batches_) {
         if (batch.instances.empty() || !batch.model) continue;
+
+        if (overrideCam) {
+            const Matrix4x4& vp = overrideCam->GetViewProtectionMatrix();
+            for (auto& inst : batch.instances) {
+                inst.WVP = Multiply(inst.World, vp);
+            }
+        }
 
         uint32_t count = static_cast<uint32_t>(batch.instances.size());
         // インスタンスデータを GPU マップ領域へ一括転送

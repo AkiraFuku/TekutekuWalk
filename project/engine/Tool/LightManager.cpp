@@ -6,6 +6,10 @@
 #include <cmath>
 #include <wrl.h>
 #include <functional>
+#include <format>
+#ifdef USE_IMGUI
+#include "EditorManager.h"
+#endif
 
 void LightManager::Finalize() {
     if (indirectArgumentsBuffer_ && indirectData_) {
@@ -371,7 +375,7 @@ void LightManager::Update() {
                     DirectionalLight gpuLight;
                     gpuLight.color = pair.second.color;
                     gpuLight.direction = pair.second.direction;
-                    gpuLight.intensity = pair.second.intensity;
+                    gpuLight.intensity = pair.second.enabled ? pair.second.intensity : 0.0f;
                     dst[pair.second.gpuSlot] = gpuLight;
                     pair.second.isDirty = false;
                 }
@@ -397,7 +401,7 @@ void LightManager::Update() {
                     PointLight gpuLight;
                     gpuLight.color = pair.second.color;
                     gpuLight.position = pair.second.position;
-                    gpuLight.intensity = pair.second.intensity;
+                    gpuLight.intensity = pair.second.enabled ? pair.second.intensity : 0.0f;
                     gpuLight.radius = pair.second.radius;
                     gpuLight.decay = pair.second.decay;
                     gpuLight.padding[0] = pair.second.padding[0];
@@ -427,7 +431,7 @@ void LightManager::Update() {
                     SpotLight gpuLight;
                     gpuLight.color = pair.second.color;
                     gpuLight.position = pair.second.position;
-                    gpuLight.intensity = pair.second.intensity;
+                    gpuLight.intensity = pair.second.enabled ? pair.second.intensity : 0.0f;
                     gpuLight.direction = pair.second.direction;
                     gpuLight.distance = pair.second.distance;
                     gpuLight.decay = pair.second.decay;
@@ -441,6 +445,34 @@ void LightManager::Update() {
             spotLightBuff_->Unmap(0, nullptr);
         }
     }
+
+#ifdef USE_IMGUI
+    // 各ライトを共通インスタンスとしてHierarchyのLightsグループに登録
+    for (auto& [id, light] : directionalLights_) {
+        EditorManager::GetInstance()->RegisterInstance(
+            std::format("DirLight_{}", id),
+            std::format("Directional Light #{}", id),
+            "Lights",
+            &light
+        );
+    }
+    for (auto& [id, light] : pointLights_) {
+        EditorManager::GetInstance()->RegisterInstance(
+            std::format("PointLight_{}", id),
+            std::format("Point Light #{}", id),
+            "Lights",
+            &light
+        );
+    }
+    for (auto& [id, light] : spotLights_) {
+        EditorManager::GetInstance()->RegisterInstance(
+            std::format("SpotLight_{}", id),
+            std::format("Spot Light #{}", id),
+            "Lights",
+            &light
+        );
+    }
+#endif
 }
 
 void LightManager::Draw(UINT rootParameterIndex) {

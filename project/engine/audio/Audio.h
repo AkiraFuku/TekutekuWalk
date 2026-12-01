@@ -36,6 +36,7 @@ public:
         std::string category = "SE";
         VoiceState state = VoiceState::Stopped;
         float baseVolume = 1.0f;
+        bool pausedByGlobal = false;
     };
 
     void Initialize();
@@ -58,6 +59,10 @@ public:
     void SetCategoryVolume(const std::string& category, float volume);
     void StopCategory(const std::string& category);
 
+    // デバッグモード・時間停止用の一括ポーズ
+    void SetGlobalPaused(bool paused);
+    bool IsGlobalPaused() const { return isGlobalPaused_; }
+
 protected:
     Audio() = default;
     ~Audio() override = default;
@@ -76,6 +81,7 @@ private:
     uint32_t currentGeneration_ = 1;
 
     std::unordered_map<std::string, float> categoryVolumes_;
+    bool isGlobalPaused_ = false;
 
     static std::unique_ptr<Audio> instance;
 };

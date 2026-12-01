@@ -61,6 +61,9 @@ void Audio::Finalize()
 
 void Audio::Update()
 {
+    if (isGlobalPaused_) {
+        return;
+    }
     for (auto it = activeVoices_.begin(); it != activeVoices_.end(); )
     {
         if (it->sourceVoice == nullptr) {
@@ -198,12 +201,46 @@ Audio::VoiceHandle Audio::PlayAudio(SoundHandle soundHandle, bool loop, float vo
     voice.sourceHandle = soundHandle;
     voice.sourceVoice = pSourceVoice;
     voice.category = category;
-    voice.state = VoiceState::Playing;
     voice.baseVolume = volume;
+
+    if (isGlobalPaused_) {
+        pSourceVoice->Stop(0);
+        voice.state = VoiceState::Paused;
+        voice.pausedByGlobal = true;
+    } else {
+        voice.state = VoiceState::Playing;
+        voice.pausedByGlobal = false;
+    }
 
     activeVoices_.push_back(voice);
 
     return handle;
+}
+
+void Audio::SetGlobalPaused(bool paused)
+{
+    if (isGlobalPaused_ == paused) {
+        return;
+    }
+    isGlobalPaused_ = paused;
+
+    if (paused) {
+        for (auto& v : activeVoices_) {
+            if (v.state == VoiceState::Playing && v.sourceVoice) {
+                v.sourceVoice->Stop(0);
+                v.state = VoiceState::Paused;
+                v.pausedByGlobal = true;
+            }
+        }
+    } else {
+        for (auto& v : activeVoices_) {
+            if (v.pausedByGlobal && v.state == VoiceState::Paused && v.sourceVoice) {
+                v.sourceVoice->Start(0, XAUDIO2_COMMIT_NOW);
+                v.state = VoiceState::Playing;
+                v.pausedByGlobal = false;
+            }
+        }
+    }
 }
 
 void Audio::StopAudio(VoiceHandle voiceHandle)

@@ -24,6 +24,7 @@ public:
     // 共通定義 (engine/base/RenderTypes.h) を使用します
     void Initialize();
     void Update();
+    void UpdateMatrixForCamera(Camera* cam, bool disableCurvature = false);
     void Draw();
     void SetModel(const std::string& filePath);
 
@@ -78,6 +79,8 @@ public:
     void SetDepthTestEnable(bool enable) {
         isDepthTestEnable_ = enable;
     }
+    void SetVisible(bool visible) { isVisible_ = visible; }
+    bool IsVisible() const { return isVisible_; }
     
     // モデルゲッター
     Model* GetModel() const { return model_.get(); }
@@ -236,6 +239,7 @@ private:
 
     std::string psoName_ = "Object3d";
     bool isDepthTestEnable_ = true;
+    bool isVisible_ = true;
 
     float curvature_ = -1.0f; // 個別湾曲率 (負数ならグローバルを使用)
 

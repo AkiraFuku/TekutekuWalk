@@ -98,87 +98,84 @@ void OffScreen::Initialize() {
 }
 void OffScreen::Update()
 {
+}
+
+void OffScreen::DrawDebugImGui()
+{
 #ifdef USE_IMGUI
-    if (ImGui::Begin("Post Effect Debug Editor"))
+    // ----------------------------------------------------
+    // 1. エフェクト ON / OFF フラグ切り替え
+    // ----------------------------------------------------
+    if (ImGui::CollapsingHeader("Effect Toggles", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        // ----------------------------------------------------
-        // 1. エフェクト ON / OFF フラグ切り替え
-        // ----------------------------------------------------
-        if (ImGui::CollapsingHeader("Effect Toggles", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            // フラグ操作用ヘルパー関数
-            auto FlagCheckbox = [this](const char* label, PostEffectFlag flag) {
-                bool active = IsEffectActive(flag);
-                if (ImGui::Checkbox(label, &active))
-                {
-                    if (active) {
-                        EnableEffect(flag);
-                    } else {
-                        DisableEffect(flag);
-                    }
+        // フラグ操作用ヘルパー関数
+        auto FlagCheckbox = [this](const char* label, PostEffectFlag flag) {
+            bool active = IsEffectActive(flag);
+            if (ImGui::Checkbox(label, &active))
+            {
+                if (active) {
+                    EnableEffect(flag);
+                } else {
+                    DisableEffect(flag);
                 }
-                };
-
-            FlagCheckbox("Gray Scale", PostEffectFlag::GrayScale);
-            FlagCheckbox("Random Noise", PostEffectFlag::Random);
-            FlagCheckbox("Vignette", PostEffectFlag::Vignette);
-            FlagCheckbox("Radial Blur", PostEffectFlag::RadialBlur);
-            FlagCheckbox("Depth Outline", PostEffectFlag::DepthOutline);
-            FlagCheckbox("Luminance Outline", PostEffectFlag::LuminanceOutline);
-            FlagCheckbox("Dissolve", PostEffectFlag::Dissolve);
-            FlagCheckbox("Box Filter (5x5)", PostEffectFlag::BoxFilter);
-
-            ImGui::Spacing();
-            if (ImGui::Button("Clear All Effects"))
-            {
-                ClearEffects();
             }
-        }
+            };
 
-        // ----------------------------------------------------
-        // 2. ラジアルブラー用パラメータ調整
-        // ----------------------------------------------------
-        if (blurParamData_ && IsEffectActive(PostEffectFlag::RadialBlur))
-        {
-            if (ImGui::CollapsingHeader("Radial Blur Parameters", ImGuiTreeNodeFlags_DefaultOpen))
-            {
-                ImGui::DragFloat2("Center UV", &blurParamData_->center.x, 0.005f, 0.0f, 1.0f);
-                ImGui::SliderInt("Samples (Radius)", &blurParamData_->radius, 1, 64);
-                ImGui::SliderFloat("Blur Width", &blurParamData_->blurWidth, 0.0f, 0.05f, "%.4f");
-            }
-        }
+        FlagCheckbox("Gray Scale", PostEffectFlag::GrayScale);
+        FlagCheckbox("Random Noise", PostEffectFlag::Random);
+        FlagCheckbox("Vignette", PostEffectFlag::Vignette);
+        FlagCheckbox("Radial Blur", PostEffectFlag::RadialBlur);
+        FlagCheckbox("Depth Outline", PostEffectFlag::DepthOutline);
+        FlagCheckbox("Luminance Outline", PostEffectFlag::LuminanceOutline);
+        FlagCheckbox("Dissolve", PostEffectFlag::Dissolve);
+        FlagCheckbox("Box Filter (5x5)", PostEffectFlag::BoxFilter);
 
-        // ----------------------------------------------------
-        // 3. ディゾルブ用パラメータ調整
-        // ----------------------------------------------------
-        if (dissolveParamData_ && IsEffectActive(PostEffectFlag::Dissolve))
+        ImGui::Spacing();
+        if (ImGui::Button("Clear All Effects"))
         {
-            if (ImGui::CollapsingHeader("Dissolve Parameters", ImGuiTreeNodeFlags_DefaultOpen))
-            {
-                ImGui::SliderFloat("Threshold", &dissolveParamData_->threshold, 0.0f, 1.0f);
-            }
+            ClearEffects();
         }
+    }
 
-        // ----------------------------------------------------
-        // 4. マテリアル・タイム情報表示
-        // ----------------------------------------------------
-        if (materialData_)
+    // ----------------------------------------------------
+    // 2. ラジアルブラー用パラメータ調整
+    // ----------------------------------------------------
+    if (blurParamData_ && IsEffectActive(PostEffectFlag::RadialBlur))
+    {
+        if (ImGui::CollapsingHeader("Radial Blur Parameters", ImGuiTreeNodeFlags_DefaultOpen))
         {
-            if (ImGui::CollapsingHeader("System Info"))
+            ImGui::DragFloat2("Center UV", &blurParamData_->center.x, 0.005f, 0.0f, 1.0f);
+            ImGui::SliderInt("Samples (Radius)", &blurParamData_->radius, 1, 64);
+            ImGui::SliderFloat("Blur Width", &blurParamData_->blurWidth, 0.0f, 0.05f, "%.4f");
+        }
+    }
+
+    // ----------------------------------------------------
+    // 3. ディゾルブ用パラメータ調整
+    // ----------------------------------------------------
+    if (dissolveParamData_ && IsEffectActive(PostEffectFlag::Dissolve))
+    {
+        if (ImGui::CollapsingHeader("Dissolve Parameters", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            ImGui::SliderFloat("Threshold", &dissolveParamData_->threshold, 0.0f, 1.0f);
+        }
+    }
+
+    // ----------------------------------------------------
+    // 4. マテリアル・タイム情報表示
+    // ----------------------------------------------------
+    if (materialData_)
+    {
+        if (ImGui::CollapsingHeader("System Info"))
+        {
+            ImGui::Text("Shader Time: %.2f sec", materialData_->time);
+            if (ImGui::Button("Reset Time"))
             {
-                ImGui::Text("Shader Time: %.2f sec", materialData_->time);
-                if (ImGui::Button("Reset Time"))
-                {
-                    materialData_->time = 0.0f;
-                }
+                materialData_->time = 0.0f;
             }
         }
     }
-    ImGui::End();
 #endif // USE_IMGUI
-
-
-
 }
 void OffScreen::Draw()
 {
