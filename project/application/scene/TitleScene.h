@@ -30,6 +30,9 @@ public:
     void Finalize()override;
     void Update()override;
     void Draw()override;
+    const char* GetSceneName() const override { return "TitleScene"; }
+    bool SaveSceneConfig() override;
+    bool LoadSceneConfig() override;
 
 
 private:

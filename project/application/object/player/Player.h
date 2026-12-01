@@ -432,6 +432,7 @@ public:
   }
 
   Object3d *GetObject3d() const { return object_.get(); }
+  void ImGuiDrawDebugInfo();
 
 private:
   float deltaTime_ = DXCommon::kDeltaTime;
@@ -491,7 +492,6 @@ private:
   void UpdateRayCollisions();
 
   Camera *camera_ = nullptr;
-  void ImGuiDrawDebugInfo();
 
   Vector3 velocity_ = {0.0f, 0.0f, 0.0f};
   Vector3 wallPushOffset_ = {0.0f, 0.0f, 0.0f}; // 壁からの押し返し用オフセット

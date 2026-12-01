@@ -10,6 +10,7 @@
 
 #ifdef USE_IMGUI
 #include "imgui.h"
+#include "EditorManager.h"
 #endif
 
 void GoalObject::LoadGlobalConfig(const std::string& filePath) {
@@ -46,21 +47,20 @@ void GoalObject::SaveGlobalConfig(const std::string& filePath) {
 
 void GoalObject::ImGuiDrawDebugInfo() {
 #ifdef USE_IMGUI
-    ImGui::Begin("Debug/Goal");
-    ImGui::Text("--- Goal Global Config ---");
+    EditorManager::GetInstance()->RegisterInspectorItem("GoalConfig", "Goal Config", "Configs", []() {
+        ImGui::Text("--- Goal Global Config ---");
 
-    if (ImGui::Button("💾 Save Goal Config")) {
-        SaveGlobalConfig();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("🔄 Reload")) {
-        LoadGlobalConfig();
-    }
+        if (ImGui::Button("Save Goal Config")) {
+            SaveGlobalConfig();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Reload")) {
+            LoadGlobalConfig();
+        }
 
-    ImGui::SliderFloat("Radius", &s_config.radius, 0.1f, 3.0f);
-    ImGui::SliderFloat("Rotate Speed", &s_config.rotateSpeed, 0.0f, 20.0f);
-
-    ImGui::End();
+        ImGui::SliderFloat("Radius", &s_config.radius, 0.1f, 3.0f);
+        ImGui::SliderFloat("Rotate Speed", &s_config.rotateSpeed, 0.0f, 20.0f);
+    });
 #endif
 }
 

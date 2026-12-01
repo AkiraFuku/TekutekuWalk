@@ -17,6 +17,7 @@
 
 #ifdef USE_IMGUI
 #include "imgui.h"
+#include "EditorManager.h"
 #endif
 
 void defeatPhase::Initialize(Scene* scene)
@@ -289,30 +290,32 @@ void defeatPhase::Update(Scene* scene)
         }
 
 #ifdef USE_IMGUI
-        ImGui::Begin("Game Over Menu (Defeat Phase)");
-        ImGui::Text("=== YOU DIED ===");
+        bool triggerRetry = imguiTriggerRetry_;
+        bool triggerQuit = imguiTriggerQuit_;
+        imguiTriggerRetry_ = false;
+        imguiTriggerQuit_ = false;
 
-        bool triggerRetry = false;
-        bool triggerQuit = false;
+        EditorManager::GetInstance()->RegisterSection("Phase", "Defeat Phase Menu", [this]() {
+            ImGui::Text("=== YOU DIED ===");
 
-        const char* menuNames[] = { "Retry Stage (GameScene)", "Quit (GameOverScene)" };
-        int currentItem = static_cast<int>(selectedMenu_);
-        if (ImGui::Combo("Selection", &currentItem, menuNames, IM_ARRAYSIZE(menuNames))) {
-            selectedMenu_ = static_cast<MenuItem>(currentItem);
-        }
+            const char* menuNames[] = { "Retry Stage (GameScene)", "Quit (GameOverScene)" };
+            int currentItem = static_cast<int>(selectedMenu_);
+            if (ImGui::Combo("Selection", &currentItem, menuNames, IM_ARRAYSIZE(menuNames))) {
+                selectedMenu_ = static_cast<MenuItem>(currentItem);
+            }
 
-        ImGui::Separator();
-        if (ImGui::Button("Retry Stage (GameScene)", ImVec2(220, 40))) {
-            selectedMenu_ = MenuItem::Retry;
-            triggerRetry = true;
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Quit to GameOverScene", ImVec2(220, 40))) {
-            selectedMenu_ = MenuItem::Quit;
-            triggerQuit = true;
-        }
-        ImGui::Text("Key/Pad: Left/Right to Select, Space/Enter/A to Confirm");
-        ImGui::End();
+            ImGui::Separator();
+            if (ImGui::Button("Retry Stage (GameScene)", ImVec2(220, 40))) {
+                selectedMenu_ = MenuItem::Retry;
+                imguiTriggerRetry_ = true;
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Quit to GameOverScene", ImVec2(220, 40))) {
+                selectedMenu_ = MenuItem::Quit;
+                imguiTriggerQuit_ = true;
+            }
+            ImGui::Text("Key/Pad: Left/Right to Select, Space/Enter/A to Confirm");
+        });
 #endif
 
         if (!isTransitioning_) {

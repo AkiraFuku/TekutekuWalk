@@ -50,6 +50,8 @@ private: // メンバ変数
     //　ウィンドウ名
     const wchar_t* windowName_ = L"てくてくウォーク";
 
-
+    // Shift連打によるOS固定キー機能ダイアログ抑止用
+    STICKYKEYS startupStickyKeys_{};
+    bool stickyKeysModified_ = false;
 };
 

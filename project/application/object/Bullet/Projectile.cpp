@@ -16,6 +16,7 @@
 
 #ifdef USE_IMGUI
 #include "imgui.h"
+#include "EditorManager.h"
 #endif
 
 void Projectile::LoadGlobalConfig(const std::string& filePath) {
@@ -57,24 +58,23 @@ void Projectile::SaveGlobalConfig(const std::string& filePath) {
 
 void Projectile::ImGuiDrawDebugInfo() {
 #ifdef USE_IMGUI
-    ImGui::Begin("Debug/Projectile");
-    ImGui::Text("--- Projectile Global Config ---");
+    EditorManager::GetInstance()->RegisterInspectorItem("ProjectileConfig", "Projectile Config", "Configs", []() {
+        ImGui::Text("--- Projectile Global Config ---");
 
-    if (ImGui::Button("💾 Save Projectile Config")) {
-        SaveGlobalConfig();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("🔄 Reload")) {
-        LoadGlobalConfig();
-    }
+        if (ImGui::Button("Save Projectile Config")) {
+            SaveGlobalConfig();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Reload")) {
+            LoadGlobalConfig();
+        }
 
-    ImGui::SliderFloat3("Scale", &s_config.scale.x, 0.05f, 3.0f);
-    ImGui::SliderFloat("Radius", &s_config.radius, 0.05f, 3.0f);
-    ImGui::SliderInt("Life Timer (frames)", &s_config.lifeTimer, 5, 180);
-    ImGui::SliderFloat("Gravity (Bullet Drop)", &s_config.gravity, -0.05f, 0.0f, "%.4f");
-    ImGui::SliderFloat("Air Drag", &s_config.drag, 0.90f, 1.0f, "%.3f");
-
-    ImGui::End();
+        ImGui::SliderFloat3("Scale", &s_config.scale.x, 0.05f, 3.0f);
+        ImGui::SliderFloat("Radius", &s_config.radius, 0.05f, 3.0f);
+        ImGui::SliderInt("Life Timer (frames)", &s_config.lifeTimer, 5, 180);
+        ImGui::SliderFloat("Gravity (Bullet Drop)", &s_config.gravity, -0.05f, 0.0f, "%.4f");
+        ImGui::SliderFloat("Air Drag", &s_config.drag, 0.90f, 1.0f, "%.3f");
+    });
 #endif
 }
 

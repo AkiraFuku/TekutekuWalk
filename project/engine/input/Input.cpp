@@ -136,40 +136,49 @@ void Input::Update()
 
 bool Input::PushedKeyDown(BYTE keys)
 {
-
+    if (isGameInputBlocked_) return false;
     return (key[keys] & 0x80) && (preKey[keys] & 0x80);
 }
 
 bool Input::PushedKeyUp(BYTE keys)
 {
-
+    if (isGameInputBlocked_) return true;
     return !(key[keys] & 0x80) && !(preKey[keys] & 0x80);
 
 }
 
 bool Input::TriggerKeyDown(BYTE keys)
 {
+    if (isGameInputBlocked_) return false;
     return (key[keys] & 0x80) && !(preKey[keys] & 0x80);
 }
 
 bool Input::TriggerKeyUp(BYTE keys)
 {
+    if (isGameInputBlocked_) return false;
      return !(key[keys] & 0x80) && (preKey[keys] & 0x80);
 
 }
+bool Input::TriggerSystemKeyDown(BYTE keys) const
+{
+    return (key[keys] & 0x80) && !(preKey[keys] & 0x80);
+}
 bool Input::PushMouseDown(int32_t button) {
+    if (isGameInputBlocked_) return false;
     // マウスボタンが押されているか確認
     int btnIndex = static_cast<int>(button);
     return (mouseState.rgbButtons[btnIndex] & 0x80) != 0;
 }
 
 bool Input::PushMouseUP(int32_t button) {
+    if (isGameInputBlocked_) return true;
     // マウスボタンが押されていないか確認
     int btnIndex = static_cast<int>(button);
     return (mouseState.rgbButtons[btnIndex] & 0x80) == 0;
 }
 
 bool Input::TriggerMouseDown(int32_t button) {
+    if (isGameInputBlocked_) return false;
     // マウスボタンがトリガーされたか確認（押した瞬間）
     int btnIndex = static_cast<int>(button);
     return ((mouseState.rgbButtons[btnIndex] & 0x80) != 0 &&
@@ -177,6 +186,7 @@ bool Input::TriggerMouseDown(int32_t button) {
 }
 
 bool Input::TriggerMouseUP(int32_t button) {
+    if (isGameInputBlocked_) return false;
     // マウスボタンがトリガーされたか確認（離した瞬間）
     int btnIndex = static_cast<int>(button);
     return ((mouseState.rgbButtons[btnIndex] & 0x80) == 0 &&
@@ -185,6 +195,9 @@ bool Input::TriggerMouseUP(int32_t button) {
 
 Input::MoveMouse Input::GetMouseMove()
 {
+    if (isGameInputBlocked_) {
+        return MoveMouse{ 0, 0, 0 };
+    }
     return MoveMouse(
         mouseState.lX,
         mouseState.lY,
@@ -194,7 +207,7 @@ Input::MoveMouse Input::GetMouseMove()
 
 bool Input::GetJoyStick(int32_t stickNo, XINPUT_STATE& out) const
 {
-
+    if (isGameInputBlocked_) return false;
     if (stickNo < 0 || stickNo >= XUSER_MAX_COUNT) return false;
 
     // メンバ変数に保存されている最新の状態をコピー
@@ -251,6 +264,7 @@ size_t Input::GetConnectedStickNum()
 // -----------------------------------------------------------
 bool Input::PushPadDown(int32_t stickNo, WORD button) const
 {
+    if (isGameInputBlocked_) return false;
     if (stickNo < 0 || stickNo >= XUSER_MAX_COUNT) return false;
     // 接続チェックが必要ならここに入れる (例: if (state_[stickNo].dwPacketNumber == 0) return false;)
 
@@ -263,6 +277,7 @@ bool Input::PushPadDown(int32_t stickNo, WORD button) const
 // -----------------------------------------------------------
 bool Input::PushPadUP(int32_t stickNo, WORD button) const
 {
+    if (isGameInputBlocked_) return true;
     if (stickNo < 0 || stickNo >= XUSER_MAX_COUNT) return false;
 
     // 現在のフレームで押されていないか
@@ -274,6 +289,7 @@ bool Input::PushPadUP(int32_t stickNo, WORD button) const
 // -----------------------------------------------------------
 bool Input::TriggerPadDown(int32_t stickNo, WORD button) const
 {
+    if (isGameInputBlocked_) return false;
     if (stickNo < 0 || stickNo >= XUSER_MAX_COUNT) return false;
 
     // 「現在は押されている」かつ「前は押されていなかった」
@@ -286,6 +302,7 @@ bool Input::TriggerPadDown(int32_t stickNo, WORD button) const
 // -----------------------------------------------------------
 bool Input::TriggerPadUp(int32_t stickNo, WORD button) const
 {
+    if (isGameInputBlocked_) return false;
     if (stickNo < 0 || stickNo >= XUSER_MAX_COUNT) return false;
 
     // 「現在は押されていない」かつ「前は押されていた」

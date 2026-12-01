@@ -52,6 +52,17 @@ public:
    virtual Player* GetPlayer() { return nullptr; }
    virtual bool IsGameTimeStopped() const { return false; }
 
+   // --- Unity風エディター連携用インターフェース ---
+   virtual const char* GetSceneName() const { return "Scene"; }
+   virtual void DrawDebugView() { Draw(); }
+   virtual bool SaveSceneConfig() { return false; }
+   virtual bool LoadSceneConfig() { return false; }
+   virtual bool IsEditorPaused() const { return IsGameTimeStopped(); }
+   virtual void SetEditorPaused(bool paused) { (void)paused; }
+   virtual void RequestEditorStep() {}
+   virtual bool IsUsingDebugCamera() const { return false; }
+   virtual void SetUsingDebugCamera(bool use) { (void)use; }
+
 private:
     SceneManager* sceneManager_ = nullptr;
 

@@ -84,5 +84,7 @@ private:
     Audio::SoundHandle decisionSE_ = 0;
 
     bool isTransitioning_ = false;
+    bool imguiTriggerRetry_ = false;
+    bool imguiTriggerQuit_ = false;
 };
 

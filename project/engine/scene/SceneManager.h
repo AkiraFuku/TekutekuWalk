@@ -19,6 +19,7 @@ public:
 
     void Update();
     void Draw();
+    void DrawDebugView();
 
     void SetSceneFactory(AbstractSceneFactory* sceneFactory) {
         sceneFactory_ = sceneFactory;

@@ -33,6 +33,9 @@ public:
     void Finalize() override;
     void Update() override;
     void Draw() override;
+    const char* GetSceneName() const override { return "ClearScene"; }
+    bool SaveSceneConfig() override;
+    bool LoadSceneConfig() override;
 
 private:
     struct ConfettiPiece {
@@ -120,4 +123,7 @@ private:
     Audio::VoiceHandle clearBGMVoice_ = 0;
     Audio::SoundHandle decisionSE_ = 0;
     bool isTransitioning_ = false;
+    bool imguiTriggerStageSelect_ = false;
+    bool imguiTriggerTitle_ = false;
+    bool imguiTriggerGoalDemo_ = false;
 };

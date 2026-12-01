@@ -21,6 +21,9 @@ public:
     void Finalize() override;
     void Update() override;
     void Draw() override;
+    const char* GetSceneName() const override { return "StageSelectScene"; }
+    bool SaveSceneConfig() override;
+    bool LoadSceneConfig() override;
 
 private:
     enum class ItemType {

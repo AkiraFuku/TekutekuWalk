@@ -24,6 +24,7 @@ public:
     // 共通定義 (engine/base/RenderTypes.h) を使用します
     void Initialize();
     void Update();
+    void UpdateMatrixForCamera(Camera* cam, bool disableCurvature = false);
     void Draw();
     void SetModel(const std::string& filePath);
 

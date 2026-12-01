@@ -3,6 +3,7 @@
 #include "OffScreen.h"
 #include "Fade.h"
 #include "GameMath.h"
+#include "EditorManager.h"
 #include <cstdint>
 
 #ifdef USE_IMGUI
@@ -15,8 +16,6 @@ struct DebugVertex {
 };
 
 void DrawGameMathDebugUI() {
-    ImGui::Begin("PG4 GameMath Debug");
-
     // 1. Clamp (int32_t / float)
     ImGui::Text("1. Clamp<T>");
     static int clampIntVal = 120;
@@ -85,8 +84,6 @@ void DrawGameMathDebugUI() {
     ImGui::InputInt("Range Max", &rangeMax);
     bool inRange = IsInRange(rangeVal, rangeMin, rangeMax);
     ImGui::Text("IsInRange: %s", inRange ? "true" : "false");
-
-    ImGui::End();
 }
 } // namespace
 #endif
@@ -119,7 +116,7 @@ void GameEngine::Update() {
     SceneManager::GetInstance()->Update();
     Fade::GetInstance()->Update();
 #ifdef USE_IMGUI
-    DrawGameMathDebugUI();
+    EditorManager::GetInstance()->RegisterSection("GameMath", "PG4 GameMath Debug", DrawGameMathDebugUI);
 #endif
 }
 void GameEngine::PreDraw()

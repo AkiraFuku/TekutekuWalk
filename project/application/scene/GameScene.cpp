@@ -3,6 +3,7 @@
 #include "ModelManager.h"
 #include "Input.h"
 #include "imgui.h"
+#include "EditorManager.h"
 #include "PrimitiveDrawer.h"
 #include "SceneManager.h"
 #include "ParticleManager.h"
@@ -28,6 +29,8 @@
 #include "Phase.h"
 #include "PlayPhase.h"
 #include "ClearPhase.h"
+#include "JsonManager.h"
+#include <format>
 #include "defeatPhase.h"
 #include "PlayerHPUI.h"
 #include "ScoreUI.h"
@@ -801,23 +804,204 @@ void GameScene::Update() {
     // 2. デバッグ用：時間停止・コマ送り機能
 #ifdef USE_IMGUI
     Input* input = Input::GetInstance();
-    if (input->TriggerKeyDown(DIK_F1)) {
+    if (input->TriggerSystemKeyDown(DIK_F1)) {
         isDebugFrozen_ = !isDebugFrozen_;
     }
-    if (input->TriggerKeyDown(DIK_F2)) {
+    if (input->TriggerSystemKeyDown(DIK_F2)) {
         isStepFrame_ = true;
     }
 
-    ImGui::Begin("Debug Time Control");
-    if (ImGui::Button(isDebugFrozen_ ? "Resume Time (F1)" : "Freeze Time (F1)")) {
-        isDebugFrozen_ = !isDebugFrozen_;
+    EditorManager::GetInstance()->RegisterInspectorItem("SceneSettings", "GameScene Settings", "", [this]() {
+        ImGui::Text("Time Status: %s", isDebugFrozen_ ? "[TIME FROZEN]" : "[RUNNING]");
+        if (ImGui::Button(isDebugFrozen_ ? "Resume Time (F1)" : "Freeze Time (F1)")) {
+            isDebugFrozen_ = !isDebugFrozen_;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Step 1 Frame (F2)")) {
+            isStepFrame_ = true;
+        }
+        ImGui::Separator();
+
+        ImGui::SliderFloat3("Start", &(position_.x), 0.1f, 1000.0f);
+        ImGui::DragFloat4("Rotate", &(rotation_.x));
+
+        RailPath* currentStageRail = GetStageRaill();
+        if (currentStageRail) {
+            Vector3 point1_ = currentStageRail->GetPointPos(1);
+            Vector3 point2_ = currentStageRail->GetPointPos(2);
+            bool changed = false;
+            if (ImGui::SliderFloat3("Point1", &(point1_.x), -10.0f, 10.0f)) {
+                currentStageRail->SetPointPos(1, point1_);
+                changed = true;
+            }
+            if (ImGui::SliderFloat3("Point2", &(point2_.x), -10.0f, 1000.0f)) {
+                currentStageRail->SetPointPos(2, point2_);
+                changed = true;
+            }
+            if (changed) {
+                currentStageRail->Update();
+            }
+        }
+
+        auto reloadStage = [this](const char* path) {
+            enemies_.clear();
+            enemySpawnTriggers_.clear();
+            stageManager_->Load(path, activeCamera_,
+                [this](const LevelObjectData& data) {
+                    Enemy::EnemyType type = Enemy::EnemyType::Normal;
+                    if (data.enemyType == "Bound") {
+                        type = Enemy::EnemyType::Bound;
+                    } else if (data.enemyType == "Chase") {
+                        type = Enemy::EnemyType::Chase;
+                    } else if (data.enemyType == "Hover") {
+                        type = Enemy::EnemyType::Hover;
+                    } else if (data.enemyType == "Shield") {
+                        type = Enemy::EnemyType::Shield;
+                    }
+                    AddEnemy(data.railPos, type, data.properties);
+                }
+            );
+            RailPath* sRail = GetStageRaill();
+            if (sRail && player) {
+                player->SetRail(sRail);
+                player->SetRailPosition(stageManager_->GetPlayerSpawnRailPosition());
+            }
+            if (sRail && goal_) {
+                goal_->SetRail(sRail);
+                goal_->SetRailPosition(stageManager_->GetGoalRailPosition());
+            }
+            if (stageManager_->GetCameraRail() && cameraController) {
+                cameraController->SetRailPath(stageManager_->GetCameraRail());
+            }
+            if (cameraController) {
+                cameraController->SetAutoOffsetParams(
+                    stageManager_->GetStageCameraDistance(),
+                    stageManager_->GetStageCameraHeight()
+                );
+            }
+        };
+
+        if (ImGui::Button("Reload Test Stage (test_stage.json)")) {
+            reloadStage("resources/Stagemap/test_stage.json");
+        }
+        if (ImGui::Button("Reload Stage (stage1.json)")) {
+            reloadStage("resources/Stagemap/stage1.json");
+        }
+        if (ImGui::Button("Switch Camera")) {
+            SetUsingDebugCamera(!isDebugCamera_);
+        }
+        if (player && ImGui::Button("Reset to Normal State")) {
+            player->ChangeState(PlayerStateFactory::CreateState(PlayerFormType::Normal));
+        }
+        if (ImGui::Button("Spawn Chase Enemy near Player (+12m)")) {
+            if (player) {
+                float playerProgress = player->GetRailProgress();
+                float spawnProgress = (std::min)(playerProgress + 0.08f, 0.95f);
+                AddEnemy({ spawnProgress, player->GetWorldPosition().y }, Enemy::EnemyType::Chase);
+            }
+        }
+
+        if (player) {
+            ImGui::Separator();
+            ImGui::Text("--- Action Debug ---");
+            auto currentState = player->GetState();
+            if (currentState) {
+                ImGui::Text("State Name: %s", currentState->GetName());
+                auto moveAction = currentState->GetMoveAction();
+                auto jumpAction = currentState->GetJumpAction();
+                auto attackAction = currentState->GetAttackAction_();
+                auto shootAction = currentState->GetShootAction();
+                ImGui::Text("MoveAction: %s", moveAction ? "Available" : "Null");
+                ImGui::Text("JumpAction: %s", jumpAction ? "Available" : "Null");
+                ImGui::Text("AttackAction: %s", attackAction ? "Available" : "Null");
+                ImGui::Text("ShootAction: %s", shootAction ? "Available" : "Null");
+                if (ImGui::Button("Test: Execute Move Action") && moveAction) {
+                    moveAction->Execute(player.get());
+                }
+                if (ImGui::Button("Test: Execute Shoot Action") && shootAction) {
+                    shootAction->Execute(player.get());
+                }
+            }
+        }
+    });
+
+    RailPath* currentStageRail = GetStageRaill();
+    if (currentStageRail) {
+        EditorManager::GetInstance()->RegisterInspectorItem("RailPath", "Stage Rail", "Stage", [currentStageRail]() {
+            static float r = 20.0f;
+            static float hScale = 0.5522f;
+            ImGui::Text("Point Count: %zu", currentStageRail->GetPointCount());
+            ImGui::Text("Interpolation Mode Switch:");
+            if (ImGui::Button("All Linear (Straight)")) {
+                currentStageRail->SetAllInterpolationType(RailPath::InterpolationType::Linear);
+                currentStageRail->Update();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("All Bezier (Smooth)")) {
+                currentStageRail->SetAllInterpolationType(RailPath::InterpolationType::Bezier);
+                currentStageRail->Update();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("All CatmullRom")) {
+                currentStageRail->SetAllInterpolationType(RailPath::InterpolationType::CatmullRom);
+                currentStageRail->Update();
+            }
+            ImGui::Separator();
+            ImGui::Text("Circle Preset Test:");
+            if (ImGui::SliderFloat("Radius", &r, 5.0f, 50.0f) || ImGui::SliderFloat("Handle Scale", &hScale, 0.1f, 1.0f)) {
+                currentStageRail->Initialize();
+                float h = r * hScale;
+                currentStageRail->AddBezierPoint({ 0, 0,  r }, { -h, 0, 0 }, { h, 0, 0 });
+                currentStageRail->AddBezierPoint({ r, 0, 0 }, { 0, 0,  h }, { 0, 0, -h });
+                currentStageRail->AddBezierPoint({ 0, 0, -r }, { h, 0, 0 }, { -h, 0, 0 });
+                currentStageRail->AddBezierPoint({ -r, 0, 0 }, { 0, 0, -h }, { 0, 0,  h });
+                currentStageRail->Update();
+            }
+        });
     }
-    ImGui::SameLine();
-    if (ImGui::Button("Step 1 Frame (F2)")) {
-        isStepFrame_ = true;
+
+    if (IsHitStopActive()) {
+        EditorManager::GetInstance()->RegisterSection("HitStop", "Hit Stop Debug", [this]() {
+            ImGui::Text("Hit Stop Remaining Time: %.2f seconds", stopTimer_);
+            ImGui::ProgressBar(stopTimer_ / 0.1f, ImVec2(0, 0), "Hit Stop Progress");
+        });
     }
-    ImGui::Text(isDebugFrozen_ ? "Status: [TIME FROZEN]" : "Status: [RUNNING]");
-    ImGui::End();
+
+    // 待機中のエネミー出現イベントをHierarchyのEnemiesグループに登録
+    for (size_t i = 0; i < enemySpawnTriggers_.size(); ++i) {
+        const auto& trigger = enemySpawnTriggers_[i];
+        if (trigger.hasSpawned) {
+            continue;
+        }
+        const char* typeName = "Normal";
+        switch (trigger.enemyType) {
+        case Enemy::EnemyType::Bound:  typeName = "Bound";  break;
+        case Enemy::EnemyType::Chase:  typeName = "Chase";  break;
+        case Enemy::EnemyType::Hover:  typeName = "Hover";  break;
+        case Enemy::EnemyType::Shield: typeName = "Shield"; break;
+        default: break;
+        }
+        std::string spawnerId = std::format("EnemySpawner_{}", i);
+        std::string spawnerLabel = std::format("[Wait #{}] {} (t={:.2f})", i, typeName, trigger.railPos.x);
+        EditorManager::GetInstance()->RegisterInspectorItem(spawnerId, spawnerLabel, "Enemies", [this, i, typeName]() {
+            if (i >= enemySpawnTriggers_.size()) return;
+            auto& t = enemySpawnTriggers_[i];
+            ImGui::Text("Enemy Type: %s", typeName);
+            ImGui::Text("Status: %s", t.hasSpawned ? "Spawned" : "Waiting");
+            ImGui::Separator();
+            ImGui::DragFloat("Rail Progress (X)", &t.railPos.x, 0.005f, 0.0f, 1.0f);
+            ImGui::DragFloat("Height (Y)", &t.railPos.y, 0.1f);
+            ImGui::DragFloat("Trigger Distance", &t.triggerDistance, 0.5f, 1.0f, 100.0f);
+            if (!t.hasSpawned && ImGui::Button("Spawn Now")) {
+                AddEnemy(t.railPos, t.enemyType, t.properties);
+                t.hasSpawned = true;
+            }
+        });
+    }
+
+    // シーン内3Dオブジェクトをテンプレート経由で登録
+    EditorManager::GetInstance()->RegisterInstance("GameBoxObject", "Box Object", "Scene Objects", boxObject_.get());
+    EditorManager::GetInstance()->RegisterInstance("GameTestGround", "Test Ground", "Scene Objects", TestGround_.get());
 #endif
 
     // デバッグカメラ・メインカメラの更新（時止め中もデバッグカメラで周囲を観察可能）
@@ -830,6 +1014,24 @@ void GameScene::Update() {
     isGameTimeUpdatedThisFrame_ = allowGameWorldUpdate;
 
     if (!allowGameWorldUpdate) {
+        // 時間停止中もInspector登録と位置編集後の行列更新を維持する
+        if (player) {
+            player->ImGuiDrawDebugInfo();
+            if (auto* obj = player->GetObject3d()) {
+                obj->UpdateMatrixForCamera(activeCamera_);
+            }
+        }
+        for (auto& enemy : enemies_) {
+            if (enemy) {
+                enemy->ImGuiDrawDebugInfo();
+                if (auto* obj = enemy->GetObject3d()) {
+                    obj->UpdateMatrixForCamera(activeCamera_);
+                }
+            }
+        }
+        if (goal_) {
+            GoalObject::ImGuiDrawDebugInfo();
+        }
         return;
     }
 
@@ -872,237 +1074,6 @@ void GameScene::Update() {
     }
     UpdateBannerSprite();
 
-#ifdef USE_IMGUI
-    ImGui::Begin("Debug");
-    PrimitiveDrawer::GetInstance()->DrawImGui();
-    ImGui::Separator();
-
-    ImGui::Text("Sprite");
-
-
-
-    ImGui::SliderFloat3("Start", &(position_.x), 0.1f, 1000.0f);
-    // Vector3 Rotate = camera->GetRotate();
-    ImGui::DragFloat4("Rotate", &(rotation_.x));
-    // camera->SetRotate(Rotate);
-
-
-    RailPath* currentStageRail = GetStageRaill();
-    if (currentStageRail) {
-        Vector3 point1_ = currentStageRail->GetPointPos(1);
-        Vector3 point2_ = currentStageRail->GetPointPos(2);
-
-        bool changed = false;
-        if (ImGui::SliderFloat3("Point1", &(point1_.x), -10.0f, 10.0f)) {
-            currentStageRail->SetPointPos(1, point1_);
-            changed = true;
-        }
-        if (ImGui::SliderFloat3("Point2", &(point2_.x), -10.0f, 1000.0f)) {
-            currentStageRail->SetPointPos(2, point2_);
-            changed = true;
-        }
-        if (changed) {
-            currentStageRail->Update();
-        }
-    }
-
-    // ステージリロードボタン（JSON再読み込み）
-    if (ImGui::Button("Reload Test Stage (test_stage.json)")) {
-        enemies_.clear();
-        enemySpawnTriggers_.clear();
-        stageManager_->Load("resources/Stagemap/test_stage.json", activeCamera_,
-            [this](const LevelObjectData& data) {
-                Enemy::EnemyType type = Enemy::EnemyType::Normal;
-                if (data.enemyType == "Bound") {
-                    type = Enemy::EnemyType::Bound;
-                } else if (data.enemyType == "Chase") {
-                    type = Enemy::EnemyType::Chase;
-                } else if (data.enemyType == "Hover") {
-                    type = Enemy::EnemyType::Hover;
-                } else if (data.enemyType == "Shield") {
-                    type = Enemy::EnemyType::Shield;
-                }
-                AddEnemy(data.railPos, type, data.properties);
-            }
-        );
-        RailPath* sRail = GetStageRaill();
-        if (sRail && player) {
-            player->SetRail(sRail);
-            player->SetRailPosition(stageManager_->GetPlayerSpawnRailPosition());
-        }
-        if (sRail && goal_) {
-            goal_->SetRail(sRail);
-            goal_->SetRailPosition(stageManager_->GetGoalRailPosition());
-        }
-        if (stageManager_->GetCameraRail() && cameraController) {
-            cameraController->SetRailPath(stageManager_->GetCameraRail());
-        }
-        if (cameraController) {
-            cameraController->SetAutoOffsetParams(
-                stageManager_->GetStageCameraDistance(),
-                stageManager_->GetStageCameraHeight()
-            );
-        }
-    }
-
-    if (ImGui::Button("Reload Stage (stage1.json)")) {
-        enemies_.clear();
-        enemySpawnTriggers_.clear();
-        stageManager_->Load("resources/Stagemap/stage1.json", activeCamera_,
-            [this](const LevelObjectData& data) {
-                Enemy::EnemyType type = Enemy::EnemyType::Normal;
-                if (data.enemyType == "Bound") {
-                    type = Enemy::EnemyType::Bound;
-                } else if (data.enemyType == "Chase") {
-                    type = Enemy::EnemyType::Chase;
-                } else if (data.enemyType == "Hover") {
-                    type = Enemy::EnemyType::Hover;
-                } else if (data.enemyType == "Shield") {
-                    type = Enemy::EnemyType::Shield;
-                }
-                AddEnemy(data.railPos, type, data.properties);
-            }
-        );
-        RailPath* sRail = GetStageRaill();
-        if (sRail && player) {
-            player->SetRail(sRail);
-            player->SetRailPosition(stageManager_->GetPlayerSpawnRailPosition());
-        }
-        if (sRail && goal_) {
-            goal_->SetRail(sRail);
-            goal_->SetRailPosition(stageManager_->GetGoalRailPosition());
-        }
-        if (stageManager_->GetCameraRail() && cameraController) {
-            cameraController->SetRailPath(stageManager_->GetCameraRail());
-        }
-        if (cameraController) {
-            cameraController->SetAutoOffsetParams(
-                stageManager_->GetStageCameraDistance(),
-                stageManager_->GetStageCameraHeight()
-            );
-        }
-    }
-
-    //カメラを切り替えるボタン
-    if (ImGui::Button("Switch Camera")) {
-        isDebugCamera_ = !isDebugCamera_;
-        if (isDebugCamera_) {
-            ChangeActiveCamera(cameraMap_["Debug"].get());
-            PrimitiveDrawer::GetInstance()->SetCamera(cameraMap_["Debug"].get());
-        } else {
-            ChangeActiveCamera(cameraMap_["Main"].get());
-        }
-    }
-
-    // 通常状態へリセットボタン（テスト用）
-    if (ImGui::Button("Reset to Normal State")) {
-        player->ChangeState(PlayerStateFactory::CreateState(PlayerFormType::Normal));
-    }
-
-    // 追跡エネミー（ChaseEnemy）をプレイヤー近傍に即座にスポーンさせるテストボタン
-    if (ImGui::Button("Spawn Chase Enemy near Player (+12m)")) {
-        if (player) {
-            float playerProgress = player->GetRailProgress();
-            // レール進行度を約 0.08（約12m先）進めた位置にスポーン
-            float spawnProgress = (std::min)(playerProgress + 0.08f, 0.95f);
-            AddEnemy({ spawnProgress, player->GetWorldPosition().y }, Enemy::EnemyType::Chase);
-        }
-    }
-
-    // テスト用：ステートが保持しているアクション情報を表示
-    ImGui::Separator();
-    ImGui::Text("--- Action Debug ---");
-
-    auto currentState = player->GetState();
-    if (currentState) {
-        ImGui::Text("State Name: %s", currentState->GetName());
-
-        auto moveAction = currentState->GetMoveAction();
-        auto jumpAction = currentState->GetJumpAction();
-        auto attackAction = currentState->GetAttackAction_();
-        auto shootAction = currentState->GetShootAction();
-
-        ImGui::Text("MoveAction: %s", moveAction ? "Available" : "Null");
-        ImGui::Text("JumpAction: %s", jumpAction ? "Available" : "Null");
-        ImGui::Text("AttackAction: %s", attackAction ? "Available" : "Null");
-        ImGui::Text("ShootAction: %s", shootAction ? "Available" : "Null");
-
-        // テスト用：直接アクション実行ボタン
-        if (ImGui::Button("Test: Execute Move Action")) {
-            if (moveAction) {
-                moveAction->Execute(player.get());
-            }
-        }
-
-        if (ImGui::Button("Test: Execute Shoot Action")) {
-            if (shootAction) {
-                shootAction->Execute(player.get());
-            }
-        }
-    }
-
-    ImGui::End();
-
-    if (currentStageRail) {
-        ImGui::Begin("Rail Debug");
-        static float r = 20.0f;
-        static float hScale = 0.5522f;
-
-        // ── 補間モード一括切替 ──
-        ImGui::Text("Point Count: %zu", currentStageRail->GetPointCount());
-        ImGui::Text("Interpolation Mode Switch:");
-        if (ImGui::Button("All Linear (Straight)")) {
-            currentStageRail->SetAllInterpolationType(RailPath::InterpolationType::Linear);
-            currentStageRail->Update();
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("All Bezier (Smooth)")) {
-            currentStageRail->SetAllInterpolationType(RailPath::InterpolationType::Bezier);
-            currentStageRail->Update();
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("All CatmullRom")) {
-            currentStageRail->SetAllInterpolationType(RailPath::InterpolationType::CatmullRom);
-            currentStageRail->Update();
-        }
-
-        ImGui::Separator();
-        ImGui::Text("Circle Preset Test:");
-        if (ImGui::SliderFloat("Radius", &r, 5.0f, 50.0f) || ImGui::SliderFloat("Handle Scale", &hScale, 0.1f, 1.0f)) {
-            // 値が変わったらレールを再構築
-            currentStageRail->Initialize(); // points_をクリア
-            float h = r * hScale;
-            currentStageRail->AddBezierPoint({ 0, 0,  r }, { -h, 0, 0 }, { h, 0, 0 });
-            currentStageRail->AddBezierPoint({ r, 0, 0 }, { 0, 0,  h }, { 0, 0, -h });
-            currentStageRail->AddBezierPoint({ 0, 0, -r }, { h, 0, 0 }, { -h, 0, 0 });
-            currentStageRail->AddBezierPoint({ -r, 0, 0 }, { 0, 0, -h }, { 0, 0,  h });
-            currentStageRail->Update();
-        }
-        ImGui::End();
-    }
-
-
-    if (IsHitStopActive())
-    {
-        ImGui::Begin("Hit Stop Debug");
-
-        // HitStopの残り時間を表示
-        ImGui::Text("Hit Stop Remaining Time: %.2f seconds", stopTimer_);
-        // HitStopの残り時間をゲージで表示
-        ImGui::ProgressBar(stopTimer_ / 0.1f, ImVec2(0, 0), "Hit Stop Progress");
-
-        ImGui::End();
-
-
-
-
-    }
-
-
-
-
-#endif // USE_IMGUI
-
     if (stageManager_) {
         stageManager_->Update(player ? player->GetWorldPosition() : Vector3{ 0.0f, 0.0f, 0.0f });
     }
@@ -1134,7 +1105,7 @@ void GameScene::Update() {
 
     UpdateDropShadows();
 }
-void GameScene::Draw() {
+void GameScene::Draw3D() {
 
     // 背景はStageBackgroundの青空・山並みを使用するため、SkyBoxの背景描画は無効化
     // skyBox->Draw();
@@ -1172,9 +1143,6 @@ void GameScene::Draw() {
         enemy->Draw();
     }
 
-    ///////スプライトの描画
-    //object3d->Draw();
-
     // 箱オブジェクトの描画
     if (boxObject_) {
         boxObject_->Draw();
@@ -1205,7 +1173,14 @@ void GameScene::Draw() {
 
     ParticleManager::GetInstance()->Draw();
     GpuParticleManager::GetInstance()->Draw();
+}
 
+void GameScene::DrawDebugView() {
+    Draw3D();
+}
+
+void GameScene::Draw() {
+    Draw3D();
 
     playerHPUI_->Draw();
     scoreUI_->Draw();
@@ -1511,4 +1486,45 @@ bool GameScene::IsGameTimeStopped() const {
         return true;
     }
     return false;
+}
+
+void GameScene::SetUsingDebugCamera(bool use) {
+    isDebugCamera_ = use;
+    if (isDebugCamera_) {
+        if (cameraMap_.count("Debug") && cameraMap_["Debug"]) {
+            ChangeActiveCamera(cameraMap_["Debug"].get());
+            PrimitiveDrawer::GetInstance()->SetCamera(cameraMap_["Debug"].get());
+        }
+    } else {
+        if (cameraMap_.count("Main") && cameraMap_["Main"]) {
+            ChangeActiveCamera(cameraMap_["Main"].get());
+            PrimitiveDrawer::GetInstance()->SetCamera(cameraMap_["Main"].get());
+        }
+    }
+}
+
+bool GameScene::SaveSceneConfig() {
+    JsonManager::json root;
+    root["fallLimit"] = fallLimit_;
+    root["position"] = { position_.x, position_.y, position_.z };
+    if (player && player->GetObject3d()) {
+        Vector3 pPos = player->GetObject3d()->GetTranslate();
+        root["playerPos"] = { pPos.x, pPos.y, pPos.z };
+    }
+    return JsonManager::GetInstance()->Save("resources/config/scenes/GameScene.json", root);
+}
+
+bool GameScene::LoadSceneConfig() {
+    bool ok = false;
+    auto root = JsonManager::GetInstance()->LoadDirect("resources/config/scenes/GameScene.json", &ok);
+    if (!ok) return false;
+    if (root.contains("fallLimit")) fallLimit_ = root["fallLimit"].get<float>();
+    if (root.contains("position") && root["position"].is_array() && root["position"].size() == 3) {
+        position_ = { root["position"][0], root["position"][1], root["position"][2] };
+    }
+    if (root.contains("playerPos") && root["playerPos"].is_array() && root["playerPos"].size() == 3 && player && player->GetObject3d()) {
+        player->GetObject3d()->SetTranslate({ root["playerPos"][0], root["playerPos"][1], root["playerPos"][2] });
+        player->GetObject3d()->Update();
+    }
+    return true;
 }

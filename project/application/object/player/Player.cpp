@@ -21,6 +21,7 @@
 #include "WinApp.h"
 #include "collider.h"
 #include "imgui.h"
+#include "EditorManager.h"
 #include <numbers>
 
 Player::Player() = default;
@@ -1540,7 +1541,31 @@ void Player::HandleAlive() {
 
 void Player::ImGuiDrawDebugInfo() {
 #ifdef USE_IMGUI
-  ImGui::Begin("Debug/Player");
+  EditorManager::GetInstance()->RegisterInspectorItem("Player", "Player", "Scene Objects", [this]() {
+  if (object_) {
+    if (ImGui::CollapsingHeader("Transform (時間停止中も編集可)", ImGuiTreeNodeFlags_DefaultOpen)) {
+      Vector3 pos = object_->GetTranslate();
+      Vector3 rot = object_->GetRotate();
+      Vector3 scl = object_->GetScale();
+      bool changed = false;
+      if (ImGui::DragFloat3("Translate", &pos.x, 0.05f)) {
+        object_->SetTranslate(pos);
+        worldY_ = pos.y;
+        changed = true;
+      }
+      if (ImGui::DragFloat3("Rotate", &rot.x, 0.02f)) {
+        object_->SetRotate(rot);
+        changed = true;
+      }
+      if (ImGui::DragFloat3("Scale", &scl.x, 0.02f)) {
+        object_->SetScale(scl);
+        changed = true;
+      }
+      if (changed) {
+        object_->Update();
+      }
+    }
+  }
   ImGui::Text("Rail Progress: %.2f", railMover_->GetProgress());
   Vector3 pos = object_->GetTranslate();
   ImGui::Text("Position: (%.2f, %.2f, %.2f)", pos.x, pos.y, pos.z);
@@ -1775,7 +1800,7 @@ void Player::ImGuiDrawDebugInfo() {
     }
   }
 
-  ImGui::End();
+  });
 #endif
 }
 

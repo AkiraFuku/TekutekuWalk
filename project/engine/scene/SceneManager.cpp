@@ -60,6 +60,13 @@ void SceneManager::Draw() {
 
 }
 
+void SceneManager::DrawDebugView() {
+    if (scene_) {
+        scene_->DrawDebugView();
+        PrimitiveDrawer::GetInstance()->Draw();
+    }
+}
+
 void SceneManager::ChangeScene(const std::string& sceneName)
 {
     assert(sceneFactory_);

@@ -41,6 +41,16 @@ public:
     bool PushedKeyUp(BYTE keys);
     bool TriggerKeyDown(BYTE keys);
     bool TriggerKeyUp(BYTE keys);
+    /// <summary>
+    /// デバッグモードによる入力ブロックを無視してシステムショートカットキーのトリガーを判定
+    /// </summary>
+    bool TriggerSystemKeyDown(BYTE keys) const;
+
+    /// <summary>
+    /// エディターのデバッグモード等でゲーム側への入力をブロックする設定
+    /// </summary>
+    void SetGameInputBlocked(bool blocked) { isGameInputBlocked_ = blocked; }
+    bool IsGameInputBlocked() const { return isGameInputBlocked_; }
 
     // --- マウス用 ---
     /// <summary>
@@ -133,5 +143,6 @@ private:
     XINPUT_STATE preState_[XUSER_MAX_COUNT]; // 1フレーム前の状態
 
     InputDeviceType lastInputDevice_ = InputDeviceType::KeyboardMouse;
+    bool isGameInputBlocked_ = false;
 };
 

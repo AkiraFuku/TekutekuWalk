@@ -3,6 +3,7 @@
 #include "NumberTex.h"
 #include "WinApp.h"
 #include "imgui.h"
+#include "EditorManager.h"
 #include <algorithm>
 #include <cmath>
 #include <iostream>
@@ -157,7 +158,7 @@ void DamagePopupManager::Draw() {
 
 void DamagePopupManager::DrawImGui() {
 #ifdef USE_IMGUI
-  ImGui::Begin("Damage Popup Debug");
+  EditorManager::GetInstance()->RegisterSection("UI", "Damage Popup Debug", [this]() {
 
   // --- [1] キュー内の待機中スプライト (Queue) ---
   ImGui::TextColored(ImVec4(0.3f, 0.8f, 1.0f, 1.0f),
@@ -230,7 +231,6 @@ void DamagePopupManager::DrawImGui() {
   if (ImGui::Button("Add Custom Damage")) {
     AddDamagePopup(testDamage, testPos[0], testPos[1]);
   }
-
-  ImGui::End();
+  });
 #endif
 }
