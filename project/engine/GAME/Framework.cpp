@@ -160,12 +160,18 @@ void Framework::Update()
     if (Input::GetInstance()->TriggerSystemKeyDown(DIK_F4)) {
         PrimitiveDrawer::GetInstance()->ToggleEnable();
     }
-    bool blockGameInput = ImGuiManager::GetInstance()->IsShow() && EditorManager::GetInstance()->IsDebugMode();
+    bool blockGameInput = ImGuiManager::GetInstance()->IsShow() &&
+        (EditorManager::GetInstance()->IsDebugMode() ||
+         EditorManager::GetInstance()->IsSceneViewportHovered() ||
+         EditorManager::GetInstance()->IsSceneViewportFocused());
     Input::GetInstance()->SetGameInputBlocked(blockGameInput);
     if (ImGuiManager::GetInstance()->IsShow()) {
         EditorManager::GetInstance()->UpdateDebugCamera();
     }
 #endif
+    Scene* curScene = SceneManager::GetInstance()->GetCurrentScene();
+    bool pauseAudio = curScene ? curScene->IsEditorPaused() : false;
+    Audio::GetInstance()->SetGlobalPaused(pauseAudio);
     Audio::GetInstance()->Update();
     LightManager::GetInstance()->Update();
 

@@ -184,7 +184,7 @@ void PbdCloth2D::Update() {
 }
 
 void PbdCloth2D::Draw() {
-    if (indexCount_ == 0 || !vertexResource_ || !indexResource_) return;
+    if (!isVisible_ || indexCount_ == 0 || !vertexResource_ || !indexResource_) return;
 
     // 行列の更新
     Vector3 scaleVec = { 1.0f, 1.0f, 1.0f };

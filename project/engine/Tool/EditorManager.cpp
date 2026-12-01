@@ -7,8 +7,13 @@
 #include "OffScreen.h"
 #include "PrimitiveDrawer.h"
 #include "Camera.h"
+#include "Sprite.h"
+#include "LightManager.h"
+#include "MathFunction.h"
 #include "WinApp.h"
 #include <algorithm>
+#include <cmath>
+#include <format>
 
 #ifdef USE_IMGUI
 #include "imgui.h"
@@ -34,7 +39,10 @@ void EditorManager::Finalize() {
 void EditorManager::BeginFrame() {
     inspectorItems_.clear();
     debugSections_.clear();
-    isSceneViewportHovered_ = false;
+    if (!showSceneViewport_) {
+        isSceneViewportHovered_ = false;
+        isSceneViewportFocused_ = false;
+    }
     if (saveStatusTimer_ > 0.0f) {
         saveStatusTimer_ -= DXCommon::kDeltaTime;
         if (saveStatusTimer_ <= 0.0f) {
@@ -45,6 +53,17 @@ void EditorManager::BeginFrame() {
 
 void EditorManager::UpdateDebugCamera() {
     if (!debugCamera_) return;
+
+    // シーンが切り替わった直後や DebugMode OFF 中はゲームカメラ位置へ自動同期しておく
+    Scene* curScene = SceneManager::GetInstance()->GetCurrentScene();
+    std::string curSceneName = curScene ? curScene->GetSceneName() : "";
+    if (!curSceneName.empty() && curSceneName != lastSyncedSceneName_) {
+        SyncDebugCameraToMain();
+        lastSyncedSceneName_ = curSceneName;
+    } else if (!isDebugMode_) {
+        SyncDebugCameraToMain();
+    }
+
 #ifdef USE_IMGUI
     debugCamera_->SetEditorMode(true);
 #endif
@@ -55,12 +74,113 @@ void EditorManager::SyncDebugCameraToMain() {
     if (!debugCamera_) return;
     Scene* curScene = SceneManager::GetInstance()->GetCurrentScene();
     if (curScene && curScene->GetActiveCamera()) {
-        debugCamera_->SetTransform(curScene->GetActiveCamera()->GetTransform());
+        Camera* mainCam = curScene->GetActiveCamera();
+        debugCamera_->SetTransform(mainCam->GetTransform());
+        debugCamera_->SetFovY(mainCam->GetFovY());
+        debugCamera_->Update();
     }
 }
 
-void EditorManager::RegisterInspectorItem(const std::string& id, const std::string& label, const std::string& group, std::function<void()> drawFn) {
-    inspectorItems_.push_back({ id, label, group, std::move(drawFn) });
+void EditorManager::RegisterInspectorItem(const std::string& id, const std::string& label, const std::string& group,
+                                          std::function<void()> drawFn,
+                                          std::function<bool()> getVisible,
+                                          std::function<void(bool)> setVisible) {
+    inspectorItems_.push_back({ id, label, group, std::move(drawFn), std::move(getVisible), std::move(setVisible) });
+}
+
+void EditorManager::DrawSceneGizmos() {
+#ifdef USE_IMGUI
+    auto* drawer = PrimitiveDrawer::GetInstance();
+    if (!drawer || !drawer->IsEnable()) {
+        return;
+    }
+
+    Scene* curScene = SceneManager::GetInstance()->GetCurrentScene();
+
+    // 1. ゲームカメラの位置・視錐台（Frustum）ギズモ & 動線表示
+    if (curScene && curScene->GetActiveCamera()) {
+        Camera* cam = curScene->GetActiveCamera();
+        const Matrix4x4& wm = cam->GetWorldMatrix();
+        Vector3 pos = cam->GetTranslate();
+        Vector3 right   = Normalize(Vector3{ wm.m[0][0], wm.m[0][1], wm.m[0][2] });
+        Vector3 up      = Normalize(Vector3{ wm.m[1][0], wm.m[1][1], wm.m[1][2] });
+        Vector3 forward = Normalize(Vector3{ wm.m[2][0], wm.m[2][1], wm.m[2][2] });
+
+        float fovY = cam->GetFovY();
+        float aspect = cam->GetAspectRatio();
+        float nearD = 0.6f;
+        float farD  = 5.0f;
+        float nearH = std::tan(fovY * 0.5f) * nearD;
+        float nearW = nearH * aspect;
+        float farH  = std::tan(fovY * 0.5f) * farD;
+        float farW  = farH * aspect;
+
+        Vector3 nc = pos + forward * nearD;
+        Vector3 fc = pos + forward * farD;
+
+        Vector3 ntl = nc + up * nearH - right * nearW;
+        Vector3 ntr = nc + up * nearH + right * nearW;
+        Vector3 nbl = nc - up * nearH - right * nearW;
+        Vector3 nbr = nc - up * nearH + right * nearW;
+
+        Vector3 ftl = fc + up * farH - right * farW;
+        Vector3 ftr = fc + up * farH + right * farW;
+        Vector3 fbl = fc - up * farH - right * farW;
+        Vector3 fbr = fc - up * farH + right * farW;
+
+        Vector4 camCol = { 0.85f, 0.95f, 1.0f, 1.0f };
+        // ニア面・ファー面
+        drawer->DrawLine(ntl, ntr, camCol); drawer->DrawLine(ntr, nbr, camCol);
+        drawer->DrawLine(nbr, nbl, camCol); drawer->DrawLine(nbl, ntl, camCol);
+        drawer->DrawLine(ftl, ftr, camCol); drawer->DrawLine(ftr, fbr, camCol);
+        drawer->DrawLine(fbr, fbl, camCol); drawer->DrawLine(fbl, ftl, camCol);
+        // 4隅の接続線とカメラ原点からの視線
+        drawer->DrawLine(ntl, ftl, camCol); drawer->DrawLine(ntr, ftr, camCol);
+        drawer->DrawLine(nbl, fbl, camCol); drawer->DrawLine(nbr, fbr, camCol);
+        drawer->DrawLine(pos, ntl, camCol); drawer->DrawLine(pos, ntr, camCol);
+        drawer->DrawLine(pos, nbl, camCol); drawer->DrawLine(pos, nbr, camCol);
+
+        // カメラ位置球
+        drawer->DrawSphere({ pos, 0.25f }, { 0.3f, 0.85f, 1.0f, 1.0f });
+
+        // シーン固有のカメラ動線ギズモ
+        curScene->DrawCameraPathGizmo();
+    }
+
+    // 2. LightManager の全ライト位置・向き・範囲ギズモ表示
+    auto* lm = LightManager::GetInstance();
+    for (const auto& [id, dl] : lm->GetDirectionalLights()) {
+        if (!dl.enabled) continue;
+        Vector3 origin = { 0.0f, 8.0f, 0.0f };
+        Vector3 dir = Normalize(dl.direction);
+        Vector4 col = { dl.color.x, dl.color.y, dl.color.z, 1.0f };
+        drawer->DrawSphere({ origin, 0.35f }, col);
+        drawer->DrawLine(origin, origin + dir * 3.5f, col);
+        drawer->DrawLine(origin + Vector3{ 0.3f, 0.0f, 0.0f }, origin + Vector3{ 0.3f, 0.0f, 0.0f } + dir * 2.5f, col);
+        drawer->DrawLine(origin - Vector3{ 0.3f, 0.0f, 0.0f }, origin - Vector3{ 0.3f, 0.0f, 0.0f } + dir * 2.5f, col);
+    }
+    for (const auto& [id, pl] : lm->GetPointLights()) {
+        if (!pl.enabled) continue;
+        Vector4 col = { pl.color.x, pl.color.y, pl.color.z, 1.0f };
+        drawer->DrawSphere({ pl.position, 0.25f }, col);
+        // 影響半径リング（XZ / XY）
+        constexpr int kSeg = 24;
+        for (int s = 0; s < kSeg; ++s) {
+            float a0 = (static_cast<float>(s) / kSeg) * 6.2831853f;
+            float a1 = (static_cast<float>(s + 1) / kSeg) * 6.2831853f;
+            Vector3 p0 = pl.position + Vector3{ std::cos(a0) * pl.radius, 0.0f, std::sin(a0) * pl.radius };
+            Vector3 p1 = pl.position + Vector3{ std::cos(a1) * pl.radius, 0.0f, std::sin(a1) * pl.radius };
+            drawer->DrawLine(p0, p1, col);
+        }
+    }
+    for (const auto& [id, sl] : lm->GetSpotLights()) {
+        if (!sl.enabled) continue;
+        Vector4 col = { sl.color.x, sl.color.y, sl.color.z, 1.0f };
+        Vector3 dir = Normalize(sl.direction);
+        drawer->DrawSphere({ sl.position, 0.25f }, col);
+        drawer->DrawLine(sl.position, sl.position + dir * sl.distance, col);
+    }
+#endif
 }
 
 void EditorManager::RegisterSection(const std::string& category, const std::string& label, std::function<void()> drawFn) {
@@ -154,6 +274,18 @@ void EditorManager::Draw() {
 #ifdef USE_IMGUI
     if (!ImGuiManager::GetInstance()->IsShow()) {
         return;
+    }
+
+    // 生存中の全SpriteインスタンスをHierarchyのSpritesグループへ自動登録
+    const auto& sprites = Sprite::GetActiveSprites();
+    for (size_t i = 0; i < sprites.size(); ++i) {
+        Sprite* sp = sprites[i];
+        if (!sp || !sp->IsInitialized()) {
+            continue;
+        }
+        std::string spId = std::format("Sprite_{:x}", reinterpret_cast<uintptr_t>(sp));
+        std::string spLabel = std::format("[{}] {}", i, sp->GetDisplayName());
+        RegisterInstance(spId, spLabel, "Sprites", sp);
     }
 
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -337,6 +469,9 @@ void EditorManager::DrawToolbar() {
     }
     if (ImGui::Button(isDebugMode_ ? "Debug Mode: ON" : "Debug Mode: OFF", ImVec2(120.0f, 0.0f))) {
         isDebugMode_ = !isDebugMode_;
+        if (isDebugMode_) {
+            SyncDebugCameraToMain();
+        }
     }
     if (isDebugMode_) {
         ImGui::PopStyleColor();
@@ -459,8 +594,15 @@ void EditorManager::DrawSceneViewportWindow() {
             uint32_t srvIndex = DXCommon::GetInstance()->GetRenderTextureSrvIndex(2);
             D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = SrvManager::GetInstance()->GetGPUDescriptorHandle(srvIndex);
             ImGui::Image(static_cast<ImTextureID>(gpuHandle.ptr), imageSize);
-            isSceneViewportHovered_ = ImGui::IsWindowHovered() || ImGui::IsItemHovered();
+            isSceneViewportHovered_ = ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) || ImGui::IsItemHovered();
+            isSceneViewportFocused_ = ImGui::IsWindowFocused();
+        } else {
+            isSceneViewportHovered_ = false;
+            isSceneViewportFocused_ = false;
         }
+    } else {
+        isSceneViewportHovered_ = false;
+        isSceneViewportFocused_ = false;
     }
     ImGui::End();
 #endif
@@ -478,6 +620,13 @@ void EditorManager::DrawHierarchyWindow() {
 
             if (grouped.count("")) {
                 for (const InspectorItem* item : grouped[""]) {
+                    if (item->getVisible && item->setVisible) {
+                        bool v = item->getVisible();
+                        if (ImGui::Checkbox(("##vis_" + item->id).c_str(), &v)) {
+                            item->setVisible(v);
+                        }
+                        ImGui::SameLine();
+                    }
                     bool selected = (selectedItemId_ == item->id);
                     if (ImGui::Selectable(item->label.c_str(), selected)) {
                         selectedItemId_ = item->id;
@@ -490,6 +639,13 @@ void EditorManager::DrawHierarchyWindow() {
                 ImGuiTreeNodeFlags nodeFlags = ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth;
                 if (ImGui::TreeNodeEx(groupName.c_str(), nodeFlags)) {
                     for (const InspectorItem* item : items) {
+                        if (item->getVisible && item->setVisible) {
+                            bool v = item->getVisible();
+                            if (ImGui::Checkbox(("##vis_" + item->id).c_str(), &v)) {
+                                item->setVisible(v);
+                            }
+                            ImGui::SameLine();
+                        }
                         bool selected = (selectedItemId_ == item->id);
                         if (ImGui::Selectable(item->label.c_str(), selected)) {
                             selectedItemId_ = item->id;

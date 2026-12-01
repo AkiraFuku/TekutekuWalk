@@ -357,7 +357,9 @@ void Enemy::ImGuiDrawDebugInfo() {
     ImGui::ProgressBar(hitInvincibilityTimer_ /
                            config_.combat.hitInvincibilityDuration,
                        ImVec2(0, 0), "CD Timer");
-  });
+  },
+  [this]() { return object_ ? object_->IsVisible() : true; },
+  [this](bool v) { if (object_) object_->SetVisible(v); });
 #endif // USE_IMGUI
 }
 

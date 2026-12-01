@@ -26,6 +26,7 @@ public:
         Vector4 color;
         Vector3 direction;
         float intensity;
+        bool enabled = true;
         bool isDirty = true;  // 変更フラグ
         int gpuSlot = -1;     // GPU StructuredBuffer 上のスロットインデックス
     };
@@ -37,6 +38,7 @@ public:
         float radius;         // 影響半径
         float decay;          // 減衰率
         float padding[2];
+        bool enabled = true;
         bool isDirty = true;  // 変更フラグ
         int gpuSlot = -1;     // GPU StructuredBuffer 上のスロットインデックス
     };
@@ -51,6 +53,7 @@ public:
         float cosAngle;         // スポット角度
         float cosFalloffStart;  // フォールオフ開始角度
         float padding;
+        bool enabled = true;
         bool isDirty = true;    // 変更フラグ
         int gpuSlot = -1;       // GPU StructuredBuffer 上のスロットインデックス
     };
@@ -85,6 +88,10 @@ public:
     size_t GetDirectionalLightCount() const { return directionalLights_.size(); }
     size_t GetPointLightCount() const { return pointLights_.size(); }
     size_t GetSpotLightCount() const { return spotLights_.size(); }
+
+    const std::unordered_map<int, DirectionalLightData>& GetDirectionalLights() const { return directionalLights_; }
+    const std::unordered_map<int, PointLightData>& GetPointLights() const { return pointLights_; }
+    const std::unordered_map<int, SpotLightData>& GetSpotLights() const { return spotLights_; }
 
     // ==========================================
     // レガシー互換 API (インデックス指定 / 全クリア)

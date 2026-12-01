@@ -1800,7 +1800,9 @@ void Player::ImGuiDrawDebugInfo() {
     }
   }
 
-  });
+  },
+  [this]() { return object_ ? object_->IsVisible() : true; },
+  [this](bool v) { if (object_) object_->SetVisible(v); });
 #endif
 }
 

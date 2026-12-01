@@ -64,6 +64,38 @@ void GameOverScene::Initialize()
 
 void GameOverScene::Update()
 {
+#ifdef USE_IMGUI
+    EditorManager::GetInstance()->RegisterInspectorItem("SceneSettings", "GameOver Settings", "", [this]() {
+        ImGui::Text("=== GAME OVER SCENE ===");
+
+        const char* menuNames[] = { "Stage Select Scene", "Title Scene" };
+        int currentItem = static_cast<int>(selectedMenu_);
+        if (ImGui::Combo("Next Destination", &currentItem, menuNames, IM_ARRAYSIZE(menuNames))) {
+            selectedMenu_ = static_cast<MenuItem>(currentItem);
+        }
+
+        ImGui::Separator();
+        if (ImGui::Button("Go to Stage Select", ImVec2(200, 40))) {
+            selectedMenu_ = MenuItem::StageSelect;
+            imguiTriggerStageSelect_ = true;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Go to Title", ImVec2(200, 40))) {
+            selectedMenu_ = MenuItem::Title;
+            imguiTriggerTitle_ = true;
+        }
+    });
+
+    EditorManager::GetInstance()->RegisterInstance("GameOverSkyBox", "SkyBox", "Scene Objects", skyBox_.get());
+#endif
+
+    if (!BeginSimulationFrame()) {
+        if (activeCamera_) {
+            activeCamera_->Update();
+        }
+        return;
+    }
+
     activeCamera_->Update();
     skyBox_->SetTranslate(activeCamera_->GetTranslate());
     skyBox_->Update();
@@ -98,29 +130,6 @@ void GameOverScene::Update()
     bool triggerTitle = imguiTriggerTitle_;
     imguiTriggerStageSelect_ = false;
     imguiTriggerTitle_ = false;
-
-    EditorManager::GetInstance()->RegisterInspectorItem("SceneSettings", "GameOver Settings", "", [this]() {
-        ImGui::Text("=== GAME OVER SCENE ===");
-
-        const char* menuNames[] = { "Stage Select Scene", "Title Scene" };
-        int currentItem = static_cast<int>(selectedMenu_);
-        if (ImGui::Combo("Next Destination", &currentItem, menuNames, IM_ARRAYSIZE(menuNames))) {
-            selectedMenu_ = static_cast<MenuItem>(currentItem);
-        }
-
-        ImGui::Separator();
-        if (ImGui::Button("Go to Stage Select", ImVec2(200, 40))) {
-            selectedMenu_ = MenuItem::StageSelect;
-            imguiTriggerStageSelect_ = true;
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Go to Title", ImVec2(200, 40))) {
-            selectedMenu_ = MenuItem::Title;
-            imguiTriggerTitle_ = true;
-        }
-    });
-
-    EditorManager::GetInstance()->RegisterInstance("GameOverSkyBox", "SkyBox", "Scene Objects", skyBox_.get());
 #endif
 
     if (!isTransitioning_) {

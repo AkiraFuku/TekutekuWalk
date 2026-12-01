@@ -114,7 +114,10 @@ void GameEngine::Finalize() {
 void GameEngine::Update() {
     Framework::Update();
     SceneManager::GetInstance()->Update();
-    Fade::GetInstance()->Update();
+    Scene* curScene = SceneManager::GetInstance()->GetCurrentScene();
+    if (!curScene || !curScene->IsGameTimeStopped()) {
+        Fade::GetInstance()->Update();
+    }
 #ifdef USE_IMGUI
     EditorManager::GetInstance()->RegisterSection("GameMath", "PG4 GameMath Debug", DrawGameMathDebugUI);
 #endif

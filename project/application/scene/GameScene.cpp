@@ -801,24 +801,20 @@ void GameScene::Update() {
         }
     }
 
-    // 2. デバッグ用：時間停止・コマ送り機能
-#ifdef USE_IMGUI
-    Input* input = Input::GetInstance();
-    if (input->TriggerSystemKeyDown(DIK_F1)) {
-        isDebugFrozen_ = !isDebugFrozen_;
-    }
-    if (input->TriggerSystemKeyDown(DIK_F2)) {
-        isStepFrame_ = true;
-    }
+    // 2. デバッグ用：時間停止・コマ送り機能 (DebugMode / F1 / F2)
+    bool allowGameWorldUpdate = BeginSimulationFrame();
+    isGameTimeUpdatedThisFrame_ = allowGameWorldUpdate;
 
+#ifdef USE_IMGUI
     EditorManager::GetInstance()->RegisterInspectorItem("SceneSettings", "GameScene Settings", "", [this]() {
-        ImGui::Text("Time Status: %s", isDebugFrozen_ ? "[TIME FROZEN]" : "[RUNNING]");
-        if (ImGui::Button(isDebugFrozen_ ? "Resume Time (F1)" : "Freeze Time (F1)")) {
-            isDebugFrozen_ = !isDebugFrozen_;
+        bool paused = IsEditorPaused();
+        ImGui::Text("Time Status: %s", paused ? "[TIME FROZEN]" : "[RUNNING]");
+        if (ImGui::Button(paused ? "Resume Time (F1)" : "Freeze Time (F1)")) {
+            SetEditorPaused(!isEditorPaused_);
         }
         ImGui::SameLine();
         if (ImGui::Button("Step 1 Frame (F2)")) {
-            isStepFrame_ = true;
+            RequestEditorStep();
         }
         ImGui::Separator();
 
@@ -1008,11 +1004,6 @@ void GameScene::Update() {
     debugCameraC->Update();
     activeCamera_->Update();
 
-    // デバッグ時間停止中で、かつ1コマ送りトリガーもない場合はゲーム世界更新をスキップ
-    bool allowGameWorldUpdate = !isDebugFrozen_ || isStepFrame_;
-    isStepFrame_ = false;
-    isGameTimeUpdatedThisFrame_ = allowGameWorldUpdate;
-
     if (!allowGameWorldUpdate) {
         // 時間停止中もInspector登録と位置編集後の行列更新を維持する
         if (player) {
@@ -1177,6 +1168,15 @@ void GameScene::Draw3D() {
 
 void GameScene::DrawDebugView() {
     Draw3D();
+}
+
+void GameScene::DrawCameraPathGizmo() {
+    if (stageManager_ && stageManager_->GetCameraRail()) {
+        stageManager_->GetCameraRail()->DebugDraw();
+    }
+    if (cameraRail) {
+        cameraRail->DebugDraw();
+    }
 }
 
 void GameScene::Draw() {
@@ -1479,6 +1479,9 @@ void GameScene::UpdateDropShadows()
 }
 
 bool GameScene::IsGameTimeStopped() const {
+    if (Scene::IsGameTimeStopped()) {
+        return true;
+    }
     if (pauseMenu_ && pauseMenu_->IsPaused()) {
         return true;
     }

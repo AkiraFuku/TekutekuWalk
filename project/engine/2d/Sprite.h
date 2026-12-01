@@ -7,6 +7,7 @@
 #include "Transform.h"
 #include "PSOManager.h"
 #include <initializer_list> 
+#include <vector>
 #include "RenderTypes.h"
 
 
@@ -40,6 +41,18 @@ public:
     #include "../base/RenderTypes.h"
 
     // Material と TransformationMatrix は共通ヘッダー RenderTypes.h で定義されます
+
+    Sprite();
+    ~Sprite();
+
+    static std::vector<Sprite*>& GetActiveSprites();
+
+    void SetVisible(bool visible) { isVisible_ = visible; }
+    bool IsVisible() const { return isVisible_; }
+    void SetDebugName(const std::string& name) { debugName_ = name; }
+    std::string GetDisplayName() const;
+    const std::string& GetTextureFilePath() const { return textureFilePath_; }
+    bool IsInitialized() const { return materialData_ != nullptr; }
 
     /**
      * @brief スプライトの初期化
@@ -319,5 +332,7 @@ private:
         uint32_t managerIndex;
     };
     std::vector<RegisteredTextureInfo> registeredTextures_;
+    bool isVisible_ = true;
+    std::string debugName_;
 
 };

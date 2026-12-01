@@ -66,17 +66,15 @@ public:
         return scoreUI_.get();
     }
     PauseMenu* GetPauseMenu() { return pauseMenu_.get(); }
-    bool IsDebugFrozen() const { return isDebugFrozen_; }
+    bool IsDebugFrozen() const { return IsEditorPaused(); }
     bool IsGameTimeStopped() const override;
 
     // エディター連携オーバーライド
     const char* GetSceneName() const override { return "GameScene"; }
     void DrawDebugView() override;
+    void DrawCameraPathGizmo() override;
     bool SaveSceneConfig() override;
     bool LoadSceneConfig() override;
-    bool IsEditorPaused() const override { return isDebugFrozen_; }
-    void SetEditorPaused(bool paused) override { isDebugFrozen_ = paused; }
-    void RequestEditorStep() override { isStepFrame_ = true; }
     bool IsUsingDebugCamera() const override { return isDebugCamera_; }
     void SetUsingDebugCamera(bool use) override;
     StageManager* GetStageManager() {

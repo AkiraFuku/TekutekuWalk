@@ -75,7 +75,9 @@ void Object3d::UpdateMatrixForCamera(Camera* cam, bool disableCurvature)
 
 void Object3d::Draw()
 {
-
+    if (!isVisible_) {
+        return;
+    }
 
     if (!model_ && !box_) {
         return;

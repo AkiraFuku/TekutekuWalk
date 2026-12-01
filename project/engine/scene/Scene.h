@@ -50,18 +50,23 @@ public:
        return empty;
    }
    virtual Player* GetPlayer() { return nullptr; }
-   virtual bool IsGameTimeStopped() const { return false; }
+   virtual bool IsGameTimeStopped() const;
 
    // --- Unity風エディター連携用インターフェース ---
    virtual const char* GetSceneName() const { return "Scene"; }
    virtual void DrawDebugView() { Draw(); }
+   virtual void DrawCameraPathGizmo() {}
    virtual bool SaveSceneConfig() { return false; }
    virtual bool LoadSceneConfig() { return false; }
-   virtual bool IsEditorPaused() const { return IsGameTimeStopped(); }
-   virtual void SetEditorPaused(bool paused) { (void)paused; }
-   virtual void RequestEditorStep() {}
+   virtual bool IsEditorPaused() const;
+   virtual void SetEditorPaused(bool paused) { isEditorPaused_ = paused; }
+   virtual void RequestEditorStep() { isEditorStepFrame_ = true; }
    virtual bool IsUsingDebugCamera() const { return false; }
    virtual void SetUsingDebugCamera(bool use) { (void)use; }
+
+   // 全シーン共通のシミュレーション進行判定 (F1/DebugMode停止 & 1コマ送り対応)
+   bool BeginSimulationFrame();
+   bool IsLastFrameSimulated() const { return isSimulatedThisFrame_; }
 
 private:
     SceneManager* sceneManager_ = nullptr;
@@ -72,6 +77,9 @@ protected:
     std::map<std::string, std::unique_ptr<Camera>> cameraMap_;
 
     std::unique_ptr<Phase> currentPhase_;
+    bool isEditorPaused_ = false;
+    bool isEditorStepFrame_ = false;
+    bool isSimulatedThisFrame_ = true;
 
 };
 
