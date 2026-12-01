@@ -172,6 +172,10 @@ private:
     bool wasDashStepping_ = false;      // 前フレームのステップ状態
     bool wasMeleeAttacking_ = false;    // 前フレームの近接攻撃モーション状態
     bool wasDashAttackIcon_ = false;    // 前フレームのダッシュ攻撃アイコン状態
+    size_t meleeTexIndexDisposableMG_ = 0; // 使い捨てマシンガン用テクスチャインデックス
+    size_t currentMeleeTexIndex_ = 0;      // 現在表示中の近接スロットテクスチャ
+    bool wasHasDisposableWeapon_ = false;  // 前フレームの使い捨て武器所持状態
+    int prevDisposableAmmo_ = 0;           // 前フレームの使い捨て武器残弾
     float prevShootEnergyRatio_ = 1.0f; // 前フレームのマシンガンエネルギー残量
     bool wasShootOverheated_ = false;   // 前フレームのオーバーヒート状態
 

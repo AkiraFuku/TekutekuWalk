@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <unordered_set>
 
 #ifdef USE_IMGUI
 #include "imgui.h"
@@ -39,6 +40,9 @@ void EditorManager::Finalize() {
 void EditorManager::BeginFrame() {
     inspectorItems_.clear();
     debugSections_.clear();
+    if (!showGameViewport_) {
+        isGameViewportActive_ = false;
+    }
     if (!showSceneViewport_) {
         isSceneViewportHovered_ = false;
         isSceneViewportFocused_ = false;
@@ -85,6 +89,16 @@ void EditorManager::RegisterInspectorItem(const std::string& id, const std::stri
                                           std::function<void()> drawFn,
                                           std::function<bool()> getVisible,
                                           std::function<void(bool)> setVisible) {
+    for (auto& item : inspectorItems_) {
+        if (item.id == id) {
+            item.label = label;
+            item.group = group;
+            item.drawFn = std::move(drawFn);
+            item.getVisible = std::move(getVisible);
+            item.setVisible = std::move(setVisible);
+            return;
+        }
+    }
     inspectorItems_.push_back({ id, label, group, std::move(drawFn), std::move(getVisible), std::move(setVisible) });
 }
 
@@ -276,16 +290,20 @@ void EditorManager::Draw() {
         return;
     }
 
-    // 生存中の全SpriteインスタンスをHierarchyのSpritesグループへ自動登録
+    // 生存中の全SpriteインスタンスをHierarchyのSpritesグループへ自動登録（同表示名の重複は除外）
     const auto& sprites = Sprite::GetActiveSprites();
+    std::unordered_set<std::string> seenSpriteNames;
     for (size_t i = 0; i < sprites.size(); ++i) {
         Sprite* sp = sprites[i];
         if (!sp || !sp->IsInitialized()) {
             continue;
         }
+        const std::string& displayName = sp->GetDisplayName();
+        if (!seenSpriteNames.insert(displayName).second) {
+            continue;
+        }
         std::string spId = std::format("Sprite_{:x}", reinterpret_cast<uintptr_t>(sp));
-        std::string spLabel = std::format("[{}] {}", i, sp->GetDisplayName());
-        RegisterInstance(spId, spLabel, "Sprites", sp);
+        RegisterInstance(spId, displayName, "Sprites", sp);
     }
 
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -539,6 +557,17 @@ void EditorManager::DrawGameViewportWindow() {
     ImGui::PopStyleVar();
 
     if (open) {
+        ImVec2 winPos = ImGui::GetWindowPos();
+        ImVec2 winSize = ImGui::GetWindowSize();
+        gameViewportMinX_ = winPos.x;
+        gameViewportMinY_ = winPos.y;
+        gameViewportMaxX_ = winPos.x + winSize.x;
+        gameViewportMaxY_ = winPos.y + winSize.y;
+
+        bool isGameFocused = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
+        bool isGameHovered = ImGui::IsWindowHovered() && !ImGui::IsAnyItemActive();
+        isGameViewportActive_ = (isGameFocused || isGameHovered) && !ImGui::GetIO().WantTextInput;
+
         ImVec2 avail = ImGui::GetContentRegionAvail();
         if (avail.x > 1.0f && avail.y > 1.0f) {
             constexpr float targetAspect = static_cast<float>(WinApp::kClientWidth) / static_cast<float>(WinApp::kClientHeight);
@@ -563,6 +592,16 @@ void EditorManager::DrawGameViewportWindow() {
         }
     }
     ImGui::End();
+#endif
+}
+
+bool EditorManager::IsMouseInGameViewport() const {
+#ifdef USE_IMGUI
+    ImVec2 mp = ImGui::GetMousePos();
+    return mp.x >= gameViewportMinX_ && mp.x <= gameViewportMaxX_ &&
+           mp.y >= gameViewportMinY_ && mp.y <= gameViewportMaxY_;
+#else
+    return true;
 #endif
 }
 
@@ -618,8 +657,12 @@ void EditorManager::DrawHierarchyWindow() {
                 grouped[item.group].push_back(&item);
             }
 
-            if (grouped.count("")) {
-                for (const InspectorItem* item : grouped[""]) {
+            auto drawUniqueItems = [this](const std::vector<const InspectorItem*>& items) {
+                std::unordered_set<std::string> seenLabels;
+                for (const InspectorItem* item : items) {
+                    if (!seenLabels.insert(item->label).second) {
+                        continue;
+                    }
                     if (item->getVisible && item->setVisible) {
                         bool v = item->getVisible();
                         if (ImGui::Checkbox(("##vis_" + item->id).c_str(), &v)) {
@@ -628,29 +671,22 @@ void EditorManager::DrawHierarchyWindow() {
                         ImGui::SameLine();
                     }
                     bool selected = (selectedItemId_ == item->id);
-                    if (ImGui::Selectable(item->label.c_str(), selected)) {
+                    std::string selectableId = item->label + "##" + item->id;
+                    if (ImGui::Selectable(selectableId.c_str(), selected)) {
                         selectedItemId_ = item->id;
                     }
                 }
+            };
+
+            if (grouped.count("")) {
+                drawUniqueItems(grouped[""]);
             }
 
             for (const auto& [groupName, items] : grouped) {
                 if (groupName.empty()) continue;
                 ImGuiTreeNodeFlags nodeFlags = ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth;
                 if (ImGui::TreeNodeEx(groupName.c_str(), nodeFlags)) {
-                    for (const InspectorItem* item : items) {
-                        if (item->getVisible && item->setVisible) {
-                            bool v = item->getVisible();
-                            if (ImGui::Checkbox(("##vis_" + item->id).c_str(), &v)) {
-                                item->setVisible(v);
-                            }
-                            ImGui::SameLine();
-                        }
-                        bool selected = (selectedItemId_ == item->id);
-                        if (ImGui::Selectable(item->label.c_str(), selected)) {
-                            selectedItemId_ = item->id;
-                        }
-                    }
+                    drawUniqueItems(items);
                     ImGui::TreePop();
                 }
             }

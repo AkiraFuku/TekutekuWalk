@@ -104,6 +104,8 @@ void PlayerHPUI::Initialize(Player *player) {
 
   wasMeleeAttacking_ = player_->IsAttacking();
   wasDashAttackIcon_ = player_->IsDashing() || player_->IsDashAttackActive();
+  wasHasDisposableWeapon_ = player_->HasDisposableWeapon();
+  prevDisposableAmmo_ = player_->GetDisposableWeaponAmmo();
   InitializeWeaponSlot(
       meleeIcon_, {788.0f, 50.0f}, "resources/UI/MeleeIcon.png",
       "resources/UI/BtnMouseLeft.png", "resources/UI/BtnPadB.png",
@@ -115,6 +117,13 @@ void PlayerHPUI::Initialize(Player *player) {
   } else {
     meleeIcon_.iconTexIndexAlt = meleeIcon_.iconTexIndexDefault;
   }
+  if (std::filesystem::exists("resources/UI/MachineGunIcon.png")) {
+    meleeTexIndexDisposableMG_ =
+        meleeIcon_.iconSprite->RegisterTexture("resources/UI/MachineGunIcon.png");
+  } else {
+    meleeTexIndexDisposableMG_ = meleeIcon_.iconTexIndexDefault;
+  }
+  currentMeleeTexIndex_ = meleeIcon_.iconTexIndexDefault;
 
   prevShootEnergyRatio_ = player_->GetShootEnergyRatio();
   wasShootOverheated_ = player_->IsShootOverheated();
@@ -218,25 +227,54 @@ void PlayerHPUI::Update() {
   wasDashStepping_ = isDashStep;
   UpdateWeaponSlot(dashIcon_, dt, dashRatio, isDashStep, dashPop, false);
 
-  // 近接攻撃 / ダッシュ攻撃（ダッシュ中はダッシュ攻撃アイコンへ切替）
+  // 近接攻撃 / ダッシュ攻撃 / 使い捨て武器（ダッシュ中はダッシュ攻撃、非ダッシュ時は使い捨て武器へ切替）
   const bool isMeleeAttacking = player_->IsAttacking();
-  const float meleeRatio =
-      std::clamp(player_->GetMeleeRecoveryRatio(), 0.0f, 1.0f);
   const bool isDashAttackIcon =
       player_->IsDashing() || player_->IsDashAttackActive();
-  const bool meleeIconSwitched = (wasDashAttackIcon_ != isDashAttackIcon);
-  if (meleeIconSwitched && meleeIcon_.iconSprite) {
-    meleeIcon_.isIconAlt = isDashAttackIcon;
-    meleeIcon_.iconSprite->SetTextureByIndex(
-        isDashAttackIcon ? meleeIcon_.iconTexIndexAlt
-                         : meleeIcon_.iconTexIndexDefault);
+  const bool hasDisposable = player_->HasDisposableWeapon();
+  const auto dispType = player_->GetDisposableWeaponType();
+  const int currentDispAmmo = player_->GetDisposableWeaponAmmo();
+
+  size_t targetMeleeTex = meleeIcon_.iconTexIndexDefault;
+  float meleeSlotRatio =
+      std::clamp(player_->GetMeleeRecoveryRatio(), 0.0f, 1.0f);
+  bool meleeSlotCooldown = isMeleeAttacking;
+  bool useGaugeColor = false;
+
+  if (isDashAttackIcon) {
+    targetMeleeTex = meleeIcon_.iconTexIndexAlt;
+  } else if (hasDisposable &&
+             dispType == Player::DisposableWeaponType::MachineGun) {
+    targetMeleeTex = meleeTexIndexDisposableMG_;
+    const int maxAmmo = (std::max)(1, player_->GetDisposableWeaponMaxAmmo());
+    meleeSlotRatio =
+        std::clamp(static_cast<float>(currentDispAmmo) /
+                       static_cast<float>(maxAmmo),
+                   0.0f, 1.0f);
+    meleeSlotCooldown = false;
+    useGaugeColor = true;
   }
+
+  const bool meleeIconSwitched = (currentMeleeTexIndex_ != targetMeleeTex);
+  if (meleeIconSwitched && meleeIcon_.iconSprite) {
+    currentMeleeTexIndex_ = targetMeleeTex;
+    meleeIcon_.isIconAlt = (targetMeleeTex != meleeIcon_.iconTexIndexDefault);
+    meleeIcon_.iconSprite->SetTextureByIndex(targetMeleeTex);
+  }
+
+  const bool dispAmmoUsed =
+      (wasHasDisposableWeapon_ && hasDisposable &&
+       currentDispAmmo < prevDisposableAmmo_);
+  const bool meleePop = (wasMeleeAttacking_ != isMeleeAttacking) ||
+                        meleeIconSwitched || dispAmmoUsed;
+
   wasDashAttackIcon_ = isDashAttackIcon;
-  const bool meleePop =
-      (wasMeleeAttacking_ != isMeleeAttacking) || meleeIconSwitched;
   wasMeleeAttacking_ = isMeleeAttacking;
-  UpdateWeaponSlot(meleeIcon_, dt, meleeRatio, isMeleeAttacking, meleePop,
-                   false);
+  wasHasDisposableWeapon_ = hasDisposable;
+  prevDisposableAmmo_ = currentDispAmmo;
+
+  UpdateWeaponSlot(meleeIcon_, dt, meleeSlotRatio, meleeSlotCooldown, meleePop,
+                   useGaugeColor);
 
   // マシンガン
   const float shootRatio =

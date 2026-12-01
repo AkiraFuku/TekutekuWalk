@@ -998,6 +998,21 @@ void GameScene::Update() {
     // シーン内3Dオブジェクトをテンプレート経由で登録
     EditorManager::GetInstance()->RegisterInstance("GameBoxObject", "Box Object", "Scene Objects", boxObject_.get());
     EditorManager::GetInstance()->RegisterInstance("GameTestGround", "Test Ground", "Scene Objects", TestGround_.get());
+
+    // プレイヤーの使い捨て武器デバッグUIをエディター(Debug Tools の Player タブ & Inspector)に統合
+    if (player) {
+        EditorManager::GetInstance()->RegisterSection("Player", "Disposable Weapon", [this]() {
+            if (player) {
+                player->DrawDisposableWeaponDebugUI();
+            }
+        });
+        EditorManager::GetInstance()->RegisterInspectorItem("GamePlayer", "Player", "Scene Objects", [this]() {
+            if (player) {
+                ImGui::Text("--- Disposable Weapon ---");
+                player->DrawDisposableWeaponDebugUI();
+            }
+        });
+    }
 #endif
 
     // デバッグカメラ・メインカメラの更新（時止め中もデバッグカメラで周囲を観察可能）

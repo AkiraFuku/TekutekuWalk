@@ -283,6 +283,7 @@ public:
   }
   int GetDisposableWeaponAmmo() const { return disposableWeapon_.ammo; }
   int GetDisposableWeaponMaxAmmo() const { return disposableWeapon_.maxAmmo; }
+  void DrawDisposableWeaponDebugUI();
 
   // スクワッシュ＆ストレッチ（伸縮演出）のトリガーと更新
   void TriggerSquashStretch(float intensityY, float duration);

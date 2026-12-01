@@ -221,6 +221,9 @@ public:
     bool IsSceneViewportVisible() const { return showSceneViewport_; }
     bool IsSceneViewportHovered() const { return isSceneViewportHovered_; }
     bool IsSceneViewportFocused() const { return isSceneViewportFocused_; }
+    bool IsGameViewportActive() const { return isGameViewportActive_; }
+    void ClearGameViewportActive() { isGameViewportActive_ = false; }
+    bool IsMouseInGameViewport() const;
     void SyncDebugCameraToMain();
 
     void ApplyUnityTheme();
@@ -261,6 +264,11 @@ private:
     bool isDebugMode_ = true;
     bool isSceneViewportHovered_ = false;
     bool isSceneViewportFocused_ = false;
+    bool isGameViewportActive_ = false;
+    float gameViewportMinX_ = 0.0f;
+    float gameViewportMinY_ = 0.0f;
+    float gameViewportMaxX_ = 0.0f;
+    float gameViewportMaxY_ = 0.0f;
     std::string lastSyncedSceneName_;
     std::string saveStatusMessage_;
     float saveStatusTimer_ = 0.0f;

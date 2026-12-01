@@ -1668,19 +1668,7 @@ void Player::ImGuiDrawDebugInfo() {
 
   ImGui::Separator();
   ImGui::Text("--- Disposable Weapon Debug ---");
-  const char *dispWeaponName =
-      (disposableWeapon_.type == DisposableWeaponType::MachineGun)
-          ? "MachineGun"
-          : "None";
-  ImGui::Text("Equipped: %s (Ammo: %d / %d)", dispWeaponName,
-              disposableWeapon_.ammo, disposableWeapon_.maxAmmo);
-  if (ImGui::Button("Acquire Disposable MachineGun (30)")) {
-    AcquireDisposableWeapon(DisposableWeaponType::MachineGun, 30);
-  }
-  ImGui::SameLine();
-  if (ImGui::Button("Discard Weapon (Q)")) {
-    DiscardDisposableWeapon();
-  }
+  DrawDisposableWeaponDebugUI();
 
   ImGui::Separator();
   ImGui::Text("--- Config File Actions ---");
@@ -2635,6 +2623,27 @@ void Player::UpdateDisposableWeapon() {
       discardedWeapon_.isActive = false;
     }
   }
+}
+
+void Player::DrawDisposableWeaponDebugUI() {
+#ifdef USE_IMGUI
+  const char *dispWeaponName =
+      (disposableWeapon_.type == DisposableWeaponType::MachineGun)
+          ? "MachineGun"
+          : "None";
+  ImGui::Text("Equipped: %s (Ammo: %d / %d)", dispWeaponName,
+              disposableWeapon_.ammo, disposableWeapon_.maxAmmo);
+
+  static int grantAmmo = 30;
+  ImGui::SliderInt("Grant Ammo", &grantAmmo, 1, 100);
+  if (ImGui::Button("Acquire Disposable MachineGun")) {
+    AcquireDisposableWeapon(DisposableWeaponType::MachineGun, grantAmmo);
+  }
+  ImGui::SameLine();
+  if (ImGui::Button("Discard Weapon (Q)")) {
+    DiscardDisposableWeapon();
+  }
+#endif
 }
 
 void Player::ResolveTrianglePenetration() {

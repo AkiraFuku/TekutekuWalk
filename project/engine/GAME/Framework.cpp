@@ -160,8 +160,17 @@ void Framework::Update()
     if (Input::GetInstance()->TriggerSystemKeyDown(DIK_F4)) {
         PrimitiveDrawer::GetInstance()->ToggleEnable();
     }
+    // ツールバーや他ウィンドウ上でクリックした瞬間（1フレーム遅れ防止）は即座にゲーム入力を無効化
+    if (ImGuiManager::GetInstance()->IsShow()) {
+        const ImGuiIO& io = ImGui::GetIO();
+        bool anyMouseClickedOrDown = io.MouseDown[0] || io.MouseDown[1] || io.MouseDown[2];
+        if (anyMouseClickedOrDown && !EditorManager::GetInstance()->IsMouseInGameViewport()) {
+            EditorManager::GetInstance()->ClearGameViewportActive();
+        }
+    }
     bool blockGameInput = ImGuiManager::GetInstance()->IsShow() &&
         (EditorManager::GetInstance()->IsDebugMode() ||
+         !EditorManager::GetInstance()->IsGameViewportActive() ||
          EditorManager::GetInstance()->IsSceneViewportHovered() ||
          EditorManager::GetInstance()->IsSceneViewportFocused());
     Input::GetInstance()->SetGameInputBlocked(blockGameInput);
