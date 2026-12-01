@@ -14,6 +14,7 @@
 #include "PlayerBehavior.h"
 #include "PlayerState.h"
 #include "PrimitiveDrawer.h"
+#include "Projectile.h"
 #include "RailMover.h"
 #include "RailPath.h"
 #include "Scene.h"
@@ -388,6 +389,23 @@ void Player::Initialize() {
   weaponObject_->SetEnableLighting(true);
   weaponObject_->SetModelColor({0.25f, 0.28f, 0.32f, 1.0f});
   weaponObject_->SetScale({0.18f, 0.20f, 0.55f});
+
+  // 左手用・使い捨て武器モデル＆投げ捨て演出用モデルの初期化
+  disposableWeaponObject_ = std::make_unique<Object3d>();
+  disposableWeaponObject_->Initialize();
+  disposableWeaponObject_->SetModel("PlayerMachineGunBox");
+  disposableWeaponObject_->SetTexture("resources/white.png");
+  disposableWeaponObject_->SetEnableLighting(true);
+  disposableWeaponObject_->SetModelColor({0.95f, 0.55f, 0.15f, 1.0f});
+  disposableWeaponObject_->SetScale({0.17f, 0.19f, 0.52f});
+
+  discardedWeaponObject_ = std::make_unique<Object3d>();
+  discardedWeaponObject_->Initialize();
+  discardedWeaponObject_->SetModel("PlayerMachineGunBox");
+  discardedWeaponObject_->SetTexture("resources/white.png");
+  discardedWeaponObject_->SetEnableLighting(true);
+  discardedWeaponObject_->SetModelColor({0.95f, 0.55f, 0.15f, 1.0f});
+  discardedWeaponObject_->SetScale({0.17f, 0.19f, 0.52f});
   /*   animation = std::make_unique<Animation>();
 
      animation->Initialize(config_.paths.modelDir, config_.paths.modelFile);
@@ -510,6 +528,9 @@ void Player::Update() {
     }
   }
 
+  // 使い捨て武器クールダウン・投げ捨て演出更新
+  UpdateDisposableWeapon();
+
   // 1.
   // 毎フレームの移動状態リセット＆入力・ノックバック・ビヘイビア更新（レール進行確定）
   frameMoveDir_ = 0;
@@ -620,6 +641,12 @@ void Player::Draw() {
   object_->Draw();
   if (weaponObject_) {
     weaponObject_->Draw();
+  }
+  if (disposableWeaponObject_ && HasDisposableWeapon()) {
+    disposableWeaponObject_->Draw();
+  }
+  if (discardedWeaponObject_ && discardedWeapon_.isActive) {
+    discardedWeaponObject_->Draw();
   }
   drawDebugColliders();
 }
@@ -883,6 +910,35 @@ void Player::UpdateRailPath() {
     weaponObject_->SetRotate(
         {rightHandAnim_.rotate.x, currentAngle_, rightHandAnim_.rotate.z});
     weaponObject_->Update();
+  }
+
+  // 左手・使い捨て武器モデルの追従更新
+  if (disposableWeaponObject_ && HasDisposableWeapon()) {
+    Vector3 leftHandPos = object_->GetSubPartWorldPosition("LeftHand");
+    Vector3 forward = {std::sin(currentAngle_), 0.0f, std::cos(currentAngle_)};
+    bool isFiringDisposable = (disposableWeapon_.recoilTimer > 0.0f);
+    float forwardOffset = isFiringDisposable ? 0.26f : 0.16f;
+    float verticalOffset = isFiringDisposable ? 0.02f : -0.04f;
+    disposableWeaponObject_->SetTranslate(leftHandPos + forward * forwardOffset +
+                                          Vector3{0.0f, verticalOffset, 0.0f});
+    disposableWeaponObject_->SetRotate(
+        {leftHandAnim_.rotate.x, currentAngle_, leftHandAnim_.rotate.z});
+    disposableWeaponObject_->Update();
+  }
+
+  // 投げ捨てた使い捨て武器モデルの更新
+  if (discardedWeaponObject_ && discardedWeapon_.isActive) {
+    float t = std::clamp(discardedWeapon_.timer /
+                             (std::max)(discardedWeapon_.duration, 0.001f),
+                         0.0f, 1.0f);
+    float scaleFactor = (t > 0.6f) ? (1.0f - (t - 0.6f) / 0.4f) : 1.0f;
+    discardedWeaponObject_->SetTranslate(discardedWeapon_.position);
+    discardedWeaponObject_->SetRotate(discardedWeapon_.rotate);
+    discardedWeaponObject_->SetScale(
+        {discardedWeapon_.baseScale.x * scaleFactor,
+         discardedWeapon_.baseScale.y * scaleFactor,
+         discardedWeapon_.baseScale.z * scaleFactor});
+    discardedWeaponObject_->Update();
   }
 
   // コライダーの回転（Quaternion）とワールド座標の同期（オフセットや半径の初期設定はApplyColliderConfigで1回のみ実施）
@@ -1586,6 +1642,22 @@ void Player::ImGuiDrawDebugInfo() {
                      ImVec2(0, 0), "Hit Timer");
 
   ImGui::Separator();
+  ImGui::Text("--- Disposable Weapon Debug ---");
+  const char *dispWeaponName =
+      (disposableWeapon_.type == DisposableWeaponType::MachineGun)
+          ? "MachineGun"
+          : "None";
+  ImGui::Text("Equipped: %s (Ammo: %d / %d)", dispWeaponName,
+              disposableWeapon_.ammo, disposableWeapon_.maxAmmo);
+  if (ImGui::Button("Acquire Disposable MachineGun (30)")) {
+    AcquireDisposableWeapon(DisposableWeaponType::MachineGun, 30);
+  }
+  ImGui::SameLine();
+  if (ImGui::Button("Discard Weapon (Q)")) {
+    DiscardDisposableWeapon();
+  }
+
+  ImGui::Separator();
   ImGui::Text("--- Config File Actions ---");
   if (ImGui::Button("💾 Save Config to JSON")) {
     SaveConfig();
@@ -2135,6 +2207,25 @@ void Player::UpdateSubPartAnimation() {
     targetRightHand.rotate = {-1.35f - 0.25f * recoil, 0.0f, 0.0f};
   }
 
+  // 3.5. 左手の使い捨て武器構え・リコイル＆投げ捨てモーション
+  if (!isAttackAnimActive_) {
+    if (discardAnimTimer_ > 0.0f) {
+      leftArmBlendSpeed = 30.0f;
+      float p = 1.0f - std::clamp(discardAnimTimer_ / 0.28f, 0.0f, 1.0f);
+      // 手前から後方上へ左腕を振り払う捨てモーション
+      targetLeftHand.translate = {-0.08f - 0.08f * p, 0.06f + 0.14f * p,
+                                  0.14f - 0.34f * p};
+      targetLeftHand.rotate = {-0.9f + 1.85f * p, 0.0f, -0.35f - 0.55f * p};
+    } else if (HasDisposableWeapon()) {
+      bool firingDisp = (disposableWeapon_.recoilTimer > 0.0f);
+      leftArmBlendSpeed = firingDisp ? 35.0f : 18.0f;
+      float recoil = std::clamp(disposableWeapon_.recoilTimer / 0.08f, 0.0f, 1.0f);
+      targetLeftHand.translate = {0.04f, 0.05f + 0.02f * recoil,
+                                  0.20f - 0.07f * recoil};
+      targetLeftHand.rotate = {-1.25f - 0.25f * recoil, 0.0f, 0.0f};
+    }
+  }
+
   // 4. 指数減衰補間で滑らかに各サブパーツへ反映
   const float rightArmT = 1.0f - std::exp(-rightArmBlendSpeed * deltaTime_);
   const float leftArmT = 1.0f - std::exp(-leftArmBlendSpeed * deltaTime_);
@@ -2389,6 +2480,134 @@ void Player::MoveTowardWorldY(float targetY, float speed, float dt) {
   }
 
   worldY_ += deltaY;
+}
+
+void Player::AcquireDisposableWeapon(DisposableWeaponType type, int ammo) {
+  disposableWeapon_.type = type;
+  disposableWeapon_.maxAmmo = (std::max)(1, ammo);
+  disposableWeapon_.ammo = disposableWeapon_.maxAmmo;
+  disposableWeapon_.fireCooldown = 0.0f;
+  disposableWeapon_.recoilTimer = 0.0f;
+  disposableWeapon_.shotCount = 0;
+
+  if (disposableWeaponObject_) {
+    if (type == DisposableWeaponType::MachineGun) {
+      disposableWeaponObject_->SetModelColor({0.95f, 0.55f, 0.15f, 1.0f});
+      disposableWeaponObject_->SetScale({0.17f, 0.19f, 0.52f});
+    }
+  }
+}
+
+void Player::DiscardDisposableWeapon() {
+  if (disposableWeapon_.type == DisposableWeaponType::None) {
+    return;
+  }
+
+  // 左手位置から後方斜め上へ放り投げる演出を開始
+  discardedWeapon_.isActive = true;
+  discardedWeapon_.timer = 0.0f;
+  if (object_) {
+    discardedWeapon_.position = object_->GetSubPartWorldPosition("LeftHand");
+  } else {
+    discardedWeapon_.position = GetWorldPosition();
+  }
+  Vector3 forward = GetDirection() * static_cast<float>(GetMoveDirection());
+  float fLen = std::sqrt(forward.x * forward.x + forward.y * forward.y +
+                         forward.z * forward.z);
+  forward = (fLen > 1e-4f) ? (forward / fLen) : Vector3{0.0f, 0.0f, 1.0f};
+  Vector3 backDir = {-forward.x, 0.0f, -forward.z};
+
+  discardedWeapon_.velocity = backDir * 4.5f + Vector3{0.0f, 5.5f, 0.0f};
+  discardedWeapon_.rotate = {leftHandAnim_.rotate.x, currentAngle_,
+                             leftHandAnim_.rotate.z};
+  discardedWeapon_.angularVel = {9.0f, 5.5f, -7.0f};
+
+  if (discardedWeaponObject_) {
+    discardedWeaponObject_->SetModelColor({0.95f, 0.55f, 0.15f, 1.0f});
+  }
+
+  // 左腕の振り払い捨てモーションを開始
+  discardAnimTimer_ = 0.28f;
+
+  // スロットをクリアして通常の近接攻撃状態へ戻す
+  disposableWeapon_.type = DisposableWeaponType::None;
+  disposableWeapon_.ammo = 0;
+  disposableWeapon_.fireCooldown = 0.0f;
+  disposableWeapon_.recoilTimer = 0.0f;
+}
+
+void Player::UseDisposableWeapon() {
+  if (!HasDisposableWeapon() || disposableWeapon_.fireCooldown > 0.0f) {
+    return;
+  }
+
+  auto *gameScene = dynamic_cast<GameScene *>(scene_);
+  if (!gameScene) {
+    return;
+  }
+
+  if (disposableWeapon_.type == DisposableWeaponType::MachineGun) {
+    const auto &rfConfig = config_.rapidFire;
+    disposableWeapon_.fireCooldown = rfConfig.fireInterval * 0.85f;
+    disposableWeapon_.recoilTimer = 0.08f;
+    disposableWeapon_.shotCount++;
+
+    PlayHitSE();
+    if (!IsLandingStaggered()) {
+      TriggerSquashStretch(-0.04f, 0.05f);
+    }
+
+    float spreadPattern =
+        std::sin(static_cast<float>(disposableWeapon_.shotCount) * 2.7f) *
+            rfConfig.bulletSpreadY +
+        0.015f;
+    Vector2 finalDir = {static_cast<float>(GetMoveDirection()), spreadPattern};
+    finalDir = Normalize(finalDir);
+
+    float startProgress = GetRailProgress();
+    if (const RailPath *rail = GetRailPath()) {
+      float muzzleDist = GetCurrentDistance() +
+                         static_cast<float>(GetMoveDirection()) * 0.65f;
+      startProgress = rail->GetTFromDistance(muzzleDist);
+    }
+
+    Projectile::ProjectileSpawnParam param;
+    param.position = {startProgress, worldY_};
+    param.direction = finalDir;
+    param.speed = rfConfig.bulletSpeed * 1.05f;
+    gameScene->AddProjectile(param, Projectile::ProjectileOwner::Player);
+
+    disposableWeapon_.ammo--;
+    if (disposableWeapon_.ammo <= 0) {
+      DiscardDisposableWeapon();
+    }
+  }
+}
+
+void Player::UpdateDisposableWeapon() {
+  if (disposableWeapon_.fireCooldown > 0.0f) {
+    disposableWeapon_.fireCooldown =
+        (std::max)(0.0f, disposableWeapon_.fireCooldown - deltaTime_);
+  }
+  if (disposableWeapon_.recoilTimer > 0.0f) {
+    disposableWeapon_.recoilTimer =
+        (std::max)(0.0f, disposableWeapon_.recoilTimer - deltaTime_);
+  }
+  if (discardAnimTimer_ > 0.0f) {
+    discardAnimTimer_ = (std::max)(0.0f, discardAnimTimer_ - deltaTime_);
+  }
+
+  if (discardedWeapon_.isActive) {
+    discardedWeapon_.timer += deltaTime_;
+    discardedWeapon_.velocity.y += -22.0f * deltaTime_;
+    discardedWeapon_.position =
+        discardedWeapon_.position + discardedWeapon_.velocity * deltaTime_;
+    discardedWeapon_.rotate =
+        discardedWeapon_.rotate + discardedWeapon_.angularVel * deltaTime_;
+    if (discardedWeapon_.timer >= discardedWeapon_.duration) {
+      discardedWeapon_.isActive = false;
+    }
+  }
 }
 
 void Player::ResolveTrianglePenetration() {

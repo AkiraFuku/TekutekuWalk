@@ -8,6 +8,36 @@
 #include "GpuParticleManager.h"
 #include <cmath>
 
+namespace {
+bool HandleAttackOrDropCommand(Player *player, IPlayerState *state,
+                               IPlayerFactory *factory, CommandType type) {
+  if (type == CommandType::DropWeapon) {
+    player->DiscardDisposableWeapon();
+    return true;
+  }
+  if (type == CommandType::AttackHold) {
+    if (!player->IsDashing() && player->HasDisposableWeapon()) {
+      player->UseDisposableWeapon();
+    }
+    return true;
+  }
+  if (type == CommandType::Attack) {
+    if (player->IsDashing()) {
+      state->ChangeBehavior(player,
+                            factory->CreateBehavior(BehaviorType::DashAttack));
+      return true;
+    }
+    if (player->HasDisposableWeapon()) {
+      player->UseDisposableWeapon();
+      return true;
+    }
+    state->ChangeBehavior(player, factory->CreateBehavior(BehaviorType::Attack));
+    return true;
+  }
+  return false;
+}
+} // namespace
+
 // --- BehaviorRoot ---
 void BehaviorRoot::Initialize(Player *player) {}
 
@@ -88,10 +118,7 @@ void BehaviorRoot::HandleInput(Player *player, ICommand *command) {
     return;
   }
 
-  if (type == CommandType::Attack) {
-    BehaviorType nextAttack =
-        player->IsDashing() ? BehaviorType::DashAttack : BehaviorType::Attack;
-    state->ChangeBehavior(player, factory->CreateBehavior(nextAttack));
+  if (HandleAttackOrDropCommand(player, state, factory, type)) {
     return;
   }
 }
@@ -493,10 +520,7 @@ void BehaviorJump::HandleInput(Player *player, ICommand *command) {
     return;
   }
 
-  if (type == CommandType::Attack) {
-    BehaviorType nextAttack =
-        player->IsDashing() ? BehaviorType::DashAttack : BehaviorType::Attack;
-    state->ChangeBehavior(player, factory->CreateBehavior(nextAttack));
+  if (HandleAttackOrDropCommand(player, state, factory, type)) {
     return;
   }
 }
@@ -614,10 +638,7 @@ void BehaviorHover::HandleInput(Player *player, ICommand *command) {
     return;
   }
 
-  if (type == CommandType::Attack) {
-    BehaviorType nextAttack =
-        player->IsDashing() ? BehaviorType::DashAttack : BehaviorType::Attack;
-    state->ChangeBehavior(player, factory->CreateBehavior(nextAttack));
+  if (HandleAttackOrDropCommand(player, state, factory, type)) {
     return;
   }
 }

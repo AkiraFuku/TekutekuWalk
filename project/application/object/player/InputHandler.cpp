@@ -84,9 +84,19 @@ std::vector<std::unique_ptr<ICommand>> InputHandler::HandleInput()
         commands.push_back(std::make_unique<JumpHoldCommand>());
     }
 
-    // 近接攻撃コマンド (マウス左クリック または ゲームパッド Bボタン)
+    // 近接攻撃 / 使い捨て武器単発コマンド (マウス左クリック または ゲームパッド Bボタン)
     if (input->TriggerMouseDown(0) || input->TriggerPadDown(0, XINPUT_GAMEPAD_B)) {
         commands.push_back(std::make_unique<AttackCommand>());
+    }
+
+    // 使い捨て武器連射ホールドコマンド (マウス左クリック長押し または ゲームパッド Bボタン長押し)
+    if (input->PushMouseDown(0) || input->PushPadDown(0, XINPUT_GAMEPAD_B)) {
+        commands.push_back(std::make_unique<AttackHoldCommand>());
+    }
+
+    // 使い捨て武器を捨てるコマンド (Qキー または ゲームパッド Yボタン)
+    if (input->TriggerKeyDown(DIK_Q) || input->TriggerPadDown(0, XINPUT_GAMEPAD_Y)) {
+        commands.push_back(std::make_unique<DropWeaponCommand>());
     }
 
     // 連射コマンド (Zキー / マウス右クリック / ゲームパッド Xボタン 押しっぱなしで連射)

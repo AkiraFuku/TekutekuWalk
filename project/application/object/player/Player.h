@@ -197,6 +197,12 @@ public:
     if (weaponObject_) {
       weaponObject_->SetCamera(camera);
     }
+    if (disposableWeaponObject_) {
+      disposableWeaponObject_->SetCamera(camera);
+    }
+    if (discardedWeaponObject_) {
+      discardedWeaponObject_->SetCamera(camera);
+    }
   }
   void SetRailPosition(const Vector2 &position);
 
@@ -257,6 +263,26 @@ public:
   void UpdateLockOnCursor();
   void DrawUI();
   void MoveTowardWorldY(float targetY, float speed, float dt);
+
+  // 使い捨て武器システム
+  enum class DisposableWeaponType {
+    None = 0,
+    MachineGun, // メインマシンガンベースの使い捨てマシンガン
+  };
+
+  void AcquireDisposableWeapon(DisposableWeaponType type, int ammo = 30);
+  void DiscardDisposableWeapon();
+  void UseDisposableWeapon();
+  void UpdateDisposableWeapon();
+  bool HasDisposableWeapon() const {
+    return disposableWeapon_.type != DisposableWeaponType::None &&
+           disposableWeapon_.ammo > 0;
+  }
+  DisposableWeaponType GetDisposableWeaponType() const {
+    return disposableWeapon_.type;
+  }
+  int GetDisposableWeaponAmmo() const { return disposableWeapon_.ammo; }
+  int GetDisposableWeaponMaxAmmo() const { return disposableWeapon_.maxAmmo; }
 
   // スクワッシュ＆ストレッチ（伸縮演出）のトリガーと更新
   void TriggerSquashStretch(float intensityY, float duration);
@@ -441,6 +467,8 @@ private:
   std::unique_ptr<InputHandler> inputHandler_;
   std::unique_ptr<Object3d> object_;
   std::unique_ptr<Object3d> weaponObject_;
+  std::unique_ptr<Object3d> disposableWeaponObject_;
+  std::unique_ptr<Object3d> discardedWeaponObject_;
   std::unique_ptr<Animation> animation;
 
   PlayerConfig config_;
@@ -575,4 +603,28 @@ private:
   std::unique_ptr<Sprite> lockOnMouseParts_[4];     // 0:枠, 1:本体下部, 2:左ボタン, 3:右ボタン
   bool isLockOnTargetVisible_ = false;
   bool isLockOnMouseIconVisible_ = false;
+
+  // 使い捨て武器状態＆捨てモーション演出
+  struct DisposableWeaponState {
+    DisposableWeaponType type = DisposableWeaponType::None;
+    int ammo = 0;
+    int maxAmmo = 30;
+    float fireCooldown = 0.0f;
+    float recoilTimer = 0.0f;
+    int shotCount = 0;
+  };
+  DisposableWeaponState disposableWeapon_;
+  float discardAnimTimer_ = 0.0f;
+
+  struct DiscardedWeaponVisual {
+    bool isActive = false;
+    Vector3 position = {0.0f, 0.0f, 0.0f};
+    Vector3 velocity = {0.0f, 0.0f, 0.0f};
+    Vector3 rotate = {0.0f, 0.0f, 0.0f};
+    Vector3 angularVel = {0.0f, 0.0f, 0.0f};
+    Vector3 baseScale = {0.17f, 0.19f, 0.52f};
+    float timer = 0.0f;
+    float duration = 0.75f;
+  };
+  DiscardedWeaponVisual discardedWeapon_;
 };

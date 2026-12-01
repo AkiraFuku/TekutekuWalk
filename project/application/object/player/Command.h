@@ -7,9 +7,11 @@ enum class CommandType {
     Jump,
     JumpHold,
     Attack,
+    AttackHold,
     Shoot,
     Dash,
     Slide,
+    DropWeapon,
 };
 
 class ICommand {
@@ -40,6 +42,16 @@ public:
 class AttackCommand : public ICommand {
 public:
     CommandType GetType() const override { return CommandType::Attack; }
+};
+
+class AttackHoldCommand : public ICommand {
+public:
+    CommandType GetType() const override { return CommandType::AttackHold; }
+};
+
+class DropWeaponCommand : public ICommand {
+public:
+    CommandType GetType() const override { return CommandType::DropWeapon; }
 };
 
 class ShootCommand : public ICommand {
