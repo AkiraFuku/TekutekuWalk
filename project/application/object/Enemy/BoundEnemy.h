@@ -2,6 +2,8 @@
 #include "Enemy.h"
 #include "EnemyBehavior.h"
 #include "EnemyAction.h"
+
+using namespace F9Engine;
 class TestRobot;
 class Player;
 
@@ -37,7 +39,7 @@ public:
     void Initialize() override;
     void Update() override;
     void Draw() override;
-    F9Engine::Vector3 GetCameraFocusPosition() const override;
+    Vector3 GetCameraFocusPosition() const override;
 
 private:
     static inline BoundConfig s_config;
@@ -63,9 +65,9 @@ public:
     }
 
     BouncePhase GetPhase() const { return phase_; }
-    const F9Engine::Vector3& GetVisualPosOffset() const { return visualPosOffset_; }
-    const F9Engine::Vector3& GetVisualRotOffset() const { return visualRotOffset_; }
-    const F9Engine::Vector3& GetVisualScaleFactor() const { return visualScaleFactor_; }
+    const Vector3& GetVisualPosOffset() const { return visualPosOffset_; }
+    const Vector3& GetVisualRotOffset() const { return visualRotOffset_; }
+    const Vector3& GetVisualScaleFactor() const { return visualScaleFactor_; }
 
 private:
     void UpdateBouncePhysics(Enemy* enemy, float jumpAccel);
@@ -78,10 +80,10 @@ private:
     float cooldownTimer_ = 0.0f;
     float shakeTime_ = 0.0f;
 
-    F9Engine::Vector3 visualPosOffset_ = { 0.0f, 0.0f, 0.0f };
-    F9Engine::Vector3 visualRotOffset_ = { 0.0f, 0.0f, 0.0f };
-    F9Engine::Vector3 visualScaleFactor_ = { 1.0f, 1.0f, 1.0f };
+    Vector3 visualPosOffset_ = { 0.0f, 0.0f, 0.0f };
+    Vector3 visualRotOffset_ = { 0.0f, 0.0f, 0.0f };
+    Vector3 visualScaleFactor_ = { 1.0f, 1.0f, 1.0f };
 
     const float kBounceForce = 18.0f; // 跳ね上がる強さ（ゲームに合わせて調整してください）
-    const float acceleration_ = 24.0f;    // 前進する速度
+    const float kAcceleration = 24.0f;    // 前進する速度
 };

@@ -57,13 +57,13 @@ Animation::AnimationData Animation::LoadAnimationFile(const std::string& directo
 }
 void Animation::Initialize(const std::string& directoryPath, const std::string& filename)
 {
-    AnimeData_ = LoadAnimationFile(directoryPath, filename);
+    animeData_ = LoadAnimationFile(directoryPath, filename);
 }
 
 void Animation::Update()
 {
     currentTime_ += DXCommon::kDeltaTime; // 仮の時間の進行（例: 60 FPSで約16msごとに更新）
-    if (currentTime_ > AnimeData_.duration) {
+    if (currentTime_ > animeData_.duration) {
         currentTime_ = 0.0f; // アニメーションをループさせる
     }
 

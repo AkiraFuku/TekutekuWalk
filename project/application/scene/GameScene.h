@@ -14,6 +14,8 @@
 #include "Animation.h"
 #include "Enemy.h"
 #include "GaidUI.h"
+
+using namespace F9Engine;
 class StageManager;
 namespace F9Engine { class ParticleEmitter; }
 class RailPath;
@@ -22,7 +24,7 @@ class Phase;
 class PlayerHPUI;
 class ScoreUI;
 class PauseMenu;
-class GameScene :public F9Engine::Scene
+class GameScene :public Scene
 {
 public:
     void Initialize()override;
@@ -58,7 +60,7 @@ public:
     const std::vector<std::unique_ptr<Projectile>>& GetProjectile() {
         return projectiles_;
     }
-    const std::vector<F9Engine::Triangle>& GetTriangle() const override;
+    const std::vector<Triangle>& GetTriangle() const override;
     GoalObject* GetGoal() {
         return goal_.get();
     }
@@ -87,11 +89,11 @@ public:
     GameScene();
     ~GameScene() override;
 
-    Enemy* AddEnemy(F9Engine::Vector2 pos, Enemy::EnemyType enemyType = Enemy::EnemyType::Normal, const std::unordered_map<std::string, std::string>& properties = {});
+    Enemy* AddEnemy(Vector2 pos, Enemy::EnemyType enemyType = Enemy::EnemyType::Normal, const std::unordered_map<std::string, std::string>& properties = {});
     void AddProjectile(const Projectile::ProjectileSpawnParam& param, Projectile::ProjectileOwner owner);
-    void AddTriangles(std::vector<F9Engine::Triangle> triangles);
+    void AddTriangles(std::vector<Triangle> triangles);
 
-    F9Engine::Audio::SoundHandle getBGMSoundoHandle() {
+    Audio::SoundHandle getBGMSoundoHandle() {
         return handle_;
 
     }
@@ -104,7 +106,7 @@ private:
     /// </summary>
     void CheckClear();
     //std::unique_ptr<Object3d> object3d;
-    std::unique_ptr<F9Engine::Animation> animation;
+    std::unique_ptr<Animation> animation;
     std::unique_ptr<Player> player;
     std::unique_ptr<RailPath> stageRail;
     std::unique_ptr<RailPath> cameraRail;
@@ -112,38 +114,38 @@ private:
     std::unique_ptr<GaidUI> gaidUI_;
     std::unique_ptr<CameraController> cameraController;
     std::vector<std::unique_ptr<Enemy>> enemies_;
-    std::unique_ptr<F9Engine::SkyBox> skyBox;
+    std::unique_ptr<SkyBox> skyBox;
     std::unique_ptr<CameraController> debugCameraC;
 
     bool isDebugCamera_ = false;
-    std::unique_ptr<F9Engine::ParticleEmitter>emitter_;
+    std::unique_ptr<ParticleEmitter>emitter_;
 
     std::unique_ptr<GoalObject> goal_;
 
-    F9Engine::Vector3 position_ = { 2.0f,0.0f,0.0f };
-    F9Engine::Quaternion rotation_ = { 0.0f,0.0f,0.0f,1.0f };
+    Vector3 position_ = { 2.0f,0.0f,0.0f };
+    Quaternion rotation_ = { 0.0f,0.0f,0.0f,1.0f };
 
     bool isCleared_ = false;
     bool isDefeated_ = false;
-    F9Engine::Audio::SoundHandle handle_ = 0;
+    Audio::SoundHandle handle_ = 0;
     // 投射物リスト
     std::vector<std::unique_ptr<Projectile>> projectiles_;
     //シーン内三角形リスト
-    std::vector<F9Engine::Triangle>triangles_;
+    std::vector<Triangle>triangles_;
 
     // テスト用レイキャスト衝突判定メンバ変数
-    std::unique_ptr<F9Engine::Object3d> boxObject_;
+    std::unique_ptr<Object3d> boxObject_;
     bool isBoxHit_ = false;
-    F9Engine::Vector3 boxPoint_ = { 0.0f,0.0f,0.0f };
-    F9Engine::Vector3 boxHitPoint_ = {};
+    Vector3 boxPoint_ = { 0.0f,0.0f,0.0f };
+    Vector3 boxHitPoint_ = {};
     float boxHitDistance_ = 0.0f;
-    F9Engine::Triangle hitTriangle_ = {};
-    F9Engine::Ray debugRay_ = {};
+    Triangle hitTriangle_ = {};
+    Ray debugRay_ = {};
 
     //テスト用地面
-    std::unique_ptr<F9Engine::Object3d> TestGround_;
+    std::unique_ptr<Object3d> TestGround_;
     // 丸影（ドロップシャドウ）プール
-    std::vector<std::unique_ptr<F9Engine::Object3d>> shadowObjects_;
+    std::vector<std::unique_ptr<Object3d>> shadowObjects_;
     size_t activeShadowCount_ = 0;
     void UpdateDropShadows();
     //ステージマネージャー（LevelLoader経由でステージ・敵等を統括）
@@ -170,7 +172,7 @@ private:
 
     // ── エネミースポーン待機（カメラ直前出現・一度で機能停止）──
     struct EnemySpawnTrigger {
-        F9Engine::Vector2 railPos = { 0.0f, 0.0f };
+        Vector2 railPos = { 0.0f, 0.0f };
         Enemy::EnemyType enemyType = Enemy::EnemyType::Normal;
         float triggerDistance = 25.0f; // 感知距離
         bool hasSpawned = false;       // 一度出現したら機能停止
@@ -192,13 +194,13 @@ public:
     }
 
     // スタート演出スプライトの管理・描画引き継ぎ
-    void SetBannerSprite(std::unique_ptr<F9Engine::Sprite> sprite, float startX, float endX, float startY, float totalDuration, float currentTimer = 0.0f);
+    void SetBannerSprite(std::unique_ptr<Sprite> sprite, float startX, float endX, float startY, float totalDuration, float currentTimer = 0.0f);
     void UpdateBannerSprite();
     void DrawBannerSprite();
 
 private:
     // スタート演出スプライト管理（フェーズ移行後も画面外へ抜けるまで描画継続）
-    std::unique_ptr<F9Engine::Sprite> bannerSprite_;
+    std::unique_ptr<Sprite> bannerSprite_;
     float bannerTimer_ = 0.0f;
     float bannerDuration_ = 4.0f;
     float bannerStartX_ = -200.0f;

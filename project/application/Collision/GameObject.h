@@ -5,15 +5,17 @@
 #include <string>
 #include <vector>
 
+using namespace F9Engine;
+
 // 1本のレイの定義と判定結果
 struct CollisionRayInfo {
     std::string name;         // レイの識別名（"Floor", "FrontWall" など）
-    F9Engine::Ray ray;                  // レイの起点と方向
+    Ray ray;                  // レイの起点と方向
     bool isColide = false;    // 衝突したかどうか
-    F9Engine::Vector3 crossPoint = {};  // 交差点（衝突地点）
-    F9Engine::Vector3 hitNormal = {};   // 衝突面の法線（壁の押し返しなどに使用）
+    Vector3 crossPoint = {};  // 交差点（衝突地点）
+    Vector3 hitNormal = {};   // 衝突面の法線（壁の押し返しなどに使用）
     float distance = FLT_MAX; // 衝突距離
-    F9Engine::Triangle hitTriangle = {}; // 衝突したポリゴン（三角形）
+    Triangle hitTriangle = {}; // 衝突したポリゴン（三角形）
 };
 
 enum class CollisionCategory {
@@ -40,10 +42,10 @@ public:
     virtual void OnCollision(GameObject* other) {};
 
     // 判定に必要な情報のゲッター
-    virtual F9Engine::Vector3 GetWorldPosition() const = 0;
+    virtual Vector3 GetWorldPosition() const = 0;
 
     // 押し出し（めり込み防止）用の位置加算処理（Block応答時に呼ばれる）
-    virtual void AddPosition(const F9Engine::Vector3& delta) {}
+    virtual void AddPosition(const Vector3& delta) {}
 
     // Colliderのゲッター・セッター
     virtual Collider* GetCollider() {
@@ -69,27 +71,27 @@ public:
     // レイキャスト判定結果アクセサ
     bool IsRayHit() const { return isRayHit_; }
     void SetRayHit(bool hit) { isRayHit_ = hit; }
-    const F9Engine::Vector3& GetRayHitPoint() const { return rayHitPoint_; }
-    void SetRayHitPoint(const F9Engine::Vector3& point) { rayHitPoint_ = point; }
+    const Vector3& GetRayHitPoint() const { return rayHitPoint_; }
+    void SetRayHitPoint(const Vector3& point) { rayHitPoint_ = point; }
     float GetRayHitDistance() const { return rayHitDistance_; }
     void SetRayHitDistance(float distance) { rayHitDistance_ = distance; }
-    const F9Engine::Triangle& GetRayHitTriangle() const { return rayHitTriangle_; }
-    void SetRayHitTriangle(const F9Engine::Triangle& tri) { rayHitTriangle_ = tri; }
-    F9Engine::RayTriangleCollisionResult GetRayCollisionResult() const { return result_; }
-    void SetRayCollisionResult(F9Engine::RayTriangleCollisionResult res) { result_ = res; }
-    const F9Engine::Ray& GetRay() const { return ray_; }
-    void SetRay(const F9Engine::Ray& ray) { ray_ = ray; }
-    void SetRayOrigin(const F9Engine::Vector3& origin) { ray_.origin = origin; }
-    void SetRayDiff(const F9Engine::Vector3& diff) { ray_.diff = diff; }
+    const Triangle& GetRayHitTriangle() const { return rayHitTriangle_; }
+    void SetRayHitTriangle(const Triangle& tri) { rayHitTriangle_ = tri; }
+    RayTriangleCollisionResult GetRayCollisionResult() const { return result_; }
+    void SetRayCollisionResult(RayTriangleCollisionResult res) { result_ = res; }
+    const Ray& GetRay() const { return ray_; }
+    void SetRay(const Ray& ray) { ray_ = ray; }
+    void SetRayOrigin(const Vector3& origin) { ray_.origin = origin; }
+    void SetRayDiff(const Vector3& diff) { ray_.diff = diff; }
 
 
 private:
-    F9Engine::Ray ray_ = {};
+    Ray ray_ = {};
     bool isRayHit_ = false;
-    F9Engine::Vector3 rayHitPoint_ = {};
+    Vector3 rayHitPoint_ = {};
     float rayHitDistance_ = 0.0f;
-    F9Engine::Triangle rayHitTriangle_ = {};
-    F9Engine::RayTriangleCollisionResult result_ = F9Engine::RayTriangleCollisionResult::NoCollision;
+    Triangle rayHitTriangle_ = {};
+    RayTriangleCollisionResult result_ = RayTriangleCollisionResult::NoCollision;
 
     // 自身のコライダー（必要に応じて派生クラスで初期化）
     std::unique_ptr<Collider> collider_;

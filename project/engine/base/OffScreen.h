@@ -168,7 +168,7 @@ struct Material
     Material* materialData_;
     Microsoft::WRL::ComPtr<ID3D12Resource> materialConstantBuffer_;
 
-    MaskMaterial MaskMaterial_;
+    MaskMaterial maskMaterial_;
 
     struct DissolveParm
     {

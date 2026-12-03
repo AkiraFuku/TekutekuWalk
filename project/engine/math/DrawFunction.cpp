@@ -81,7 +81,7 @@ bool IsCollision(const Sphere& sphere, const Plane& plane)
 }
 
 //SegmentとPlaneの衝突判定
-bool isCollision(const Segment& segment, const Plane& plane)
+bool IsCollision(const Segment& segment, const Plane& plane)
 {
     float dot = Dot(segment.diff, plane.normal);
     if (dot == 0.0f)
@@ -105,7 +105,7 @@ bool isCollision(const Segment& segment, const Plane& plane)
 
 }
 //LineとPlaneの衝突判定
-bool isCollision(const Line& line, const Plane& plane)
+bool IsCollision(const Line& line, const Plane& plane)
 {
     float dot = Dot(line.diff, plane.normal);
     if (dot == 0.0f)
@@ -122,7 +122,7 @@ bool isCollision(const Line& line, const Plane& plane)
     return true;
 }
 //RayとPlaneの衝突判定
-bool isCollision(const Ray& ray, const Plane& plane)
+bool IsCollision(const Ray& ray, const Plane& plane)
 {
     float dot = Dot(ray.diff, plane.normal);
     if (dot == 0.0f)
@@ -138,7 +138,7 @@ bool isCollision(const Ray& ray, const Plane& plane)
 
     return true;
 }
-bool isCollision(const Ray& ray, const Triangle& triangle) {
+bool IsCollision(const Ray& ray, const Triangle& triangle) {
 
 
     //三角形の頂点
@@ -182,7 +182,7 @@ bool isCollision(const Ray& ray, const Triangle& triangle) {
     return false;
 }
 
-bool isCollision(const Triangle triangle, const Segment& segment)
+bool IsCollision(const Triangle triangle, const Segment& segment)
 {
 
 

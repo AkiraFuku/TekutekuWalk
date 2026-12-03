@@ -102,7 +102,7 @@ void Coin::Initialize(const std::string& modelName) {
 
     // コライダーの初期化（Collectibleカテゴリ設定）
     auto collider = std::make_unique<Collider>();
-    collider->initialize(this, radius_);
+    collider->Initialize(this, radius_);
     collider->SetCategory(CollisionCategory::Collectible);
     SetCollider(std::move(collider));
 }

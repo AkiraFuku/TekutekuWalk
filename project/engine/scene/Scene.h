@@ -41,7 +41,7 @@ public:
    void ChangePhase(std::unique_ptr<Phase> nextPhase);
 
    Audio::VoiceHandle getBGMPlayHundle(){
-       return BGMHandle_;
+       return bgmHandle_;
    };
 
    void PrayBGM(Audio::SoundHandle bgmHundle);
@@ -76,7 +76,7 @@ private:
     SceneManager* sceneManager_ = nullptr;
 
 protected:
-    Audio::VoiceHandle BGMHandle_ = 0;
+    Audio::VoiceHandle bgmHandle_ = 0;
     Camera* activeCamera_ = nullptr;
     std::map<std::string, std::unique_ptr<Camera>> cameraMap_;
 

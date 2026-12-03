@@ -138,7 +138,7 @@ void Projectile::Initialize(const RailPath* path, const ProjectileSpawnParam& pa
     object_->SetTranslate({ railPos.x, worldY_, railPos.z });
 
     auto collider = std::make_unique<Collider>();
-    collider->initialize(this, radius_);
+    collider->Initialize(this, radius_);
     SetCollider(std::move(collider));
 }
 

@@ -57,8 +57,8 @@ void PrimitiveDrawer::AddPSO() {
 
 void PrimitiveDrawer::WVPResourceCreate() {
 #ifdef USE_LINE
-    WVPResource_ = DXCommon::GetInstance()->CreateBufferResource(sizeof(WVPMatrix));
-    WVPResource_->Map(0, nullptr, reinterpret_cast<void**>(&wvpData_));
+    wvpResource_ = DXCommon::GetInstance()->CreateBufferResource(sizeof(WVPMatrix));
+    wvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&wvpData_));
     wvpData_->WVP = Makeidentity4x4();
 #endif // USE_LINE
 }
@@ -130,7 +130,7 @@ void PrimitiveDrawer::Draw() {
             commands_[0].fillMode, commands_[0].psoTopology);
     commandList->SetGraphicsRootSignature(firstPso.rootSignature.Get());
     commandList->SetGraphicsRootConstantBufferView(
-        0, WVPResource_->GetGPUVirtualAddress());
+        0, wvpResource_->GetGPUVirtualAddress());
 
     commandList->IASetVertexBuffers(0, 1, &vbv_);
     commandList->IASetIndexBuffer(&ibv_);

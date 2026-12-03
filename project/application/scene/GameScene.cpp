@@ -64,7 +64,7 @@ void GameScene::Initialize() {
 
     handle_ = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/bgm_Loop.mp3");
 
-    BGMHandle_=Audio::GetInstance()->PlayAudio(handle_,true,0.25f ,"BGM");
+    bgmHandle_=Audio::GetInstance()->PlayAudio(handle_,true,0.25f ,"BGM");
     TextureManager::GetInstance()->LoadTexture("resources/grass.png");
     TextureManager::GetInstance()->LoadTexture("resources/gradationLine.png");
     TextureManager::GetInstance()->LoadTexture("resources/Efect.png");
@@ -786,9 +786,9 @@ void GameScene::Finalize() {
         currentPhase_.reset();
     }
 
-    if (Audio::GetInstance()->IsPlaying(BGMHandle_))
+    if (Audio::GetInstance()->IsPlaying(bgmHandle_))
     {
-        Audio::GetInstance()->StopAudio(BGMHandle_);
+        Audio::GetInstance()->StopAudio(bgmHandle_);
     }
     bannerSprite_.reset();
     pauseMenu_.reset();
@@ -1237,7 +1237,7 @@ void GameScene::CheckPhaseTransition()
         if (player->IsDead() && !isDefeated_)
         {
             isDefeated_ = true;
-            ChangePhase(std::make_unique<defeatPhase>()); // 次のフェーズに遷移
+            ChangePhase(std::make_unique<DefeatPhase>()); // 次のフェーズに遷移
         }
     }
 }
@@ -1253,7 +1253,7 @@ void GameScene::CheckPlayerFall()
             isDefeated_ = true;
             // プレイヤーが落下限界を下回った場合の処理
             player->Die(); // プレイヤーを死亡状態にする
-            ChangePhase(std::make_unique<defeatPhase>()); // 次のフェーズに遷移
+            ChangePhase(std::make_unique<DefeatPhase>()); // 次のフェーズに遷移
         }
     }
 

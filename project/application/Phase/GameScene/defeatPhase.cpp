@@ -23,7 +23,7 @@
 using namespace F9Engine;
 
 
-void defeatPhase::Initialize(Scene* scene)
+void DefeatPhase::Initialize(Scene* scene)
 {
     isTransitioning_ = false;
     blinkTimer_ = 0.0f;
@@ -144,11 +144,11 @@ void defeatPhase::Initialize(Scene* scene)
 
     // 音声
     defeatSE = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/GameOver.mp3");
-    Play_ = Audio::GetInstance()->PlayAudio(defeatSE, false, 0.25f, "SE");
+    play_ = Audio::GetInstance()->PlayAudio(defeatSE, false, 0.25f, "SE");
     decisionSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
 }
 
-void defeatPhase::Update(Scene* scene)
+void DefeatPhase::Update(Scene* scene)
 {
     float dt = 1.0f / 60.0f;
     blinkTimer_ += dt;
@@ -367,14 +367,14 @@ void defeatPhase::Update(Scene* scene)
         }
     }
 
-    if (!Audio::GetInstance()->IsPlaying(Play_)) {
+    if (!Audio::GetInstance()->IsPlaying(play_)) {
         if (!Audio::GetInstance()->IsPlaying(scene->getBGMPlayHundle())) {
             Audio::GetInstance()->ResumeAudio(scene->getBGMPlayHundle());
         }
     }
 }
 
-void defeatPhase::Draw(Scene* scene)
+void DefeatPhase::Draw(Scene* scene)
 {
     GameScene* gameScene = static_cast<GameScene*>(scene);
     Player* player = gameScene ? gameScene->GetPlayer() : nullptr;
@@ -406,12 +406,12 @@ void defeatPhase::Draw(Scene* scene)
     }
 }
 
-void defeatPhase::Finalize(Scene* scene)
+void DefeatPhase::Finalize(Scene* scene)
 {
-    if (Play_ != 0 && Audio::GetInstance()->IsPlaying(Play_)) {
-        Audio::GetInstance()->StopAudio(Play_);
+    if (play_ != 0 && Audio::GetInstance()->IsPlaying(play_)) {
+        Audio::GetInstance()->StopAudio(play_);
     }
-    Play_ = 0;
+    play_ = 0;
 
     GameScene* gameScene = static_cast<GameScene*>(scene);
     Player* player = gameScene ? gameScene->GetPlayer() : nullptr;
@@ -425,7 +425,7 @@ void defeatPhase::Finalize(Scene* scene)
     noButtonSprite_.reset();
 }
 
-void defeatPhase::UpdateCameraFocus(Scene* scene)
+void DefeatPhase::UpdateCameraFocus(Scene* scene)
 {
     // 落下死の場合はカメラの中央に固定しない（カメラの向き・注視点をそのままキープ）
     if (isFallDeath_) {

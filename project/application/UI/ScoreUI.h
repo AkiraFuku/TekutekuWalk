@@ -4,6 +4,8 @@
 #include <vector>
 #include <string>
 
+using namespace F9Engine;
+
 class Player;
 namespace F9Engine { class Sprite; }
 
@@ -17,16 +19,16 @@ public:
     void SetPlayer(Player* player) { player_ = player; }
 
     // セッター
-    void SetPosition(const F9Engine::Vector2& position) { position_ = position; }
-    void SetCounterOffset(const F9Engine::Vector2& offset) { counterOffset_ = offset; }
+    void SetPosition(const Vector2& position) { position_ = position; }
+    void SetCounterOffset(const Vector2& offset) { counterOffset_ = offset; }
     void SetCounterSpacing(float spacing) { counterSpacing_ = spacing; }
     void SetCounterSize(float width, float height) { counterWidth_ = width; counterHeight_ = height; }
     void SetCounterSize(float size) { counterWidth_ = size; counterHeight_ = size; }
     void SetScoreSpriteWidth(float width) { ScoreSpriteWidth_ = width; }
 
     // ゲッター
-    const F9Engine::Vector2& GetPosition() const { return position_; }
-    const F9Engine::Vector2& GetCounterOffset() const { return counterOffset_; }
+    const Vector2& GetPosition() const { return position_; }
+    const Vector2& GetCounterOffset() const { return counterOffset_; }
     float GetCounterSpacing() const { return counterSpacing_; }
     float GetCounterWidth() const { return counterWidth_; }
     float GetCounterHeight() const { return counterHeight_; }
@@ -60,20 +62,20 @@ private:
     };
 
     // ---- メンバ変数 ----
-    F9Engine::Vector2 position_ = { 0.0f, 0.0f };
+    Vector2 position_ = { 0.0f, 0.0f };
     float scale_ = kDefaultScale;
 
     // プレイヤー
     Player* player_ = nullptr;
     
     // 背景スプライト用
-    std::unique_ptr<F9Engine::Sprite> ScoreSprite_ = nullptr;
-    std::unique_ptr<F9Engine::Sprite> baseCounterSprite_ = nullptr;
+    std::unique_ptr<Sprite> ScoreSprite_ = nullptr;
+    std::unique_ptr<Sprite> baseCounterSprite_ = nullptr;
     
     // スコアのカウンタースプライト用
-    std::vector<std::unique_ptr<F9Engine::Sprite>> CounterSprite_;
+    std::vector<std::unique_ptr<Sprite>> CounterSprite_;
     
-    F9Engine::Vector2 counterOffset_ = { 10.0f, 8.0f }; // 左上基準からの数字のオフセット位置
+    Vector2 counterOffset_ = { 10.0f, 8.0f }; // 左上基準からの数字のオフセット位置
     float counterSpacing_ = kDefaultCounterSpacing;
     float counterWidth_ = kDefaultCounterWidth;
     float counterHeight_ = kDefaultCounterHeight;

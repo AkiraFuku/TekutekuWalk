@@ -345,14 +345,14 @@ void Player::SaveConfig(const std::string &filePath) {
 
 void Player::ApplyColliderConfig() {
   if (auto *col = GetCollider()) {
-    col->initialize(this, config_.collider.radius);
+    col->Initialize(this, config_.collider.radius);
     col->SetOffset({0.0f, 0.0f, 0.0f});
     col->ClearSpheres();
     col->AddSphere("Body", {0.0f, config_.collider.bodyOffsetY, 0.0f},
                    config_.collider.radius);
   }
   if (attackCollider_) {
-    attackCollider_->initialize(this, config_.collider.attackRadius);
+    attackCollider_->Initialize(this, config_.collider.attackRadius);
     attackCollider_->SetCategory(CollisionCategory::PlayerAttack);
     attackCollider_->SetCollide(isAttackHitboxActive_);
     attackCollider_->ClearSpheres();
@@ -435,8 +435,8 @@ void Player::Initialize() {
   lastGroundY_ = worldY_ - config_.collider.heightOffset;
   hitPoints_.Recover(hitPoints_.GetMax());
 
-  HitSE_ = Audio::GetInstance()->LoadAudio(config_.paths.hitSE);
-  DamageSE_ = Audio::GetInstance()->LoadAudio(config_.paths.damageSE);
+  hitSE_ = Audio::GetInstance()->LoadAudio(config_.paths.hitSE);
+  damageSE_ = Audio::GetInstance()->LoadAudio(config_.paths.damageSE);
 
   // ロックオンカーソル（4辺ブラケットスプライト）の初期化
   for (int i = 0; i < 4; ++i) {
@@ -1910,7 +1910,7 @@ void Player::OnCollision(GameObject *other) {
           // 同一地点の場合はプレイヤーの移動向きの逆方向
           knockDir = (GetMoveDirection() == 1) ? -1 : 1;
         }
-        playHundle_ = Audio::GetInstance()->PlayAudio(DamageSE_, false, 0.75);
+        playHundle_ = Audio::GetInstance()->PlayAudio(damageSE_, false, 0.75);
 
         if (scene_) {
           scene_->RequestCameraShake();

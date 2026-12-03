@@ -7,7 +7,9 @@
 
 namespace F9Engine { class Sprite; }
 
-class defeatPhase :
+using namespace F9Engine;
+
+class DefeatPhase :
     public Phase
 {
 public:
@@ -24,19 +26,19 @@ public:
         Count
     };
 
-    void Initialize(F9Engine::Scene* scene) override;
-    void Update(F9Engine::Scene* scene) override;
-    void Draw(F9Engine::Scene* scene) override;
-    void Finalize(F9Engine::Scene* scene) override;
+    void Initialize(Scene* scene) override;
+    void Update(Scene* scene) override;
+    void Draw(Scene* scene) override;
+    void Finalize(Scene* scene) override;
 
 private:
     Step step_ = Step::DeathKnockback;
 
     // ── 死亡吹っ飛び・バウンド用パラメータ ──
-    F9Engine::Vector3 playerAnimPos_ = { 0.0f, 0.0f, 0.0f };
-    F9Engine::Vector3 playerAnimRot_ = { 0.0f, 0.0f, 0.0f };
-    F9Engine::Vector3 playerBaseScale_ = { 1.0f, 1.0f, 1.0f };
-    F9Engine::Vector3 knockbackDir_ = { 0.0f, 0.0f, 0.0f };
+    Vector3 playerAnimPos_ = { 0.0f, 0.0f, 0.0f };
+    Vector3 playerAnimRot_ = { 0.0f, 0.0f, 0.0f };
+    Vector3 playerBaseScale_ = { 1.0f, 1.0f, 1.0f };
+    Vector3 knockbackDir_ = { 0.0f, 0.0f, 0.0f };
     float vy_ = 0.0f;
     float vx_ = 0.0f;
     float rotZSpeed_ = 0.0f;
@@ -46,7 +48,7 @@ private:
     float settleTimer_ = 0.0f;
 
     // ── カメラ画面中央固定用関数 ──
-    void UpdateCameraFocus(F9Engine::Scene* scene);
+    void UpdateCameraFocus(Scene* scene);
     bool isFallDeath_ = false;
 
     // ── スプライト降下用パラメータ ──
@@ -56,32 +58,32 @@ private:
     float spriteTargetY_ = 0.0f;
 
     // ── 死亡演出用ダークフェード ──
-    std::unique_ptr<F9Engine::Sprite> darkFadeSprite_;
+    std::unique_ptr<Sprite> darkFadeSprite_;
     float darkFadeAlpha_ = 0.0f;
     const float kMaxDarkFadeAlpha_ = 0.65f; // 薄っすら暗くする最大アルファ値
 
     // コンテニュー？スプライト (QContenue.png)
-    std::unique_ptr<F9Engine::Sprite> defeatSprite_;
-    F9Engine::Vector2 defeatSpriteBaseSize_ = { 576.0f, 136.5f };
+    std::unique_ptr<Sprite> defeatSprite_;
+    Vector2 defeatSpriteBaseSize_ = { 576.0f, 136.5f };
 
     // 下部選択ボタンスプライト
-    std::unique_ptr<F9Engine::Sprite> continueButtonSprite_; // resources/GAMOVER/continue.png
-    std::unique_ptr<F9Engine::Sprite> noButtonSprite_;       // resources/GAMOVER/NO.png
-    F9Engine::Vector2 continueButtonBaseSize_ = { 320.0f, 78.5f };
-    F9Engine::Vector2 noButtonBaseSize_ = { 160.0f, 99.5f };
+    std::unique_ptr<Sprite> continueButtonSprite_; // resources/GAMOVER/continue.png
+    std::unique_ptr<Sprite> noButtonSprite_;       // resources/GAMOVER/NO.png
+    Vector2 continueButtonBaseSize_ = { 320.0f, 78.5f };
+    Vector2 noButtonBaseSize_ = { 160.0f, 99.5f };
 
     // 選択項目
     MenuItem selectedMenu_ = MenuItem::Retry;
 
     // ボタン入力指示スプライト (Start.png / push.png)
-    std::unique_ptr<F9Engine::Sprite> startSprite_;
+    std::unique_ptr<Sprite> startSprite_;
     float blinkTimer_ = 0.0f;
     float currentBlinkSpeed_ = 4.0f; // 点滅角速度
-    F9Engine::Vector2 baseSize_ = F9Engine::Vector2(0.0f, 0.0f);
+    Vector2 baseSize_ = Vector2(0.0f, 0.0f);
 
-    F9Engine::Audio::SoundHandle defeatSE = 0;
-    F9Engine::Audio::VoiceHandle Play_ = 0;
-    F9Engine::Audio::SoundHandle decisionSE_ = 0;
+    Audio::SoundHandle defeatSE = 0;
+    Audio::VoiceHandle play_ = 0;
+    Audio::SoundHandle decisionSE_ = 0;
 
     bool isTransitioning_ = false;
     bool imguiTriggerRetry_ = false;

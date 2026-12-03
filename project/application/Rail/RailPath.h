@@ -3,6 +3,8 @@
 #include <vector>
 #include "Vector3.h"
 
+using namespace F9Engine;
+
 class RailPath {
 public:
     enum class InterpolationType {
@@ -12,13 +14,13 @@ public:
     };
 
     struct RailPoint {
-        F9Engine::Vector3 position;
+        Vector3 position;
         InterpolationType type = InterpolationType::Linear;
 
         // ベジェ用：この点から「出ていく」制御点と、次の点へ「入る」制御点
         // Catmull-Romの場合は自動計算されるため使いません
-        F9Engine::Vector3 controlOut;
-        F9Engine::Vector3 controlIn;
+        Vector3 controlOut;
+        Vector3 controlIn;
     };
 
     void Initialize() {
@@ -27,36 +29,36 @@ public:
         totalLength_ = 0.0f;
         isDirty_ = true;
     }
-    void AddPoint(const F9Engine::Vector3& pos) {
+    void AddPoint(const Vector3& pos) {
         points_.push_back({ pos,  InterpolationType::Linear, {0,0,0}, {0,0,0} });
         isDirty_ = true;
     }
-    void AddPointCR(const F9Engine::Vector3& pos) {
+    void AddPointCR(const Vector3& pos) {
         // control点は使わないのでゼロ初期化
         points_.push_back({ pos,  InterpolationType::CatmullRom, {0,0,0}, {0,0,0} });
         isDirty_ = true;
     }
 
 
-    F9Engine::Vector3 GetPointPos(size_t index) const {
+    Vector3 GetPointPos(size_t index) const {
 
         if (index >= points_.size()) return { 0,0,0 };
         return points_[index].position;
     }
 
-    F9Engine::Vector3 GetControlPointOut(size_t index) const {
+    Vector3 GetControlPointOut(size_t index) const {
         if (index >= points_.size()) return { 0,0,0 };
         return points_[index].controlOut;
     }
-    F9Engine::Vector3 GetControlPointIn(size_t index) const {
+    Vector3 GetControlPointIn(size_t index) const {
         if (index >= points_.size()) return { 0,0,0 };
         return points_[index].controlIn;
     }
 
-    void SetPointPos(size_t index, const F9Engine::Vector3& pos)
+    void SetPointPos(size_t index, const Vector3& pos)
     {
         if (index < points_.size()) {
-            F9Engine::Vector3 delta = pos - points_[index].position;
+            Vector3 delta = pos - points_[index].position;
             if (delta.x != 0.0f || delta.y != 0.0f || delta.z != 0.0f) {
                 points_[index].position = pos;
                 points_[index].controlIn = points_[index].controlIn + delta;
@@ -66,13 +68,13 @@ public:
         }
     }
 
-    void SetControlPointOut(size_t index, const F9Engine::Vector3& control) {
+    void SetControlPointOut(size_t index, const Vector3& control) {
         if (index < points_.size()) {
             points_[index].controlOut = control;
             isDirty_ = true;
         }
     }
-    void SetControlPointIn(size_t index, const F9Engine::Vector3& control) {
+    void SetControlPointIn(size_t index, const Vector3& control) {
         if (index < points_.size()) {
             points_[index].controlIn = control;
             isDirty_ = true;
@@ -81,7 +83,7 @@ public:
     void Update();
 
     // ベジェ/直線/CatmullRom等の補間タイプを指定して点を追加
-    void AddBezierPoint(const F9Engine::Vector3& pos, const F9Engine::Vector3& offsetIn, const F9Engine::Vector3& offsetOut, InterpolationType type = InterpolationType::Bezier) {
+    void AddBezierPoint(const Vector3& pos, const Vector3& offsetIn, const Vector3& offsetOut, InterpolationType type = InterpolationType::Bezier) {
         points_.push_back({
             pos,
             type,
@@ -90,7 +92,7 @@ public:
             });
         isDirty_ = true;
     }
-    void SetBezierHandles(size_t index, const F9Engine::Vector3& offsetIn, const F9Engine::Vector3& offsetOut);
+    void SetBezierHandles(size_t index, const Vector3& offsetIn, const Vector3& offsetOut);
 
     void SetPointType(size_t index, InterpolationType type) {
         if (index < points_.size()) {
@@ -113,8 +115,8 @@ public:
         isDirty_ = true;
     }
 
-    F9Engine::Vector3 GetPosition(float globalT) const {
-        if (points_.size() < 2) return points_.empty() ? F9Engine::Vector3{ 0,0,0 } : points_[0].position;
+    Vector3 GetPosition(float globalT) const {
+        if (points_.size() < 2) return points_.empty() ? Vector3{ 0,0,0 } : points_[0].position;
 
         float maxT = GetMaxT();
         // ループ対応：Tを 0.0 ～ maxT の範囲に収める
@@ -159,7 +161,7 @@ public:
         return p1.position;
     }
     // 次の点への方向ベクトルを取得（回転制御用）
-    F9Engine::Vector3 GetDirection(float globalT) const;
+    Vector3 GetDirection(float globalT) const;
     float GetMaxT() const {
         if (points_.empty()) return 0.0f;
         // ループなら点と同じ数（例: 4点あれば T=4.0 で一周）、非ループなら点数-1

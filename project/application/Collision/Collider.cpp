@@ -7,12 +7,12 @@
 using namespace F9Engine;
 
 
-void Collider::initialize(GameObject *owner, float radius) {
+void Collider::Initialize(GameObject *owner, float radius) {
   owner_ = owner;
   category_ = owner->GetCategory();
   radius_ = radius;
 
-  Offset_ = {0.0f, 0.0f, 0.0f};
+  offset_ = {0.0f, 0.0f, 0.0f};
   rotation_ = {0.0f, 0.0f, 0.0f, 1.0f};
   sphereDefs_.clear();
   aabbDefs_.clear();
@@ -22,7 +22,7 @@ void Collider::initialize(GameObject *owner, float radius) {
 
 void Collider::Update() {
   if (owner_) {
-    position_ = owner_->GetWorldPosition() + Offset_;
+    position_ = owner_->GetWorldPosition() + offset_;
   }
 }
 
@@ -194,7 +194,7 @@ void Collider::Draw() {
 
 Vector3 Collider::GetWorldPosition() const {
   if (owner_) {
-    return owner_->GetWorldPosition() + Offset_;
+    return owner_->GetWorldPosition() + offset_;
   }
   return position_;
 }

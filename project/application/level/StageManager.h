@@ -16,6 +16,8 @@
 #include <unordered_map>
 #include <functional>
 
+using namespace F9Engine;
+
 class Enemy;
 class GameScene;
 
@@ -41,13 +43,13 @@ public:
     /// JSON ファイルを読み込んで全オブジェクトを実体化する。
     /// 再呼び出しで既存の全オブジェクトをクリアしてリロード（Hot Reload 対応）。
     /// </summary>
-    void Load(const std::string& jsonPath, F9Engine::Camera* camera, SpawnEnemyFunc spawnEnemy = nullptr);
+    void Load(const std::string& jsonPath, Camera* camera, SpawnEnemyFunc spawnEnemy = nullptr);
 
     /// <summary>
     /// 全オブジェクトの毎フレーム更新。
     /// プレイヤー座標を渡すことでトリガー判定も行う。
     /// </summary>
-    void Update(const F9Engine::Vector3& playerPos);
+    void Update(const Vector3& playerPos);
 
     /// <summary>全オブジェクトの描画</summary>
     void Draw();
@@ -58,7 +60,7 @@ public:
     // ─── ゲッター ─────────────────────────────────────────────────────
 
     /// 全地形・ブロックのワールド三角形（接地/壁判定用）をまとめて取得
-    const std::vector<F9Engine::Triangle>& GetAllTriangles() const { return allTriangles_; }
+    const std::vector<Triangle>& GetAllTriangles() const { return allTriangles_; }
 
     /// ステージ進行レールを取得（存在しなければ nullptr）
     RailPath* GetStageRail()  const { return stageRail_.get(); }
@@ -67,21 +69,21 @@ public:
     RailPath* GetCameraRail() const { return cameraRail_.get(); }
 
     /// プレイヤー開始位置を取得（PLAYER_SPAWN が存在しなければゼロ）
-    F9Engine::Vector3 GetPlayerSpawnPosition() const { return playerSpawnPos_; }
-    F9Engine::Vector2 GetPlayerSpawnRailPosition() const { return playerSpawnRailPos_; }
+    Vector3 GetPlayerSpawnPosition() const { return playerSpawnPos_; }
+    Vector2 GetPlayerSpawnRailPosition() const { return playerSpawnRailPos_; }
 
     /// ゴール位置を取得（GOAL が存在しなければゼロ）
-    F9Engine::Vector3 GetGoalPosition() const { return goalPos_; }
-    F9Engine::Vector2 GetGoalRailPosition() const { return goalRailPos_; }
+    Vector3 GetGoalPosition() const { return goalPos_; }
+    Vector2 GetGoalRailPosition() const { return goalRailPos_; }
 
     /// イベントトリガーリストへの参照（外部からコールバックを設定するため）
     std::vector<std::unique_ptr<EventTrigger>>& GetTriggers() { return triggers_; }
 
     /// PBD ロープリストへの参照
-    std::vector<std::unique_ptr<F9Engine::PbdRope>>& GetRopes() { return ropes_; }
+    std::vector<std::unique_ptr<PbdRope>>& GetRopes() { return ropes_; }
 
     /// PBD 布リストへの参照
-    std::vector<std::unique_ptr<F9Engine::PbdCloth>>& GetCloths() { return cloths_; }
+    std::vector<std::unique_ptr<PbdCloth>>& GetCloths() { return cloths_; }
 
     ///// コインリストへの参照
     //std::vector<std::unique_ptr<Coin>>& GetCoins() { return coins_; }
@@ -111,13 +113,13 @@ public:
 
 private:
     /// LevelObjectData ツリーを再帰的に処理して各マネージャーへ配分する
-    void ProcessObject(const LevelObjectData& data, F9Engine::Camera* camera, SpawnEnemyFunc& spawnEnemy);
+    void ProcessObject(const LevelObjectData& data, Camera* camera, SpawnEnemyFunc& spawnEnemy);
 
     /// 全ブロック/地形から三角形リストを再構築する
     void RebuildTriangles();
 
     /// レール周辺に柵・草・花などの板メッシュと背景チェックキューブを仮置き配置する
-    void PopulateDefaultProps(F9Engine::Camera* camera);
+    void PopulateDefaultProps(Camera* camera);
 
     // ─── 管理リスト ──────────────────────────────────────────────────
     std::unique_ptr<Terrain>                  terrain_;  ///< kTerrain
@@ -127,8 +129,8 @@ private:
     std::vector<std::unique_ptr<StageBlock>>   blocks_;   ///< kBlock
     std::vector<std::unique_ptr<StageBlock>>   props_;    ///< kProp（当たり判定なし装飾）
     std::vector<std::unique_ptr<EventTrigger>> triggers_; ///< kTrigger
-    std::vector<std::unique_ptr<F9Engine::PbdRope>>      ropes_;    ///< kPbdRope
-    std::vector<std::unique_ptr<F9Engine::PbdCloth>>     cloths_;   ///< kPbdCloth
+    std::vector<std::unique_ptr<PbdRope>>      ropes_;    ///< kPbdRope
+    std::vector<std::unique_ptr<PbdCloth>>     cloths_;   ///< kPbdCloth
     //std::vector<std::unique_ptr<Coin>>         coins_;    ///< kCoin
 
     // ─── レール ──────────────────────────────────────────────────────
@@ -136,16 +138,16 @@ private:
     std::unique_ptr<RailPath> cameraRail_;
 
     // ─── 特殊位置マーカー ─────────────────────────────────────────────
-    F9Engine::Vector3 playerSpawnPos_ = { 0.0f, 0.0f, 0.0f };
-    F9Engine::Vector2 playerSpawnRailPos_ = { 0.0f, 0.0f };
-    F9Engine::Vector3 goalPos_        = { 0.0f, 0.0f, 0.0f };
-    F9Engine::Vector2 goalRailPos_    = { 0.0f, 0.0f };
+    Vector3 playerSpawnPos_ = { 0.0f, 0.0f, 0.0f };
+    Vector2 playerSpawnRailPos_ = { 0.0f, 0.0f };
+    Vector3 goalPos_        = { 0.0f, 0.0f, 0.0f };
+    Vector2 goalRailPos_    = { 0.0f, 0.0f };
 
     // ─── 接地判定三角形（全ブロック/地形から集約）─────────────────────
-    std::vector<F9Engine::Triangle> allTriangles_;
+    std::vector<Triangle> allTriangles_;
 
     // ─── カメラ参照（ホットリロード時の再設定用）─────────────────────
-    F9Engine::Camera* camera_ = nullptr;
+    Camera* camera_ = nullptr;
 
     // ─── ロードパス（ホットリロード用）──────────────────────────────
     std::string loadedPath_;

@@ -48,7 +48,7 @@ public:
 
      
      AnimationData GetAnimationData() const {
-         return AnimeData_;
+         return animeData_;
      }
 
 
@@ -65,7 +65,7 @@ public:
     Quaternion CalculateValue(const std::vector<KeyFrameQuaternion>& keyframes, float time);
 
 private:
-    AnimationData AnimeData_;
+    AnimationData animeData_;
 
     float currentTime_ = 0.0f; // 現在のアニメーション時間
 

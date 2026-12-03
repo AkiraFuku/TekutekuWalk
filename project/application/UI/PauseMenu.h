@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <stack>
 
+using namespace F9Engine;
+
 class GameScene;
 namespace F9Engine { class Sprite; }
 
@@ -75,43 +77,43 @@ private:
     uint32_t cancelSE_ = 0;
 
     // ─── スプライト ───
-    std::unique_ptr<F9Engine::Sprite> backdropSprite_;    // 全画面暗幕
-    std::unique_ptr<F9Engine::Sprite> boardBackSprite_;   // 外枠ボード（木目調）
-    std::unique_ptr<F9Engine::Sprite> boardInnerSprite_;  // 内側パネル
-    std::unique_ptr<F9Engine::Sprite> headerPlateSprite_; // タイトル背景プレート
+    std::unique_ptr<Sprite> backdropSprite_;    // 全画面暗幕
+    std::unique_ptr<Sprite> boardBackSprite_;   // 外枠ボード（木目調）
+    std::unique_ptr<Sprite> boardInnerSprite_;  // 内側パネル
+    std::unique_ptr<Sprite> headerPlateSprite_; // タイトル背景プレート
 
     // タイトル
-    std::unique_ptr<F9Engine::Sprite> pauseTitleSprite_;
-    std::unique_ptr<F9Engine::Sprite> optionsTitleSprite_;
-    std::unique_ptr<F9Engine::Sprite> soundTitleSprite_;
+    std::unique_ptr<Sprite> pauseTitleSprite_;
+    std::unique_ptr<Sprite> optionsTitleSprite_;
+    std::unique_ptr<Sprite> soundTitleSprite_;
 
     // メインメニュー項目
-    std::unique_ptr<F9Engine::Sprite> resumeSprite_;
-    std::unique_ptr<F9Engine::Sprite> optionsSprite_;
-    std::unique_ptr<F9Engine::Sprite> retrySprite_;
-    std::unique_ptr<F9Engine::Sprite> titleSprite_;
+    std::unique_ptr<Sprite> resumeSprite_;
+    std::unique_ptr<Sprite> optionsSprite_;
+    std::unique_ptr<Sprite> retrySprite_;
+    std::unique_ptr<Sprite> titleSprite_;
 
     // オプションメニュー項目
-    std::unique_ptr<F9Engine::Sprite> soundSettingSprite_;
-    std::unique_ptr<F9Engine::Sprite> optionBackSprite_;
+    std::unique_ptr<Sprite> soundSettingSprite_;
+    std::unique_ptr<Sprite> optionBackSprite_;
 
     // サウンドメニュー項目
-    std::unique_ptr<F9Engine::Sprite> bgmVolumeSprite_;
-    std::unique_ptr<F9Engine::Sprite> seVolumeSprite_;
-    std::unique_ptr<F9Engine::Sprite> soundBackSprite_;
+    std::unique_ptr<Sprite> bgmVolumeSprite_;
+    std::unique_ptr<Sprite> seVolumeSprite_;
+    std::unique_ptr<Sprite> soundBackSprite_;
 
     // 音量バー
-    std::unique_ptr<F9Engine::Sprite> bgmBarBg_;
-    std::unique_ptr<F9Engine::Sprite> bgmBarFill_;
-    std::unique_ptr<F9Engine::Sprite> seBarBg_;
-    std::unique_ptr<F9Engine::Sprite> seBarFill_;
+    std::unique_ptr<Sprite> bgmBarBg_;
+    std::unique_ptr<Sprite> bgmBarFill_;
+    std::unique_ptr<Sprite> seBarBg_;
+    std::unique_ptr<Sprite> seBarFill_;
 
     // カーソル（星）
-    std::unique_ptr<F9Engine::Sprite> cursorLeft_;
-    std::unique_ptr<F9Engine::Sprite> cursorRight_;
+    std::unique_ptr<Sprite> cursorLeft_;
+    std::unique_ptr<Sprite> cursorRight_;
 
     // ヘルパー
-    void SetupItemSprite(F9Engine::Sprite* sprite, const F9Engine::Vector2& centerPos, bool isSelected, const F9Engine::Vector2& baseSize);
+    void SetupItemSprite(Sprite* sprite, const Vector2& centerPos, bool isSelected, const Vector2& baseSize);
     void PopMenu();
     void ClearMenu();
 

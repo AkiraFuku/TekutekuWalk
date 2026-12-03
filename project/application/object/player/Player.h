@@ -10,6 +10,8 @@
 #include <memory>
 #include <string>
 
+using namespace F9Engine;
+
 /// <summary>
 /// プレイヤーの設定パラメータ・アセットパスを保持するデータ構造体
 /// </summary>
@@ -66,7 +68,7 @@ struct PlayerConfig {
     float attackOffsetForward =
         0.95f; // 攻撃AABB前方オフセット（プレイヤー前方へ突き出す距離）
     float attackRadius = 0.50f; // 互換用
-    F9Engine::Vector3 attackHalfSize = {
+    Vector3 attackHalfSize = {
         0.55f, 0.55f,
         0.70f}; // 攻撃AABBの半径サイズ (横幅/2, 高さ/2, 前方リーチ長/2)
   } collider;
@@ -169,9 +171,9 @@ public:
 
   void OnCollision(GameObject *other) override;
 
-  F9Engine::Vector3 GetWorldPosition() const override { return object_->GetTranslate(); }
+  Vector3 GetWorldPosition() const override { return object_->GetTranslate(); }
 
-  F9Engine::Vector3 GetCenterPosition() const {
+  Vector3 GetCenterPosition() const {
     if (object_) {
       return object_->GetTranslate(); // 1m立方体の原点はモデル中心
     }
@@ -189,7 +191,7 @@ public:
   void UpdateRailPath();
   void Draw();
 
-  void SetCamera(F9Engine::Camera *camera) {
+  void SetCamera(Camera *camera) {
     camera_ = camera;
     if (object_) {
       object_->SetCamera(camera);
@@ -204,34 +206,34 @@ public:
       discardedWeaponObject_->SetCamera(camera);
     }
   }
-  void SetRailPosition(const F9Engine::Vector2 &position);
+  void SetRailPosition(const Vector2 &position);
 
-  void SetPosition(const F9Engine::Vector3 &position) {
+  void SetPosition(const Vector3 &position) {
     if (object_) {
       object_->SetTranslate(position);
     }
   }
-  void AddPosition(const F9Engine::Vector3 &delta) override {
+  void AddPosition(const Vector3 &delta) override {
     if (object_) {
       object_->SetTranslate(object_->GetTranslate() + delta);
     }
   }
-  void SetTransform(const F9Engine::EulerTransform &transform) {
+  void SetTransform(const EulerTransform &transform) {
     if (object_) {
       object_->SetScale(transform.scale);
       object_->SetRotate(transform.rotate);
       object_->SetTranslate(transform.translate);
     }
   }
-  F9Engine::EulerTransform GetTransform() const {
+  EulerTransform GetTransform() const {
     if (object_) {
       return {object_->GetScale(), object_->GetRotate(),
               object_->GetTranslate()};
     }
     return {};
   }
-  F9Engine::Vector3 GetVelocity() const { return velocity_; }
-  void SetVelocity(const F9Engine::Vector3 &velocity) { velocity_ = velocity; }
+  Vector3 GetVelocity() const { return velocity_; }
+  void SetVelocity(const Vector3 &velocity) { velocity_ = velocity; }
 
   IPlayerBehavior *GetBehavior() const {
     return stateHolder_ ? stateHolder_.Get()->GetBehavior() : nullptr;
@@ -239,7 +241,7 @@ public:
   IPlayerState *GetState() const { return stateHolder_.Get(); }
 
   void SetAngle(float angle) { playerAngle_ = angle; }
-  void AddVelocity(F9Engine::Vector3 v);
+  void AddVelocity(Vector3 v);
 
   void SetRail(RailPath *rail);
   void ChangeState(std::unique_ptr<IPlayerState> newState);
@@ -258,7 +260,7 @@ public:
 
   // ロックオン＆カーソルUI制御
   Enemy *GetLockedTarget() const { return lockedTarget_; }
-  bool IsWorldPosInCamera(const F9Engine::Vector3 &worldPos, float ndcMargin) const;
+  bool IsWorldPosInCamera(const Vector3 &worldPos, float ndcMargin) const;
   void UpdateLockOnTarget();
   void UpdateLockOnCursor();
   void DrawUI();
@@ -370,7 +372,7 @@ public:
   const PlayerConfig &GetConfig() const { return config_; }
   PlayerConfig &GetConfig() { return config_; }
 
-  F9Engine::Vector3 GetDirection() const;
+  Vector3 GetDirection() const;
   int GetMoveDirection() const;
   void SetFacingDirection(int dir);
   void CheckGroundCollision();
@@ -418,8 +420,8 @@ public:
   const char *GetStateName() const;
   const char *GetBehaviorName() const;
 
-  void SetScene(F9Engine::Scene *scene);
-  F9Engine::Scene *GetScene() const { return scene_; }
+  void SetScene(Scene *scene);
+  Scene *GetScene() const { return scene_; }
 
   float GetWorldY() const { return worldY_; }
 
@@ -438,13 +440,13 @@ public:
   float GetGroundBelowY() const { return rayHitParam_.groundY; }
   bool IsRayHit() const { return GameObject::IsRayHit(); }
 
-  const F9Engine::Triangle &GetRayHitTriangle() const {
+  const Triangle &GetRayHitTriangle() const {
     return GameObject::GetRayHitTriangle();
   }
   int GetHitPoints() const { return hitPoints_.GetCurrent(); }
   int GetMaxHitPoints() const { return hitPoints_.GetMax(); }
 
-  void SetDeltaTime(float deltaTime = F9Engine::DXCommon::kDeltaTime) {
+  void SetDeltaTime(float deltaTime = DXCommon::kDeltaTime) {
     deltaTime_ = deltaTime;
   }
   float GetDeltaTime() const { return deltaTime_; }
@@ -455,23 +457,23 @@ public:
   bool IsKnockback() const { return isKnockback_; }
 
   void PlayHitSE() {
-    playHundle_ = F9Engine::Audio::GetInstance()->PlayAudio(HitSE_, false, 1.0f);
+    playHundle_ = Audio::GetInstance()->PlayAudio(hitSE_, false, 1.0f);
   }
 
-  F9Engine::Object3d *GetObject3d() const { return object_.get(); }
+  Object3d *GetObject3d() const { return object_.get(); }
   void ImGuiDrawDebugInfo();
 
 private:
-  float deltaTime_ = F9Engine::DXCommon::kDeltaTime;
+  float deltaTime_ = DXCommon::kDeltaTime;
 
   StateHolder<Player, IPlayerState> stateHolder_;
-  F9Engine::Scene *scene_ = nullptr;
+  Scene *scene_ = nullptr;
   std::unique_ptr<InputHandler> inputHandler_;
-  std::unique_ptr<F9Engine::Object3d> object_;
-  std::unique_ptr<F9Engine::Object3d> weaponObject_;
-  std::unique_ptr<F9Engine::Object3d> disposableWeaponObject_;
-  std::unique_ptr<F9Engine::Object3d> discardedWeaponObject_;
-  std::unique_ptr<F9Engine::Animation> animation;
+  std::unique_ptr<Object3d> object_;
+  std::unique_ptr<Object3d> weaponObject_;
+  std::unique_ptr<Object3d> disposableWeaponObject_;
+  std::unique_ptr<Object3d> discardedWeaponObject_;
+  std::unique_ptr<Animation> animation;
 
   PlayerConfig config_;
   const float kWalkSpeed_ = 7.0f;  // 通常歩き速度 (m/s) ★演出速度と完全一致
@@ -493,13 +495,13 @@ private:
   SquashStretchState squashStretch_;
   bool wasGrounded_ = true;       // 前フレームの接地フラグ（着地瞬間検知用）
   float landingFallSpeed_ = 0.0f; // 着地直前の落下速度
-  F9Engine::Vector3 baseScale_ = {1.0f, 1.0f, 1.0f}; // 基本スケール
+  Vector3 baseScale_ = {1.0f, 1.0f, 1.0f}; // 基本スケール
 
   // コヨーテタイム & 先行入力用タイマー
   float coyoteTimer_ = 0.0f;
   float jumpBufferTimer_ = 0.0f;
   float jumpStartY_ = 0.0f;           // ジャンプ開始時のY座標（ホバー高度上限計算用）
-  F9Engine::Gauge<float> hoverEnergy_{1.0f};    // ホバーゲージ残量 (0.0～1.0)
+  Gauge<float> hoverEnergy_{1.0f};    // ホバーゲージ残量 (0.0～1.0)
   bool isHovering_ = false;           // ホバージャンプ中フラグ
   bool isDashAttackActive_ = false;   // ダッシュ派生攻撃中フラグ
   float dashEffectTimer_ = 0.0f;      // ダッシュエフェクト発生間隔タイマー
@@ -520,10 +522,10 @@ private:
   void InitializeRays();
   void UpdateRayCollisions();
 
-  F9Engine::Camera *camera_ = nullptr;
+  Camera *camera_ = nullptr;
 
-  F9Engine::Vector3 velocity_ = {0.0f, 0.0f, 0.0f};
-  F9Engine::Vector3 wallPushOffset_ = {0.0f, 0.0f, 0.0f}; // 壁からの押し返し用オフセット
+  Vector3 velocity_ = {0.0f, 0.0f, 0.0f};
+  Vector3 wallPushOffset_ = {0.0f, 0.0f, 0.0f}; // 壁からの押し返し用オフセット
   float worldY_ = 0.0f;
 
   float gravityScale_ = 1.0f;
@@ -554,7 +556,7 @@ private:
   bool debugForceAttackHitbox_ = false; // デバッグ用：常時有効化トグル
 
   bool isDamaged_ = false;
-  F9Engine::Gauge<int32_t> hitPoints_{6};
+  Gauge<int32_t> hitPoints_{6};
   float hitInvincibilityTimer_ = 0.0f; // 被弾時の無敵＆点滅タイマー
   float actionInvincibilityTimer_ =
       0.0f; // 攻撃・回避後の無敵余韻タイマー（点滅しない）
@@ -572,9 +574,9 @@ private:
 
   std::vector<CollisionRayInfo> rayList_;
 
-  F9Engine::Audio::SoundHandle HitSE_ = 0;
-  F9Engine::Audio::SoundHandle DamageSE_ = 0;
-  F9Engine::Audio::VoiceHandle playHundle_ = 0;
+  Audio::SoundHandle hitSE_ = 0;
+  Audio::SoundHandle damageSE_ = 0;
+  Audio::VoiceHandle playHundle_ = 0;
 
   // サブパーツ（手足）アニメーション状態
   float walkAnimTimer_ = 0.0f;
@@ -582,10 +584,10 @@ private:
   bool isDashStepActive_ = false;
   float dashStepProgress_ = 0.0f;
   float attackAnimTimer_ = 0.0f;
-  F9Engine::EulerTransform rightHandAnim_ = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
-  F9Engine::EulerTransform leftHandAnim_ = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
-  F9Engine::EulerTransform rightFootAnim_ = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
-  F9Engine::EulerTransform leftFootAnim_ = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
+  EulerTransform rightHandAnim_ = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
+  EulerTransform leftHandAnim_ = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
+  EulerTransform rightFootAnim_ = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
+  EulerTransform leftFootAnim_ = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
 
   // 壁けり（Wall Jump / Wall Slide）状態
   bool isTouchingWall_ = false;
@@ -600,8 +602,8 @@ private:
   float lockOnAcquireAnimTimer_ = 0.0f;
   float lockOnPulseTimer_ = 0.0f;
   float lockOnParticleTimer_ = 0.0f;
-  std::unique_ptr<F9Engine::Sprite> lockOnCursorBrackets_[4]; // 四隅ブラケット用スプライト
-  std::unique_ptr<F9Engine::Sprite> lockOnMouseParts_[4];     // 0:枠, 1:本体下部, 2:左ボタン, 3:右ボタン
+  std::unique_ptr<Sprite> lockOnCursorBrackets_[4]; // 四隅ブラケット用スプライト
+  std::unique_ptr<Sprite> lockOnMouseParts_[4];     // 0:枠, 1:本体下部, 2:左ボタン, 3:右ボタン
   bool isLockOnTargetVisible_ = false;
   bool isLockOnMouseIconVisible_ = false;
 
@@ -619,11 +621,11 @@ private:
 
   struct DiscardedWeaponVisual {
     bool isActive = false;
-    F9Engine::Vector3 position = {0.0f, 0.0f, 0.0f};
-    F9Engine::Vector3 velocity = {0.0f, 0.0f, 0.0f};
-    F9Engine::Vector3 rotate = {0.0f, 0.0f, 0.0f};
-    F9Engine::Vector3 angularVel = {0.0f, 0.0f, 0.0f};
-    F9Engine::Vector3 baseScale = {0.17f, 0.19f, 0.52f};
+    Vector3 position = {0.0f, 0.0f, 0.0f};
+    Vector3 velocity = {0.0f, 0.0f, 0.0f};
+    Vector3 rotate = {0.0f, 0.0f, 0.0f};
+    Vector3 angularVel = {0.0f, 0.0f, 0.0f};
+    Vector3 baseScale = {0.17f, 0.19f, 0.52f};
     float timer = 0.0f;
     float duration = 0.75f;
   };

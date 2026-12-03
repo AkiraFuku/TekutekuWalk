@@ -9,7 +9,7 @@ public:
         Backward = -1 // 始点に向かっている (-)
     };
 
-    bool isRailSet() const {
+    bool IsRailSet() const {
         return path_ != nullptr;
     }
     void SetPath(const RailPath* path) {

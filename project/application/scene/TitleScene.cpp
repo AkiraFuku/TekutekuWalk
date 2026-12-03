@@ -87,13 +87,13 @@ void TitleScene::Initialize() {
 
   handle_ = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/bgm.mp3");
 
-  BGMHandle_ = Audio::GetInstance()->PlayAudio(handle_, true, 0.5f, "BGM");
+  bgmHandle_ = Audio::GetInstance()->PlayAudio(handle_, true, 0.5f, "BGM");
 
   LoadSceneConfig();
 }
 void TitleScene::Finalize() {
-  if (Audio::GetInstance()->IsPlaying(BGMHandle_)) {
-    Audio::GetInstance()->StopAudio(BGMHandle_);
+  if (Audio::GetInstance()->IsPlaying(bgmHandle_)) {
+    Audio::GetInstance()->StopAudio(bgmHandle_);
   }
 }
 void TitleScene::Update() {

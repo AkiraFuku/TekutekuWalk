@@ -86,7 +86,7 @@ void GoalObject::Initialize() {
 
     railMover_ = std::make_unique<RailMover>();
     auto collider = std::make_unique<Collider>();
-    collider->initialize(this, radius_);
+    collider->Initialize(this, radius_);
     SetCollider(std::move(collider));
 }
 

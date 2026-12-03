@@ -6,6 +6,8 @@
 #include <memory>
 #include <string>
 
+using namespace F9Engine;
+
 class RailPath;
 class RailMover;
 namespace F9Engine { class Camera; }
@@ -54,18 +56,18 @@ public:
     void SetRail(RailPath* rail);
 
     /// <summary>レール上の位置（x: 進行度 0.0~1.0, y: 高さ）を設定</summary>
-    void SetRailPosition(const F9Engine::Vector2& position);
+    void SetRailPosition(const Vector2& position);
 
     /// <summary>ワールド座標で直接配置</summary>
-    void SetPosition(const F9Engine::Vector3& position);
+    void SetPosition(const Vector3& position);
 
     /// <summary>描画カメラの設定</summary>
-    void SetCamera(F9Engine::Camera* camera);
+    void SetCamera(Camera* camera);
 
     // ─── 衝突判定・GameObjectインターフェース ───
     void OnCollision(GameObject* other) override;
 
-    F9Engine::Vector3 GetWorldPosition() const override {
+    Vector3 GetWorldPosition() const override {
         return position_;
     }
 
@@ -92,11 +94,11 @@ public:
     void SetRadius(float radius);
 
 private:
-    std::unique_ptr<F9Engine::Object3d> object_;
+    std::unique_ptr<Object3d> object_;
     std::unique_ptr<RailMover> railMover_;
 
-    F9Engine::Vector3 position_ = { 0.0f, 0.0f, 0.0f };
-    F9Engine::Vector3 basePosition_ = { 0.0f, 0.0f, 0.0f }; // 浮遊アニメーションの基準座標
+    Vector3 position_ = { 0.0f, 0.0f, 0.0f };
+    Vector3 basePosition_ = { 0.0f, 0.0f, 0.0f }; // 浮遊アニメーションの基準座標
     float railWorldY_ = 0.0f;
     bool isRailMode_ = false;
 

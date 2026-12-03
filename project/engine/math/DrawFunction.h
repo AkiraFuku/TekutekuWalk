@@ -74,11 +74,11 @@ float DistanceSqPointToSegment(const Vector3& p, const Vector3& a, const Vector3
 
 bool IsCollision(const Sphere& si,const Sphere& s2);
 bool IsCollision(const Sphere& sphere,const Plane& plane);
-bool isCollision(const Segment& segment, const Plane& plane);
-bool isCollision(const Line& line, const Plane& plane);
-bool isCollision(const Ray& ray, const Plane& plane);
-bool isCollision(const Ray& ray, const Triangle& triangle);
-bool isCollision(const Triangle triangle , const  Segment& segment );
+bool IsCollision(const Segment& segment, const Plane& plane);
+bool IsCollision(const Line& line, const Plane& plane);
+bool IsCollision(const Ray& ray, const Plane& plane);
+bool IsCollision(const Ray& ray, const Triangle& triangle);
+bool IsCollision(const Triangle triangle , const  Segment& segment );
 bool IsCollision(const AABB& a, const AABB& b);
 bool IsCollision(const AABB& aabb,const Sphere& sphere);
 bool IsCollision(const AABB& aabb,const Segment& segment);

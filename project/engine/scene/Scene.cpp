@@ -42,7 +42,7 @@ void Scene::ChangePhase(std::unique_ptr<Phase> nextPhase)
 void Scene::PrayBGM(Audio::SoundHandle bgmHundle)
 {
 
-    BGMHandle_ = Audio::GetInstance()->PlayAudio(bgmHundle, true, 0.25f, "BGM");
+    bgmHandle_ = Audio::GetInstance()->PlayAudio(bgmHundle, true, 0.25f, "BGM");
 
 }
 

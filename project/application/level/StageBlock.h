@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 
+using namespace F9Engine;
+
 /// <summary>
 /// 接地判定・壁判定を持つ汎用ステージブロック（プレハブ）クラス。
 /// Blenderレベルエディターの kBlock / kTerrain タイプに対応。
@@ -22,7 +24,7 @@ public:
     /// <summary>
     /// LevelObjectData から初期化する（レベルローダーから呼ばれる）
     /// </summary>
-    void Initialize(const LevelObjectData& data, F9Engine::Camera* camera);
+    void Initialize(const LevelObjectData& data, Camera* camera);
 
     /// <summary>
     /// 毎フレームの更新（ワールド三角形の再計算など）
@@ -35,14 +37,14 @@ public:
     void Draw();
 
     // ─── セッター ─────────────────────────────────────────────────────
-    void SetCamera(F9Engine::Camera* camera) { if (object_) object_->SetCamera(camera); }
+    void SetCamera(Camera* camera) { if (object_) object_->SetCamera(camera); }
     void SetDisabled(bool disabled) { disabled_ = disabled; }
     void SetCollisionEnabled(bool enabled) { isCollisionEnabled_ = enabled; }
     void SetOneway(bool oneway)            { isOneway_ = oneway; }
     void SetPrefabId(const std::string& id){ prefabId_ = id; }
-    void SetTranslate(const F9Engine::Vector3& pos) { if (object_) object_->SetTranslate(pos); }
-    void SetRotate(const F9Engine::Vector3& rot)    { if (object_) object_->SetRotate(rot); }
-    void SetScale(const F9Engine::Vector3& scl)     { if (object_) object_->SetScale(scl); }
+    void SetTranslate(const Vector3& pos) { if (object_) object_->SetTranslate(pos); }
+    void SetRotate(const Vector3& rot)    { if (object_) object_->SetRotate(rot); }
+    void SetScale(const Vector3& scl)     { if (object_) object_->SetScale(scl); }
 
     // ─── ゲッター ─────────────────────────────────────────────────────
     bool IsDisabled()          const { return disabled_; }
@@ -57,13 +59,13 @@ public:
     /// 接地/壁判定に使用するワールド三角形リストを返す。
     /// disabled_ または isCollisionEnabled_ == false の場合は空リストを返す。
     /// </summary>
-    const std::vector<F9Engine::Triangle>& GetWorldTriangles() const { return triangles_; }
+    const std::vector<Triangle>& GetWorldTriangles() const { return triangles_; }
 
-    F9Engine::Object3d* GetObject() const { return object_.get(); }
-    F9Engine::Vector3 GetPosition() const { return object_ ? object_->GetTranslate() : F9Engine::Vector3{ 0.0f, 0.0f, 0.0f }; }
+    Object3d* GetObject() const { return object_.get(); }
+    Vector3 GetPosition() const { return object_ ? object_->GetTranslate() : Vector3{ 0.0f, 0.0f, 0.0f }; }
 
 private:
-    std::unique_ptr<F9Engine::Object3d> object_ = nullptr;
+    std::unique_ptr<Object3d> object_ = nullptr;
 
     std::string     name_               = "";
     std::string     prefabId_           = "";     ///< 適用されたプレハブID
@@ -74,5 +76,5 @@ private:
     bool            isOneway_           = false;  ///< すり抜け足場フラグ（上から着地可・下から上昇通過可）
 
     /// キャッシュされたワールド空間三角形リスト
-    mutable std::vector<F9Engine::Triangle> triangles_;
+    mutable std::vector<Triangle> triangles_;
 };

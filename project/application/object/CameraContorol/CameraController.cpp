@@ -293,7 +293,7 @@ void CameraController::Update() {
     });
 #endif // USE_IMGUI
 
-    if (mode_ == CameraMode::RailCamera && railMover_ && railMover_->isRailSet()) {
+    if (mode_ == CameraMode::RailCamera && railMover_ && railMover_->IsRailSet()) {
         RailCamera();
     } else {
         AutoOffsetCamera();
@@ -355,7 +355,7 @@ void CameraController::RotateCamera() {
 
 void CameraController::RailCamera()
 {
-    if (!target_ || !railMover_ || !railMover_->isRailSet()) return;
+    if (!target_ || !railMover_ || !railMover_->IsRailSet()) return;
     railMover_->SyncWith(target_->GetRailMover());
     camera_->SetTranslate(railMover_->GetCurrentPosition());
 }
@@ -521,7 +521,7 @@ void CameraController::AutoOffsetCamera()
     Vector3 railFwd = { 0.0f, 0.0f, 1.0f };
 
     const RailMover* pMover = target_->GetRailMover();
-    const RailPath* rail = (pMover && pMover->isRailSet()) ? pMover->GetRailPath() : stageRail_;
+    const RailPath* rail = (pMover && pMover->IsRailSet()) ? pMover->GetRailPath() : stageRail_;
 
     if (rail && rail->GetPointCount() >= 2) {
         if (!rail->IsLoop() && rail->GetTotalLength() > 0.0f) {
@@ -552,7 +552,7 @@ void CameraController::AutoOffsetCamera()
             focusBasePos = { clampedRailPos.x, smoothedFocusY_, clampedRailPos.z };
             railFwd = rail->GetDirection(clampedT);
         } else {
-            railFwd = (pMover && pMover->isRailSet()) ? pMover->GetCurrentDirection() : rail->GetDirection(0.0f);
+            railFwd = (pMover && pMover->IsRailSet()) ? pMover->GetCurrentDirection() : rail->GetDirection(0.0f);
         }
     }
 

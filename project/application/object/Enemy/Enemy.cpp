@@ -142,7 +142,7 @@ void Enemy::ApplyColliderConfig() {
   radius_ = config_.collider.radius;
   hitPoints_ = Gauge<int32_t>{config_.combat.maxHP};
   if (auto *col = GetCollider()) {
-    col->initialize(this, radius_);
+    col->Initialize(this, radius_);
   }
 }
 
@@ -173,7 +173,7 @@ void Enemy::Initialize() {
       "GameEffects", "", object_->GetTransform(), 3, 10.0f, 0.0f);
 
   auto collider = std::make_unique<Collider>();
-  collider->initialize(this, radius_);
+  collider->Initialize(this, radius_);
   SetCollider(std::move(collider));
 
   object_->Update();

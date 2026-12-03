@@ -7,6 +7,8 @@
 #include "Vector2.h"
 #include "RailPath.h"
 
+using namespace F9Engine;
+
 /// <summary>
 /// レベルエディター（Blenderアドオン）からエクスポートされたJSONを
 /// ゲームエンジン側で表現するためのデータ構造定義ヘッダ
@@ -41,29 +43,29 @@ enum class LevelObjectType {
 struct LevelColliderData {
     enum class Shape { Box, Sphere, None };
     Shape  shape  = Shape::None;
-    F9Engine::Vector3 center = { 0.0f, 0.0f, 0.0f }; ///< ローカル中心オフセット
-    F9Engine::Vector3 size   = { 1.0f, 1.0f, 1.0f }; ///< Box: 半辺長 3軸 / Sphere: x=半径
+    Vector3 center = { 0.0f, 0.0f, 0.0f }; ///< ローカル中心オフセット
+    Vector3 size   = { 1.0f, 1.0f, 1.0f }; ///< Box: 半辺長 3軸 / Sphere: x=半径
 };
 
 // ─── トランスフォーム ─────────────────────────────────────────────────
 struct LevelTransform {
-    F9Engine::Vector3 translation = { 0.0f, 0.0f, 0.0f }; ///< ワールド位置（DX座標系）
-    F9Engine::Vector3 rotation    = { 0.0f, 0.0f, 0.0f }; ///< オイラー角（ラジアン, DX座標系）
-    F9Engine::Vector3 scale       = { 1.0f, 1.0f, 1.0f }; ///< スケール
+    Vector3 translation = { 0.0f, 0.0f, 0.0f }; ///< ワールド位置（DX座標系）
+    Vector3 rotation    = { 0.0f, 0.0f, 0.0f }; ///< オイラー角（ラジアン, DX座標系）
+    Vector3 scale       = { 1.0f, 1.0f, 1.0f }; ///< スケール
 };
 
 // ─── レールポイント ───────────────────────────────────────────────────
 struct LevelRailPoint {
-    F9Engine::Vector3 position;     ///< 制御点座標
-    F9Engine::Vector3 handleIn;     ///< 入りハンドル（絶対座標）
-    F9Engine::Vector3 handleOut;    ///< 出しハンドル（絶対座標）
+    Vector3 position;     ///< 制御点座標
+    Vector3 handleIn;     ///< 入りハンドル（絶対座標）
+    Vector3 handleOut;    ///< 出しハンドル（絶対座標）
     RailPath::InterpolationType type = RailPath::InterpolationType::Bezier; ///< 補間方式 (Linear / Bezier / CatmullRom)
 };
 
 // ─── PBD設定 ─────────────────────────────────────────────────────────
 struct LevelPbdData {
-    F9Engine::Vector3 startPos    = { 0.0f, 0.0f, 0.0f };  ///< 始点（DX座標系）
-    F9Engine::Vector3 endPos      = { 0.0f, 0.0f, 0.0f };  ///< 終点（DX座標系）
+    Vector3 startPos    = { 0.0f, 0.0f, 0.0f };  ///< 始点（DX座標系）
+    Vector3 endPos      = { 0.0f, 0.0f, 0.0f };  ///< 終点（DX座標系）
     int     numPoints   = 10;                     ///< ロープ: 分割数
     int     widthPoints = 8;                      ///< 布: 横分割数
     int     heightPoints= 8;                      ///< 布: 縦分割数
@@ -93,7 +95,7 @@ struct LevelObjectData {
     std::string     modelDir    = "resources";  ///< モデルフォルダパス
     std::string     texturePath = "";            ///< テクスチャパス（例: "resources/grass.png"）
     bool            disabled    = false;         ///< 無効化フラグ（trueならスキップ）
-    F9Engine::Vector2         railPos     = { 0.0f, 0.0f }; ///< レール配置時の2D座標 (t, offset)
+    Vector2         railPos     = { 0.0f, 0.0f }; ///< レール配置時の2D座標 (t, offset)
 
     // コライダー（Prop以外でoptional）
     LevelColliderData collider;
@@ -115,7 +117,7 @@ struct LevelObjectData {
     std::unordered_map<std::string, std::string> properties;
 
     // 地形等の動的頂点位置データ（DX座標系）
-    std::vector<F9Engine::Vector3> vertexPositions;
+    std::vector<Vector3> vertexPositions;
 
     // 地形等のポリゴン三角形インデックスデータ
     std::vector<uint32_t> indices;

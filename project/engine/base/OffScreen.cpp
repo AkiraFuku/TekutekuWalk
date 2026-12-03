@@ -18,9 +18,9 @@ namespace F9Engine {
 void OffScreen::Initialize() {
 
 
-    MaskMaterial_.textureFilePath = "resources/Mask/noise0.png";
-    TextureManager::GetInstance()->LoadTexture(MaskMaterial_.textureFilePath);
-    MaskMaterial_.maskTextureSrvIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(MaskMaterial_.textureFilePath);
+    maskMaterial_.textureFilePath = "resources/Mask/noise0.png";
+    TextureManager::GetInstance()->LoadTexture(maskMaterial_.textureFilePath);
+    maskMaterial_.maskTextureSrvIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(maskMaterial_.textureFilePath);
 
 
 
@@ -222,7 +222,7 @@ void OffScreen::Draw()
     srvManager->SetGraphicsRootDescriptorTable(1, depthSrvIndex);
 
     // [Param 2] マスクノイズテクスチャ (t2)
-    srvManager->SetGraphicsRootDescriptorTable(2, MaskMaterial_.maskTextureSrvIndex);
+    srvManager->SetGraphicsRootDescriptorTable(2, maskMaterial_.maskTextureSrvIndex);
 
     // [Param 3] メインマテリアル CBV (b0)
     commandList->SetGraphicsRootConstantBufferView(3, materialConstantBuffer_->GetGPUVirtualAddress());

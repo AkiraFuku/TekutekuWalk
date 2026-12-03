@@ -7,9 +7,11 @@
 #include <vector>
 
 namespace F9Engine { class Object3d; }
+
+using namespace F9Engine;
 struct Move {
-	F9Engine::Vector2 max;
-	F9Engine::Vector2 min;
+	Vector2 max;
+	Vector2 min;
 };
 namespace F9Engine { class Camera; }
 class Player;
@@ -41,8 +43,8 @@ struct CameraConfig {
 	} rendering;
 
 	struct ClearPhase {
-		F9Engine::Vector3 targetOffsetGoal = { 0.0f, 0.0f, -6.0f };
-		F9Engine::Vector3 clearOffset = { 0.0f, 1.0f, -5.0f };
+		Vector3 targetOffsetGoal = { 0.0f, 0.0f, -6.0f };
+		Vector3 clearOffset = { 0.0f, 1.0f, -5.0f };
 	} clearPhase;
 
 	struct EnemyFraming {
@@ -96,7 +98,7 @@ public:
 	/// <summary>
 	/// 初期化
 	/// </summary>
-	void Initialize(F9Engine::Camera* camera);
+	void Initialize(Camera* camera);
 
 	/// <summary>
 	/// 更新
@@ -130,7 +132,7 @@ public:
     }
     void SetDrawDistance(float distance);
     float GetDrawDistance() const { return config_.rendering.drawDistance; }
-    F9Engine::Camera* GetCamera() const { return camera_; }
+    Camera* GetCamera() const { return camera_; }
 
 	void Reset();
 	// シェイクを要求する関数（デフォルトで二次関数的な減衰イージングを指定）
@@ -148,30 +150,30 @@ public:
 	void TriggerClearFocus() { isClearPhase_ = true; }
 private:
 	// カメラ
-	F9Engine::Camera* camera_ = nullptr;
+	Camera* camera_ = nullptr;
     const RailPath* stageRail_ = nullptr; ///< ステージレール（自動オフセット計算用）
     CameraMode mode_ = CameraMode::AutoOffset; ///< デフォルトは自動オフセット計算カメラ
 	CameraConfig config_;
 
 	Player* target_ = nullptr;
 	const std::vector<std::unique_ptr<Enemy>>* enemies_ = nullptr;
-    F9Engine::Object3d* target = nullptr;
+    Object3d* target = nullptr;
     std::unique_ptr<RailMover> railMover_;
 	Rect moveArea_ = {0.0f, 100.0f, 0.0f, 100.0f};
-	F9Engine::Vector3 targetOffset_ = {0.0f, 0.0f, -15.0f};
-	F9Engine::Vector3 targetOffsetGoal_ = {0.0f, 0.0f, -15.0f};
+	Vector3 targetOffset_ = {0.0f, 0.0f, -15.0f};
+	Vector3 targetOffsetGoal_ = {0.0f, 0.0f, -15.0f};
 	bool isClearPhase_ = false;
-	F9Engine::Vector3 currentFocusPos_ = {0.0f, 0.0f, 0.0f};
+	Vector3 currentFocusPos_ = {0.0f, 0.0f, 0.0f};
 	bool isFocusInitialized_ = false;
 	float smoothedFocusY_ = 0.0f;
 	bool isYInitialized_ = false;
 	float currentExtraDistance_ = 0.0f;
-	F9Engine::Vector3 currentEnemyFocusOffset_ = {0.0f, 0.0f, 0.0f};
+	Vector3 currentEnemyFocusOffset_ = {0.0f, 0.0f, 0.0f};
 	float currentEnemyCamOffsetY_ = 0.0f;
 	float currentLandingFocusOffsetY_ = 0.0f;
 	float currentLandingCamOffsetY_ = 0.0f;
 	float currentLandingExtraDist_ = 0.0f;
-	F9Engine::Vector3 desetination_;
+	Vector3 desetination_;
 	static inline const float kInterpolationRate = 0.1f;                 //
 	static inline const float kVelocityBias = 30.0f;                     //
 	static inline const Rect targetMargin_ = {-9.0f, 9.0f, -5.0f, 5.0f}; // ターゲットのマージン
@@ -183,7 +185,7 @@ private:
     float shakeTimer_ = 0.0f;
     float shakeDuration_ = 0.0f; // 追加: シェイク開始時のトータル時間を記録
     float shakePower_ = 0.0f;
-    F9Engine::Vector3 shakeOffset_ = { 0.0f, 0.0f, 0.0f };
+    Vector3 shakeOffset_ = { 0.0f, 0.0f, 0.0f };
 
     // 追加: イージング関数を保存する変数
     std::function<float(float)> shakeEasing_ = nullptr;
