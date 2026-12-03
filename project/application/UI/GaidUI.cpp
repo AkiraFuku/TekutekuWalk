@@ -2,6 +2,9 @@
 #include "Player.h"
 #include "Sprite.h"
 
+using namespace F9Engine;
+
+
 void GaidUI::Initialize(Player* player)
 {
     player_ = player;

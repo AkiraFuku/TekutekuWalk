@@ -7,6 +7,9 @@
 #pragma comment(lib, "xinput.lib")
 #include <memory>
 #include "Singleton.h"
+
+namespace F9Engine {
+
 class Input : public Singleton<Input>
 {
 public:
@@ -146,3 +149,4 @@ private:
     bool isGameInputBlocked_ = false;
 };
 
+} // namespace F9Engine

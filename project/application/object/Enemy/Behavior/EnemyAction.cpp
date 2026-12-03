@@ -1,5 +1,8 @@
 #include "EnemyAction.h"
 #include "Enemy.h"
+
+using namespace F9Engine;
+
 void MoveAction::Execute(Enemy* enemy){
     // Player.cpp にあった移動ロジックをここに移譲
     enemy->Move(speed_);

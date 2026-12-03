@@ -12,6 +12,9 @@
 #include "imgui.h"
 #endif // USE_IMGUI
 
+namespace F9Engine {
+
+
 void OffScreen::Initialize() {
 
 
@@ -236,3 +239,5 @@ void OffScreen::Draw()
 
 void OffScreen::SetMaskMaterial(std::string textureFilePath)
 {}
+
+} // namespace F9Engine

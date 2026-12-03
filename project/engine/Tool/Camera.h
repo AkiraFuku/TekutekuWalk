@@ -6,6 +6,9 @@
 #include <wrl/client.h>
 #include <d3d12.h>
 
+namespace F9Engine {
+
+
 class Camera
 {
 public:
@@ -108,3 +111,5 @@ private:
     void UpdateCameraBuffer();
 
 };
+
+} // namespace F9Engine

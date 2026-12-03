@@ -7,6 +7,9 @@
 #include "Vector3.h"
 #include "Vector2.h"
 
+namespace F9Engine {
+
+
 //#include "Transform.h"
 struct EulerTransform;
 struct QuaternionTransform;
@@ -174,3 +177,5 @@ inline T Lerp(const T& v1, const T& v2, float t)
 Vector2 Normalize(const Vector2& v);
 Vector2 operator+(const Vector2& v1, const Vector2& v2);
 Vector2 operator-(const Vector2& v1, const Vector2& v2);
+
+} // namespace F9Engine

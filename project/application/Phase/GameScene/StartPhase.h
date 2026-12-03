@@ -10,10 +10,10 @@ class StartPhase : public Phase
 public:
     ~StartPhase() override = default;
 
-    void Initialize(Scene* scene) override;
-    void Update(Scene* scene) override;
-    void Draw(Scene* scene) override;
-    void Finalize(Scene* scene) override;
+    void Initialize(F9Engine::Scene* scene) override;
+    void Update(F9Engine::Scene* scene) override;
+    void Draw(F9Engine::Scene* scene) override;
+    void Finalize(F9Engine::Scene* scene) override;
 
 private:
     // プレイヤーの移動入力が行われているかを判定
@@ -27,14 +27,14 @@ private:
     const float kWaitDuration_ = 0.5f;  // 到着後の短いタメ（秒）
     const float kFadeDuration_ = 0.8f;  // フェードイン時間（秒）
 
-    Vector3 startWorldPos_{};
-    Vector3 targetWorldPos_{};
-    Vector2 targetRailPos_{};
-    Vector3 forwardDir_{ 0.0f, 0.0f, 1.0f };
+    F9Engine::Vector3 startWorldPos_{};
+    F9Engine::Vector3 targetWorldPos_{};
+    F9Engine::Vector2 targetRailPos_{};
+    F9Engine::Vector3 forwardDir_{ 0.0f, 0.0f, 1.0f };
     bool isArrived_ = false;
 
     // 画面上部を左から右へ流れる演出スプライト
-    std::unique_ptr<Sprite> bannerSprite_;
+    std::unique_ptr<F9Engine::Sprite> bannerSprite_;
     float bannerStartY_ = 100.0f;
     float bannerStartX_ = -200.0f;
     float bannerEndX_ = 1480.0f;

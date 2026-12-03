@@ -15,6 +15,9 @@
 #include <optional>
 #include "RenderTypes.h"
 
+namespace F9Engine {
+
+
 class Animation;
 class Object3d
 {
@@ -244,3 +247,5 @@ private:
     float curvature_ = -1.0f; // 個別湾曲率 (負数ならグローバルを使用)
 
 };
+
+} // namespace F9Engine

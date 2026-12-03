@@ -2,6 +2,9 @@
 #include <wrl.h>
 #include <memory>
 #include "Singleton.h"
+
+namespace F9Engine {
+
 class ImGuiManager : public Singleton<ImGuiManager>
 {
 public:
@@ -29,3 +32,4 @@ private:
    
 };
 
+} // namespace F9Engine

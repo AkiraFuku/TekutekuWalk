@@ -8,6 +8,9 @@
 #include "EffectManager.h"
 #include <cmath>
 
+using namespace F9Engine;
+
+
 void NormalMoveAction::Execute(Player* player) {
     // Player.cpp にあった移動ロジックをここに移譲
     player->Move(speed_);

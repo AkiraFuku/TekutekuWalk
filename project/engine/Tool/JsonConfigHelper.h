@@ -3,6 +3,9 @@
 #include "Logger.h"
 #include <string>
 
+namespace F9Engine {
+
+
 /// <summary>
 /// JsonManager を使った設定の読み込み・保存の定型処理を共通化するテンプレート群
 /// </summary>
@@ -45,3 +48,5 @@ bool SaveConfig(const std::string& filePath,
 }
 
 } // namespace JsonConfigHelper
+
+} // namespace F9Engine

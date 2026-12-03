@@ -1,5 +1,8 @@
 #include "NumberTex.h"
 #include "TextureManager.h"
+
+using namespace F9Engine;
+
 std::vector<std::string>& numberTextureRegistration() {
     static std::vector<std::string> filePaths;
     if (filePaths.empty()) {

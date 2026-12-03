@@ -14,6 +14,9 @@
 #include "imgui.h"
 #endif
 
+namespace F9Engine {
+
+
 void PrimitiveDrawer::AddPSO() {
 #ifdef USE_LINE
     PsoConfig config{};
@@ -359,3 +362,5 @@ void PrimitiveDrawer::DrawImGui() {
     }
 #endif // USE_IMGUI
 }
+
+} // namespace F9Engine

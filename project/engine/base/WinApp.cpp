@@ -7,6 +7,9 @@
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 #endif // USE_IMGUI
 
+namespace F9Engine {
+
+
 bool WinApp::ShouldHideCursor()
 {
 #if defined(NDEBUG)
@@ -157,3 +160,5 @@ bool WinApp::ProcessMessage()
     return false;
 }
 ;
+
+} // namespace F9Engine

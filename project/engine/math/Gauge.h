@@ -5,6 +5,9 @@
 
 #include "GameMath.h"
 
+namespace F9Engine {
+
+
 /// <summary>
 /// 数値型（整数型または浮動小数点数型）のみを許可するコンセプト
 /// </summary>
@@ -99,3 +102,5 @@ private:
     T current_;
     T max_;
 };
+
+} // namespace F9Engine

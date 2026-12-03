@@ -8,7 +8,7 @@
 #include "Sprite.h"
 #include "Singleton.h"
 
-class Fade : public Singleton<Fade> {
+class Fade : public F9Engine::Singleton<Fade> {
 public:
     enum class Status {
         None,   // フェードしていない
@@ -16,7 +16,7 @@ public:
         FadeOut // フェードアウト中 (0 -> 1)
     };
 
-    friend class Singleton<Fade>;
+    friend class F9Engine::Singleton<Fade>;
     friend struct std::default_delete<Fade>;
 
     void Initialize();
@@ -36,12 +36,12 @@ protected:
     ~Fade() override = default;
 
 private:
-    std::unique_ptr<Sprite> sprite_;
+    std::unique_ptr<F9Engine::Sprite> sprite_;
 
     // フェード用PSOを登録する
     void RegisterFadePso();
 
-    const float kDeltaTime_ = DXCommon::kDeltaTime; // デルタタイム[cite: 2, 3]
+    const float kDeltaTime_ = F9Engine::DXCommon::kDeltaTime; // デルタタイム[cite: 2, 3]
     bool fading_ = false;
     Status status_ = Status::None;
     float alpha_ = 0.0f;

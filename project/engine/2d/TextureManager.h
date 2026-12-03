@@ -7,6 +7,9 @@
 #include"d3dx12.h"
 #include "Singleton.h"
 
+namespace F9Engine {
+
+
 class DXCommon;
 
 class TextureManager : public Singleton<TextureManager>
@@ -56,3 +59,4 @@ public: // 外部入出力
 
 };
 
+} // namespace F9Engine

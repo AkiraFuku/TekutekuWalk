@@ -5,6 +5,9 @@
 #include "PlayerState.h"
 #include "EnemyState.h"
 
+using namespace F9Engine;
+
+
 TestEnemy::TestEnemy() {
 }
 

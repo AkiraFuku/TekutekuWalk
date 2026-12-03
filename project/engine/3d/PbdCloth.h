@@ -13,6 +13,9 @@
 #include "PbdSolver.h"
 #include "Camera.h"
 
+namespace F9Engine {
+
+
 class PbdCloth {
 public:
     struct VertexData {
@@ -114,3 +117,5 @@ private:
     uint32_t textureIndex_ = 0;
     bool isVisible_ = true;
 };
+
+} // namespace F9Engine

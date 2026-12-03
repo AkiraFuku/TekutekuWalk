@@ -10,6 +10,9 @@
 #include <dxcapi.h> // IDxcBlobのために推奨
 #include "Singleton.h"
 
+namespace F9Engine {
+
+
 
 // 追加：シェーダーの種類を定義
 enum class ShaderType {
@@ -181,3 +184,5 @@ private:
     std::vector<D3D12_STATIC_SAMPLER_DESC> staticSamplers_;
     D3D12_ROOT_SIGNATURE_FLAGS flags_ = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
 };
+
+} // namespace F9Engine

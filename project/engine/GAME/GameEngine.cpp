@@ -4,6 +4,9 @@
 #include "Fade.h"
 #include "EditorManager.h"
 #include <cstdint>
+
+namespace F9Engine {
+
 void GameEngine::Initialize() {
 
     Framework::Initialize();
@@ -50,3 +53,5 @@ void GameEngine::Draw() {
 
 
 }
+
+} // namespace F9Engine

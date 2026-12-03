@@ -4,6 +4,9 @@
 #include <numbers>
 #include "MathFunction.h"
 
+namespace F9Engine {
+
+
 void EffectManager::TriggerEffect(PostEffectFlag flag, float duration, std::function<void(float progress)> onUpdate)
 {
     // オフスクリーン側でフラグを有効化
@@ -68,3 +71,5 @@ std::function<void(float)> EffectManager::CreateRadialBlurImpulseFunctional(floa
         OffScreen::GetInstance()->SetBlurWidth(maxBlurWidth * impulse);
         };
 }
+
+} // namespace F9Engine

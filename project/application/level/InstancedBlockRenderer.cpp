@@ -11,6 +11,9 @@
 #include "MathFunction.h"
 #include <cassert>
 
+using namespace F9Engine;
+
+
 void InstancedBlockRenderer::Initialize()
 {
     if (isInitialized_) return;

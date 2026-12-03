@@ -29,14 +29,14 @@ public:
     }
 
     // 現在の座標を取得
-    Vector3 GetCurrentPosition() const {
+    F9Engine::Vector3 GetCurrentPosition() const {
         if (!path_) return { 0,0,0 };
         return path_->GetPosition(GetProgress()); // localProgress_ ではなく GetProgress() を使う
     }
 
     // 現在の進行方向（向き）を取得
-    Vector3 GetCurrentDirection() const {
-        return path_ ? path_->GetDirection(GetProgress()) : Vector3{ 0,0,1 };
+    F9Engine::Vector3 GetCurrentDirection() const {
+        return path_ ? path_->GetDirection(GetProgress()) : F9Engine::Vector3{ 0,0,1 };
     }
 
     void SetProgress(float t) {

@@ -10,6 +10,9 @@
 #include "Enemy.h"
 #include "StageManager.h"
 
+using namespace F9Engine;
+
+
 void PlayPhase::Initialize(Scene* scene)
 {}
 

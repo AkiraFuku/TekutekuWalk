@@ -8,6 +8,9 @@
 #include"imgui_impl_win32.h"
 #endif // USE_IMGUI
 
+namespace F9Engine {
+
+
 void ImGuiManager::Initialize() {
     #ifdef USE_IMGUI
 
@@ -102,3 +105,5 @@ void ImGuiManager::ToggleShow() {
     isShow_ = !isShow_;
     WinApp::GetInstance()->RefreshCursor();
 }
+
+} // namespace F9Engine

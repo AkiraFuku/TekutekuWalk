@@ -14,6 +14,9 @@
 #include "Collider.h"
 #include "Input.h"
 
+using namespace F9Engine;
+
+
 bool StartPhase::HasMovementInput() const
 {
     Input* input = Input::GetInstance();

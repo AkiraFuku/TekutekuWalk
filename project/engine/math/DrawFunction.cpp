@@ -3,6 +3,9 @@
 #include<algorithm>
 #include <functional>
 
+namespace F9Engine {
+
+
 
 /// <summary>
 /// 正射影ベクトル
@@ -391,3 +394,5 @@ bool CheckRayTriangle(const Ray& ray, const Triangle& triangle, float* outDistan
 
     return false;
 }
+
+} // namespace F9Engine

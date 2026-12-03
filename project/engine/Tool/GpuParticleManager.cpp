@@ -6,6 +6,9 @@
 #include <cstring>
 #include <algorithm>
 
+namespace F9Engine {
+
+
 namespace {
 size_t Align256(size_t size) {
     return (size + 255) & ~size_t(255);
@@ -714,3 +717,5 @@ void GpuParticleManager::Draw() {
         }
     }
 }
+
+} // namespace F9Engine

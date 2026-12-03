@@ -21,6 +21,9 @@
 #include "JsonManager.h"
 #endif
 
+using namespace F9Engine;
+
+
 ClearScene::ClearScene() = default;
 ClearScene::~ClearScene() = default;
 

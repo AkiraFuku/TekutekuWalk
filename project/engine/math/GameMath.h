@@ -1,6 +1,9 @@
 #pragma once
 #include <cstddef>
 
+namespace F9Engine {
+
+
 /// <summary>
 /// 値を [minVal, maxVal] の範囲に制限する
 /// </summary>
@@ -56,3 +59,5 @@ template <typename T>
 bool IsInRange(T value, T minVal, T maxVal) {
     return (minVal <= value) && (value <= maxVal);
 }
+
+} // namespace F9Engine

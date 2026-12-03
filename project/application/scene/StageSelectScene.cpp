@@ -14,6 +14,9 @@
 #include <numbers>
 #include <cmath>
 
+using namespace F9Engine;
+
+
 StageSelectScene::StageSelectScene() = default;
 StageSelectScene::~StageSelectScene() = default;
 

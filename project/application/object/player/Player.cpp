@@ -25,6 +25,9 @@
 #include "EditorManager.h"
 #include <numbers>
 
+using namespace F9Engine;
+
+
 Player::Player() = default;
 Player::~Player() = default;
 

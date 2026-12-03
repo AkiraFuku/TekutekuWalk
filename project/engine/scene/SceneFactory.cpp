@@ -5,6 +5,9 @@
 #include "StageSelectScene.h"
 #include "GameOverScene.h"
 #include "ClearScene.h"
+
+namespace F9Engine {
+
 std::unique_ptr<Scene> SceneFactory::CreateScene(const std::string& sceneName)
 {
     std::unique_ptr<Scene> scene = nullptr;
@@ -30,3 +33,5 @@ std::unique_ptr<Scene> SceneFactory::CreateScene(const std::string& sceneName)
 
     return scene;
 }
+
+} // namespace F9Engine

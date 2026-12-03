@@ -2,6 +2,9 @@
 #include "DXCommon.h"
 #include "StringUtility.h"
 #include "SrvManager.h"
+
+namespace F9Engine {
+
 uint32_t TextureManager::kSRVIndexTop = 1;
 
 void TextureManager::Initialize() {
@@ -147,3 +150,5 @@ const DirectX::Image TextureManager::GetImage(const std::string& filePath) const
 
     return *image.GetImage(0, 0, 0);
 }
+
+} // namespace F9Engine

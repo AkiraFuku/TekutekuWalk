@@ -7,6 +7,9 @@
 #include "CameraManager.h"
 #include "SkyBox.h"
 #include "Singleton.h"
+
+namespace F9Engine {
+
 class Object3dCommon : public Singleton<Object3dCommon>
 {
     friend class Singleton<Object3dCommon>;
@@ -63,3 +66,4 @@ private:
     void CreatePSO();
 };
 
+} // namespace F9Engine

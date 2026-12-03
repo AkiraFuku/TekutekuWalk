@@ -3,6 +3,9 @@
 #include <string>
 #include "Vector3.h"
 
+namespace F9Engine {
+
+
 struct Vector4 {
     float x;
     float y;
@@ -33,4 +36,4 @@ inline Vector3 Transform(const Vector3& v, const Matrix4x4& mat) {
     return out;
 }
 
-
+} // namespace F9Engine

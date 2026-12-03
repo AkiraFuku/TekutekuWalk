@@ -39,7 +39,7 @@ public:
     /// queryPos に対象オブジェクト（プレイヤー等）の座標を渡す。
     /// 侵入/退出イベントが発生した場合、登録済みコールバックを呼ぶ。
     /// </summary>
-    void Update(const Vector3& queryPos);
+    void Update(const F9Engine::Vector3& queryPos);
 
     // ─── セッター ──────────────────────────────────────────────────
     /// 発火時に呼ばれるコールバックを設定する
@@ -59,7 +59,7 @@ public:
 
 private:
     /// 座標が判定領域内にあるか
-    bool ContainsPoint(const Vector3& point) const;
+    bool ContainsPoint(const F9Engine::Vector3& point) const;
 
     std::string     name_       = "";
     std::string     eventName_  = "";
@@ -71,8 +71,8 @@ private:
 
     // 形状定義（LevelColliderData を流用）
     LevelColliderData::Shape shape_ = LevelColliderData::Shape::Box;
-    Vector3 worldCenter_ = { 0.0f, 0.0f, 0.0f }; ///< ワールド中心
-    Vector3 halfExtents_ = { 1.0f, 1.0f, 1.0f }; ///< Box: 半辺長 / Sphere: x=半径
+    F9Engine::Vector3 worldCenter_ = { 0.0f, 0.0f, 0.0f }; ///< ワールド中心
+    F9Engine::Vector3 halfExtents_ = { 1.0f, 1.0f, 1.0f }; ///< Box: 半辺長 / Sphere: x=半径
 
     /// イベント発火時コールバック
     TriggerCallback callback_ = nullptr;

@@ -6,6 +6,9 @@
 #include <cstring>
 #include <cassert>
 
+namespace F9Engine {
+
+
 void PbdCloth::Initialize(const Vector3& startPos, const Vector3& endPos, int width, int height,
                           float k, float dt, float kDamping, const Vector3& gravity) {
     // 物理シミュレータ初期化
@@ -211,3 +214,5 @@ void PbdCloth::SetEnableLighting(bool enable) {
         materialData_->enableLighting = enable ? 1 : 0;
     }
 }
+
+} // namespace F9Engine

@@ -8,6 +8,9 @@
 #include "GpuParticleManager.h"
 #include <cmath>
 
+using namespace F9Engine;
+
+
 namespace {
 bool HandleAttackOrDropCommand(Player *player, IPlayerState *state,
                                IPlayerFactory *factory, CommandType type) {

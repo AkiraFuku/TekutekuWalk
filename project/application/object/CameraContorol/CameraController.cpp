@@ -17,6 +17,9 @@
 
 using namespace std;
 
+using namespace F9Engine;
+
+
 CameraController::CameraController() = default;
 CameraController::~CameraController() = default;
 

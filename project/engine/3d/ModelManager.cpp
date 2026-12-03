@@ -1,6 +1,9 @@
 #include "ModelManager.h"
 #include "TextureManager.h"
 
+namespace F9Engine {
+
+
 void ModelManager::Initialize() {
  
 
@@ -125,3 +128,5 @@ void ModelManager::RegisterModel(const std::string& modelName, std::shared_ptr<M
     model->SetName(modelName);
     models[modelName] = std::move(model);
 }
+
+} // namespace F9Engine

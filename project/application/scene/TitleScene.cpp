@@ -15,6 +15,9 @@
 #include "JsonManager.h"
 #include <cmath>
 
+using namespace F9Engine;
+
+
 TitleScene::TitleScene() = default;
 TitleScene::~TitleScene() = default;
 

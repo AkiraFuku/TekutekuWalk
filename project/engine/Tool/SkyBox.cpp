@@ -5,6 +5,9 @@
 #include "DXCommon.h"
 #include "MathFunction.h"
 
+namespace F9Engine {
+
+
 void SkyBox::Initialize()
 {
 
@@ -215,3 +218,5 @@ void SkyBox::SetTextureByFilePath(const std::string& textureFilePath)
     textureIndex_ = TextureManager::GetInstance()->GetTextureIndexByFilePath(textureFilePath);
 
 }
+
+} // namespace F9Engine

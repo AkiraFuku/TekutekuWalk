@@ -26,6 +26,9 @@
 #include <format>
 #include <cmath>
 
+using namespace F9Engine;
+
+
 Enemy::Enemy() = default;
 Enemy::~Enemy() = default;
 

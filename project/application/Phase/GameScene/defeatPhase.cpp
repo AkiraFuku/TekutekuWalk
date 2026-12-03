@@ -20,6 +20,9 @@
 #include "EditorManager.h"
 #endif
 
+using namespace F9Engine;
+
+
 void defeatPhase::Initialize(Scene* scene)
 {
     isTransitioning_ = false;

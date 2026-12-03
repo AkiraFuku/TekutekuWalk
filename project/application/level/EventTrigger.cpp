@@ -2,6 +2,9 @@
 #include "PrimitiveDrawer.h"
 #include <cmath>
 
+using namespace F9Engine;
+
+
 void EventTrigger::Initialize(const LevelObjectData& data)
 {
     name_      = data.name;

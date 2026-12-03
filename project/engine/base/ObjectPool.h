@@ -4,6 +4,9 @@
 #include <utility>
 #include <vector>
 
+namespace F9Engine {
+
+
 /// <summary>
 /// オブジェクトを事前確保して貸出・返却（再利用）を行う汎用オブジェクトプール
 /// </summary>
@@ -123,3 +126,5 @@ private:
 
     std::vector<Slot> slots_;
 };
+
+} // namespace F9Engine

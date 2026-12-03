@@ -1,6 +1,9 @@
 #include "InputHandler.h"
 #include "Input.h"
 #include "Vector2.h"
+
+using namespace F9Engine;
+
 std::vector<std::unique_ptr<ICommand>> InputHandler::HandleInput()
 {
     std::vector<std::unique_ptr<ICommand>> commands;

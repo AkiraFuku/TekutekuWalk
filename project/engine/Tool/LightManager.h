@@ -9,6 +9,9 @@
 #include "RenderTypes.h"
 #include "Singleton.h"
 
+namespace F9Engine {
+
+
 class LightManager : public Singleton<LightManager>
 {
 public:
@@ -148,3 +151,5 @@ private:
     Microsoft::WRL::ComPtr<ID3D12Resource> indirectArgumentsBuffer_;
     IndirectArguments* indirectData_ = nullptr;
 };
+
+} // namespace F9Engine

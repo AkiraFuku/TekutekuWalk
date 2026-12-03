@@ -8,6 +8,9 @@
 #include "EditorManager.h"
 #include "Input.h"
 
+namespace F9Engine {
+
+
 // Sceneクラスに共通関数として作ると便利です
 void Scene::ChangeActiveCamera(Camera* targetCamera) {
     activeCamera_ = targetCamera;
@@ -76,3 +79,5 @@ bool Scene::BeginSimulationFrame()
     isSimulatedThisFrame_ = allow;
     return allow;
 }
+
+} // namespace F9Engine

@@ -5,6 +5,9 @@
 #include "Vector2.h"
 #include "MathFunction.h"
 
+namespace F9Engine {
+
+
 // 質点構造体
 struct PbdPoint {
     Vector3 position;
@@ -84,3 +87,5 @@ private:
     std::vector<PbdConstraint> constraints_;     // 隣接距離制約
     std::vector<PbdConstraint> bendConstraints_; // 曲げ制約
 };
+
+} // namespace F9Engine

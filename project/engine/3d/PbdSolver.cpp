@@ -1,6 +1,9 @@
 #include "PbdSolver.h"
 #include <cmath>
 
+namespace F9Engine {
+
+
 void PbdSolver::InitializeGrid(const Vector3& startPos, const Vector3& endPos, int width, int height, float k, float dt, float kDamping, const Vector3& gravity) {
     points_.clear();
     constraints_.clear();
@@ -311,3 +314,5 @@ void PbdSolver::VelocityDamping() {
         }
     }
 }
+
+} // namespace F9Engine

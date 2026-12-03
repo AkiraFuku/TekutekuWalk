@@ -3,6 +3,9 @@
 #include "AbstractSceneFactory.h"
 #include <memory>
 #include "Singleton.h"
+
+namespace F9Engine {
+
 class SceneManager : public Singleton<SceneManager>
 {
 protected:
@@ -33,3 +36,5 @@ private:
     AbstractSceneFactory* sceneFactory_ = nullptr;
 
 };
+
+} // namespace F9Engine

@@ -4,6 +4,9 @@
 #include <dxgi1_6.h>
 #include <wrl.h>
 
+namespace F9Engine {
+
+
 D3DResourceLeakChecker::~D3DResourceLeakChecker(){
       // D3D12デバッグレイヤーを有効にしている場合、リソースのリークをチェック
         Microsoft::WRL::ComPtr<IDXGIDebug1> debug;
@@ -15,3 +18,5 @@ D3DResourceLeakChecker::~D3DResourceLeakChecker(){
        
         }
 }
+
+} // namespace F9Engine

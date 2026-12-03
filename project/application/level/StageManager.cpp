@@ -7,6 +7,9 @@
 #include "InstancedBlockRenderer.h"
 #include <Windows.h>   // OutputDebugStringA
 
+using namespace F9Engine;
+
+
 // ─────────────────────────────────────────────────────────────────────
 // Load / Hot Reload
 // ─────────────────────────────────────────────────────────────────────

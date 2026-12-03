@@ -1,6 +1,9 @@
 #include "PlayerState.h"
 #include "Player.h"
 
+using namespace F9Engine;
+
+
 void IPlayerState::Initialize(Player* player) {
     if (factory_) {
         // Factory からそれぞれの Action を組み立て

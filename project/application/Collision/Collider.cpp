@@ -4,6 +4,9 @@
 #include "PrimitiveDrawer.h"
 #include "RotateFunction.h"
 
+using namespace F9Engine;
+
+
 void Collider::initialize(GameObject *owner, float radius) {
   owner_ = owner;
   category_ = owner->GetCategory();

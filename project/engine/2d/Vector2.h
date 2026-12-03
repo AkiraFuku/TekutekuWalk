@@ -2,6 +2,9 @@
 
 #include <cstdint>
 
+namespace F9Engine {
+
+
 struct Vector2{
     float x, y;
 
@@ -37,3 +40,5 @@ struct int2
     bool operator!=(const int2& target);
 
 };
+
+} // namespace F9Engine

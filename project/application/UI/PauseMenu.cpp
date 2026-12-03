@@ -8,6 +8,9 @@
 #include <algorithm>
 #include <cmath>
 
+using namespace F9Engine;
+
+
 void PauseMenu::Initialize(GameScene* gameScene)
 {
     gameScene_ = gameScene;

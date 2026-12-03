@@ -7,8 +7,8 @@ class PlayPhase : public Phase
 {
 public:
     ~PlayPhase() override = default;
-    void Initialize(Scene* scene) override;
-    void Update(Scene* scene) override;
-    void Draw(Scene* scene) override;
-    void Finalize(Scene* scene) override;
+    void Initialize(F9Engine::Scene* scene) override;
+    void Update(F9Engine::Scene* scene) override;
+    void Draw(F9Engine::Scene* scene) override;
+    void Finalize(F9Engine::Scene* scene) override;
 };

@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <cmath>
 
+using namespace F9Engine;
+
+
 void RailPath::Update()
 {
     if (isDirty_) {

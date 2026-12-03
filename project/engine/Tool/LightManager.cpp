@@ -11,6 +11,9 @@
 #include "EditorManager.h"
 #endif
 
+namespace F9Engine {
+
+
 void LightManager::Finalize() {
     if (indirectArgumentsBuffer_ && indirectData_) {
         indirectArgumentsBuffer_->Unmap(0, nullptr);
@@ -517,3 +520,5 @@ void LightManager::CreateStructuredBuffer(size_t sizeInBytes, Microsoft::WRL::Co
 void LightManager::CreateConstBuffer(size_t sizeInBytes, Microsoft::WRL::ComPtr<ID3D12Resource>& resource) {
     resource = DXCommon::GetInstance()->CreateBufferResource(sizeInBytes);
 }
+
+} // namespace F9Engine

@@ -7,6 +7,9 @@
 #include "Object3dCommon.h"
 #include <cmath>
 #include <format>
+
+namespace F9Engine {
+
 Camera::Camera()
     :worldTransform_({ {1.0f,1.0f,1.0f},{0.0f,0.0f,0.0f},{0.0f,0.0f,0.0f} })
     , fovY(1.047f) // 60度 (約1.047 rad)
@@ -241,3 +244,4 @@ void Camera::UpdateCameraBuffer()
     cameraData_->cameraForward = Normalize(forward);
 }
 
+} // namespace F9Engine

@@ -13,6 +13,9 @@
 #include "EditorManager.h"
 #endif
 
+using namespace F9Engine;
+
+
 void Coin::LoadGlobalConfig(const std::string& filePath) {
     auto jsonMgr = JsonManager::GetInstance();
     if (!jsonMgr->Load("GameObjectsConfig", filePath)) {

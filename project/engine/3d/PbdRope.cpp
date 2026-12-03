@@ -1,6 +1,9 @@
 #include "PbdRope.h"
 #include "PrimitiveDrawer.h"
 
+namespace F9Engine {
+
+
 void PbdRope::Initialize(const Vector3& startPos, const Vector3& endPos, int numPoints,
                          float k, float dt, float kDamping, const Vector3& gravity) {
     solver_.InitializeRope(startPos, endPos, numPoints, k, dt, kDamping, gravity);
@@ -22,3 +25,5 @@ void PbdRope::Draw() {
         drawer->DrawLine(points[i][0].position, points[i + 1][0].position, color_);
     }
 }
+
+} // namespace F9Engine

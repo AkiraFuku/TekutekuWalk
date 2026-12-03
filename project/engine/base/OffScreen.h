@@ -8,6 +8,9 @@
 #include "PSOManager.h"
 #include "Singleton.h"
 
+namespace F9Engine {
+
+
 
 struct BlurParam
 {
@@ -180,3 +183,5 @@ struct Material
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState;
 };
+
+} // namespace F9Engine

@@ -1,6 +1,9 @@
 #pragma once
 #include "Vector2.h"
 #include "Vector3.h"
+
+namespace F9Engine {
+
 struct Quaternion{
 	float x=0;
 	float y=0;
@@ -24,3 +27,5 @@ Quaternion EulerToQuaternion(const Vector3& euler);
 Vector3 QuaternionToEuler(const Quaternion& quaternion);
 
 //void  QuaternionScreenPrintf(Vector2 pos,const Quaternion& quaternion, const char* label);
+
+} // namespace F9Engine

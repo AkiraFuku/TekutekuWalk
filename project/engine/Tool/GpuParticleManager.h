@@ -16,6 +16,9 @@
 #include <unordered_map>
 #include "Singleton.h"
 
+namespace F9Engine {
+
+
 class GpuParticleManager : public Singleton<GpuParticleManager> {
 public:
     static constexpr uint32_t kMaxParticles = 1024;
@@ -268,3 +271,5 @@ private:
 
     float totalTime_ = 0.0f;
 };
+
+} // namespace F9Engine

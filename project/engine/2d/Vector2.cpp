@@ -1,5 +1,8 @@
 #include "Vector2.h"
 
+namespace F9Engine {
+
+
 Vector2 Vector2::operator+(const Vector2& target)
 {
     return { x + target.x,y + target.y };
@@ -143,3 +146,5 @@ bool int2::operator==(const int2& target)
 	if (y != target.y)return false;
     return true;
 }
+
+} // namespace F9Engine

@@ -7,6 +7,9 @@
 #include "OffScreen.h"
 #include <functional>
 #include "Singleton.h"
+
+namespace F9Engine {
+
 // アニメーション付きエフェクトのリクエスト構造体
 struct EffectRequest {
     PostEffectFlag flag;
@@ -57,3 +60,4 @@ private:
 
 };
 
+} // namespace F9Engine

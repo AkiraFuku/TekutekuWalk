@@ -1,5 +1,8 @@
 #include "RailMover.h"
 
+using namespace F9Engine;
+
+
 void RailMover::Advance(float speed) {
     if (!path_) return;
     if (speed > 0) currentDir_ = MoveDirection::Forward;

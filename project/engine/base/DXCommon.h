@@ -15,6 +15,9 @@
 #include <memory>
 #include "Singleton.h"
 
+namespace F9Engine {
+
+
 class DXCommon : public Singleton<DXCommon> {
 public:
     friend class Singleton<DXCommon>;
@@ -206,3 +209,5 @@ private:
     // フェンス値
     uint64_t fenceValue_ = 0;
 };
+
+} // namespace F9Engine

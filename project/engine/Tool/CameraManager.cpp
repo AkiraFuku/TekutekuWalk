@@ -1,5 +1,8 @@
 #include "CameraManager.h"
 
+namespace F9Engine {
+
+
 void CameraManager::RegisterCamera(const std::string& name, Camera* camera)
 {
     if (camera != nullptr) {
@@ -73,3 +76,5 @@ Camera* CameraManager::GetActiveCamera() const
     // ゲームカメラを返す
     return GetActiveGameCamera();
 }
+
+} // namespace F9Engine

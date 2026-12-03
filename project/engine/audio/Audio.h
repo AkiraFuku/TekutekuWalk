@@ -10,6 +10,9 @@
 #include <cstdint>
 #include "Singleton.h"
 
+namespace F9Engine {
+
+
 
 class Audio : public Singleton<Audio>
 {
@@ -85,3 +88,5 @@ private:
 
     static std::unique_ptr<Audio> instance;
 };
+
+} // namespace F9Engine

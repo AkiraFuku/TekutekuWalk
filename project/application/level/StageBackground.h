@@ -42,7 +42,7 @@ public:
         float       propDepth    = 2.6f;   ///< PropLineの標準奥行き
         uint32_t    seed         = 42;     ///< PropLine用乱数シード
         std::string texturePath  = "resources/white.png";
-        Vector4     color        = { 0.40f, 0.72f, 0.42f, 1.0f };
+        F9Engine::Vector4     color        = { 0.40f, 0.72f, 0.42f, 1.0f };
     };
 
     /// <summary>背景全体の構成設定</summary>
@@ -65,7 +65,7 @@ public:
     static Config ParseConfigFromProperties(const std::unordered_map<std::string, std::string>& props);
 
     /// <summary>レールと設定から背景メッシュを生成して初期化する</summary>
-    void Initialize(const RailPath* rail, Camera* camera, const Config& config);
+    void Initialize(const RailPath* rail, F9Engine::Camera* camera, const Config& config);
 
     /// <summary>毎フレーム更新</summary>
     void Update();
@@ -73,14 +73,14 @@ public:
     /// <summary>全レイヤー描画（遠景のため距離カリングなし）</summary>
     void Draw();
 
-    void SetCamera(Camera* camera);
+    void SetCamera(F9Engine::Camera* camera);
     bool IsEnabled() const { return config_.enabled && !layerObjects_.empty(); }
 
 private:
     struct RailSample {
-        Vector3 pos;
-        Vector3 fwd;
-        Vector3 farDir;   ///< カメラから見て奥側の単位水平ベクトル
+        F9Engine::Vector3 pos;
+        F9Engine::Vector3 fwd;
+        F9Engine::Vector3 farDir;   ///< カメラから見て奥側の単位水平ベクトル
         float   dist = 0.0f;
     };
 
@@ -96,40 +96,40 @@ private:
         const std::vector<RailSample>& samples,
         const LayerConfig& layer,
         bool isLoop,
-        std::vector<Model::VertexData>& outVertices,
+        std::vector<F9Engine::Model::VertexData>& outVertices,
         std::vector<uint32_t>& outIndices);
 
     static void BuildPanoramaWall(
         const std::vector<RailSample>& samples,
         const LayerConfig& layer,
         bool isLoop,
-        std::vector<Model::VertexData>& outVertices,
+        std::vector<F9Engine::Model::VertexData>& outVertices,
         std::vector<uint32_t>& outIndices);
 
     static void BuildPropLine(
         const std::vector<RailSample>& samples,
         const LayerConfig& layer,
-        std::vector<Model::VertexData>& outVertices,
+        std::vector<F9Engine::Model::VertexData>& outVertices,
         std::vector<uint32_t>& outIndices);
 
     static void BuildHorizonMountain(
         const LayerConfig& layer,
-        std::vector<Model::VertexData>& outVertices,
+        std::vector<F9Engine::Model::VertexData>& outVertices,
         std::vector<uint32_t>& outIndices);
 
     static void BuildHorizonSky(
         const LayerConfig& layer,
-        std::vector<Model::VertexData>& outVertices,
+        std::vector<F9Engine::Model::VertexData>& outVertices,
         std::vector<uint32_t>& outIndices);
 
     static void BuildHorizonGround(
         const LayerConfig& layer,
-        std::vector<Model::VertexData>& outVertices,
+        std::vector<F9Engine::Model::VertexData>& outVertices,
         std::vector<uint32_t>& outIndices);
 
 private:
     Config config_;
-    Camera* camera_ = nullptr;
-    std::vector<std::unique_ptr<Object3d>> layerObjects_;
+    F9Engine::Camera* camera_ = nullptr;
+    std::vector<std::unique_ptr<F9Engine::Object3d>> layerObjects_;
     std::vector<bool> followCameraXZ_;
 };

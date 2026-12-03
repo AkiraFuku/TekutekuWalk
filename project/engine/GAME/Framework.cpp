@@ -22,6 +22,9 @@
 #include "OffScreen.h"
 #include "JsonManager.h"
 #include "PrimitiveDrawer.h"
+
+namespace F9Engine {
+
 static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception) {
     //ダンプファイルの作成
     SYSTEMTIME time;
@@ -247,3 +250,5 @@ void Framework::Run()
     }
     Finalize();
 }
+
+} // namespace F9Engine

@@ -6,6 +6,9 @@
 #include "Transform.h"
 #include <algorithm>
 
+namespace F9Engine {
+
+
 std::vector<Sprite*>& Sprite::GetActiveSprites() {
     static std::vector<Sprite*> activeSprites;
     return activeSprites;
@@ -323,3 +326,5 @@ void Sprite::FitUVScaleToSpriteSize() {
     uvTransform_.scale.x = static_cast<float>(metadata.width) / size_.x;
     uvTransform_.scale.y = static_cast<float>(metadata.height) / size_.y;
 }
+
+} // namespace F9Engine

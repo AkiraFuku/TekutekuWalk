@@ -1,6 +1,9 @@
 #include "ParticleEmitter.h"
 #include "DXCommon.h"
 
+namespace F9Engine {
+
+
 ParticleEmitter::ParticleEmitter(
     const std::string& setName,
     const std::string& groupName,
@@ -31,3 +34,5 @@ void ParticleEmitter::Emit()
 {
     ParticleManager::GetInstance()->Emit(setName_, groupName_, worldTransform_.translate, count_);
 }
+
+} // namespace F9Engine

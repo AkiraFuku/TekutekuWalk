@@ -1,6 +1,9 @@
 #pragma once
 #include <memory>
 
+namespace F9Engine {
+
+
 /// <summary>
 /// シングルトンパターンを共通化する CRTP 基底クラステンプレート
 /// </summary>
@@ -37,3 +40,5 @@ protected:
 private:
     static inline std::unique_ptr<T> instance_ = nullptr;
 };
+
+} // namespace F9Engine

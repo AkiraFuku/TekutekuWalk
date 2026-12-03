@@ -13,6 +13,9 @@
 #include "EditorManager.h"
 #endif
 
+using namespace F9Engine;
+
+
 GameOverScene::GameOverScene() = default;
 GameOverScene::~GameOverScene() = default;
 

@@ -6,6 +6,9 @@
 #include "WinApp.h"
 #include <cmath>
 
+using namespace F9Engine;
+
+
 void TitlePhase::Initialize(Scene* scene)
 {
     isTransitioning_ = false;

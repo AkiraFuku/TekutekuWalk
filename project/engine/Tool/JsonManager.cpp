@@ -3,6 +3,9 @@
 #include <iostream>
 #include "Logger.h"
 
+namespace F9Engine {
+
+
 const nlohmann::json JsonManager::emptyJson_ = nlohmann::json::object();
 
 void JsonManager::Initialize()
@@ -129,3 +132,5 @@ void JsonManager::ClearAll()
 {
     jsonCache_.clear();
 }
+
+} // namespace F9Engine

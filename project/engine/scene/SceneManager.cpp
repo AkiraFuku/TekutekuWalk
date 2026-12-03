@@ -10,6 +10,9 @@
 #include "EditorManager.h"
 #include "Fade.h"
 
+namespace F9Engine {
+
+
 void SceneManager::Finalize() {
     Singleton<SceneManager>::Finalize();
 }
@@ -76,3 +79,5 @@ void SceneManager::ChangeScene(const std::string& sceneName)
     assert(sceneFactory_);
     nextScene_ = sceneFactory_->CreateScene(sceneName);
 }
+
+} // namespace F9Engine

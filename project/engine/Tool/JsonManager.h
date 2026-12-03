@@ -5,6 +5,9 @@
 #include "externals/Json/json.hpp"
 #include "Singleton.h"
 
+namespace F9Engine {
+
+
 /// <summary>
 /// JSONファイルの読み込み・保存・キャッシュ管理を行うシングルトンクラス
 /// </summary>
@@ -89,3 +92,5 @@ private:
     // 存在しないキーが参照された際の空JSON返却用ダミー
     static const json emptyJson_;
 };
+
+} // namespace F9Engine

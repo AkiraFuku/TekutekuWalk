@@ -7,6 +7,9 @@
 #include "RotateFunction.h"
 #include "MathFunction.h"
 #include "DXCommon.h"
+
+namespace F9Engine {
+
 Animation::AnimationData Animation::LoadAnimationFile(const std::string& directoryPath, const std::string& filename)
 {
     AnimationData animation;
@@ -115,3 +118,5 @@ Quaternion Animation::CalculateValue(const std::vector<KeyFrameQuaternion>& keyf
     }
     return Quaternion();
 }
+
+} // namespace F9Engine

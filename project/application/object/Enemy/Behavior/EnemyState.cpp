@@ -3,6 +3,9 @@
 #include "EnemyBehavior.h"
 #include "GameScene.h"
 #include "ScoreUI.h"
+
+using namespace F9Engine;
+
 // --- StateEnemyNormal ---
 void StateEnemyNormal::Initialize(Enemy* enemy) {
     // 通常状態の初期化処理

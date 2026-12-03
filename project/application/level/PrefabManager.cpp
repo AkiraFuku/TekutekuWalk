@@ -1,5 +1,8 @@
 #include "PrefabManager.h"
 
+using namespace F9Engine;
+
+
 void PrefabManager::Initialize()
 {
     if (isInitialized_) return;

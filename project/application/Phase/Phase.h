@@ -1,5 +1,5 @@
 #pragma once
-class Scene;
+namespace F9Engine { class Scene; }
 
 class Phase
 {
@@ -7,10 +7,10 @@ public:
 
     virtual ~Phase() = default;  // ← 仮想デストラクタを追加
 
-    virtual  void Initialize(Scene* scene){};
-    virtual  void Update(Scene* scene) {};
-    virtual  void Draw(Scene* scene) {};
-    virtual  void Finalize(Scene* scene) {};
+    virtual  void Initialize(F9Engine::Scene* scene){};
+    virtual  void Update(F9Engine::Scene* scene) {};
+    virtual  void Draw(F9Engine::Scene* scene) {};
+    virtual  void Finalize(F9Engine::Scene* scene) {};
 
 };
 

@@ -2,6 +2,9 @@
 
 #include <Windows.h>
 
+namespace F9Engine {
+
+
 
 
 std::wstring StringUtility::ConvertString(const std::string& str)
@@ -33,3 +36,5 @@ std::string StringUtility::ConvertString(const std::wstring& str)
     WideCharToMultiByte(CP_UTF8, 0, str.data(), static_cast<int>(str.size()), result_.data(), sizeNeeded, NULL, NULL);
     return result_;
 }
+
+} // namespace F9Engine

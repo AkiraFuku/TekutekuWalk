@@ -1,6 +1,6 @@
 #pragma once
 #include "Scene.h"
 class ResultScene :
-    public Scene
+    public F9Engine::Scene
 {};
 

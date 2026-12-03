@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-class Camera;
+namespace F9Engine { class Camera; }
 
 /// <summary>
 /// スライド準拠：キューに待機させる表示要求
@@ -24,18 +24,18 @@ struct DamagePopupRequest {
 /// </summary>
 struct ActiveDamagePopup {
   int damage = 0;
-  Vector2 position = {0.0f, 0.0f};
+  F9Engine::Vector2 position = {0.0f, 0.0f};
   int remainingFrames = 60; // 表示持続フレーム（60フレーム）
   int maxFrames = 60;
-  std::vector<std::unique_ptr<Sprite>> digitSprites;
+  std::vector<std::unique_ptr<F9Engine::Sprite>> digitSprites;
 };
 
 /// <summary>
 /// ダメージポップアップ管理クラス（FIFOキュー制御 & ImGuiデバッグ）
 /// </summary>
-class DamagePopupManager : public Singleton<DamagePopupManager> {
+class DamagePopupManager : public F9Engine::Singleton<DamagePopupManager> {
 public:
-  friend class Singleton<DamagePopupManager>;
+  friend class F9Engine::Singleton<DamagePopupManager>;
   friend struct std::default_delete<DamagePopupManager>;
 
   void Initialize();
@@ -43,8 +43,8 @@ public:
   void Draw();
 
   void AddDamagePopup(int damage, int x, int y);
-  void AddDamagePopupFromWorld(int damage, const Vector3 &worldPos,
-                               Camera *camera);
+  void AddDamagePopupFromWorld(int damage, const F9Engine::Vector3 &worldPos,
+                               F9Engine::Camera *camera);
   void DrawImGui();
   void Clear();
 
@@ -67,5 +67,5 @@ private:
   std::queue<DamagePopupRequest> damagePopups_;
   std::vector<ActiveDamagePopup> activePopups_;
 
-  std::unique_ptr<Sprite> baseDigitSprite_;
+  std::unique_ptr<F9Engine::Sprite> baseDigitSprite_;
 };

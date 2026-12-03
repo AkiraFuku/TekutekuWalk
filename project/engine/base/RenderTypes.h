@@ -4,6 +4,9 @@
 #include "Vector3.h"
 #include <cstdint>
 
+namespace F9Engine {
+
+
 // 共通レンダリング用定数バッファ構造体
 struct TransformationMatrix {
     Matrix4x4 WVP;
@@ -64,3 +67,5 @@ struct MaterialCB {
     float padding[3];       // 16バイト境界を保つためのパディング
     Matrix4x4 uvTransform;  // UV変換行列（Sprite 用）
 };
+
+} // namespace F9Engine

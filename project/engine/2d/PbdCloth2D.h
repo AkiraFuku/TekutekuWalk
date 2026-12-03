@@ -13,6 +13,9 @@
 #include "PbdSolver.h"
 #include "PSOManager.h"
 
+namespace F9Engine {
+
+
 /// <summary>
 /// 2Dスクリーン座標系に対応したPBDクロスシミュレーションクラス
 /// </summary>
@@ -145,3 +148,5 @@ private:
     BlendMode blendMode_ = BlendMode::Normal;
     bool isVisible_ = true;
 };
+
+} // namespace F9Engine

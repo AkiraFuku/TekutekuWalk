@@ -21,6 +21,9 @@
 #include "imgui_internal.h"
 #endif
 
+namespace F9Engine {
+
+
 void EditorManager::Initialize() {
     debugCamera_ = std::make_unique<Camera>();
     debugCamera_->SetTranslate({ 0.0f, 4.0f, -18.0f });
@@ -785,3 +788,5 @@ void EditorManager::DrawStatsWindow() {
     ImGui::End();
 #endif
 }
+
+} // namespace F9Engine

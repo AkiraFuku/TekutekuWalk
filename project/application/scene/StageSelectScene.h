@@ -11,7 +11,7 @@
 /// <summary>
 /// ステージセレクトシーン
 /// </summary>
-class StageSelectScene : public Scene
+class StageSelectScene : public F9Engine::Scene
 {
 public:
     StageSelectScene();
@@ -50,12 +50,12 @@ private:
     int selectedIndex_ = 0;
 
     // 3Dキューブオブジェクト
-    std::vector<std::unique_ptr<Object3d>> cubeObjects_;
+    std::vector<std::unique_ptr<F9Engine::Object3d>> cubeObjects_;
 
     // カルーセル回転用変数・パラメータ
     float currentAngle_ = 0.0f; // 現在の回転角度（ラジアン）
     float targetAngle_ = 0.0f;  // 目標回転角度（ラジアン）
-    Vector3 ringCenter_ = { 0.0f, 2.2f, 1.0f }; // 画面上部リング中心
+    F9Engine::Vector3 ringCenter_ = { 0.0f, 2.2f, 1.0f }; // 画面上部リング中心
     float ringRadius_ = 2.6f;                   // リング半径
     float cubeSelectedScale_ = 0.42f;           // 選択中キューブのスケール
     float cubeNormalScale_ = 0.25f;             // 非選択キューブのスケール
@@ -76,19 +76,19 @@ private:
     float playerBaseRotateY_ = 1.5707963f; // 通常時の向き (右向き)
 
     // プレイヤーオブジェクト＆アニメーション (カメラから離し、右側面がカメラ側を向く設定)
-    std::unique_ptr<Object3d> playerObject_;
-    std::unique_ptr<Animation> playerAnimation_;
-    Vector3 playerPos_ = { 0.0f, 0.232f, 2.5f };
-    Vector3 playerRotate_ = { 0.0f, 1.5707963f, 0.0f }; // 右側がカメラに向く角度 (+90度)
+    std::unique_ptr<F9Engine::Object3d> playerObject_;
+    std::unique_ptr<F9Engine::Animation> playerAnimation_;
+    F9Engine::Vector3 playerPos_ = { 0.0f, 0.232f, 2.5f };
+    F9Engine::Vector3 playerRotate_ = { 0.0f, 1.5707963f, 0.0f }; // 右側がカメラに向く角度 (+90度)
 
     // 道（地面）オブジェクト (横方向に伸ばす設定)
-    std::unique_ptr<Object3d> roadObject_;
-    Vector3 roadScale_ = { 3.0f, 0.2f, 25.0f };
-    Vector3 roadPos_ = { 0.0f, -0.3f, 2.5f };
-    Vector3 roadRotate_ = { 0.0f, 1.5707963f, 0.0f };   // 横向きに配置 (90度)
+    std::unique_ptr<F9Engine::Object3d> roadObject_;
+    F9Engine::Vector3 roadScale_ = { 3.0f, 0.2f, 25.0f };
+    F9Engine::Vector3 roadPos_ = { 0.0f, -0.3f, 2.5f };
+    F9Engine::Vector3 roadRotate_ = { 0.0f, 1.5707963f, 0.0f };   // 横向きに配置 (90度)
 
-    std::unique_ptr<Camera> camera_;
-    std::unique_ptr<SkyBox> skyBox_;
+    std::unique_ptr<F9Engine::Camera> camera_;
+    std::unique_ptr<F9Engine::SkyBox> skyBox_;
 
     bool isTransitioning_ = false;
     std::string nextSceneName_ = "";

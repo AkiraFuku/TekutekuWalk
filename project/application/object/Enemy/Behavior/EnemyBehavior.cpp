@@ -5,6 +5,9 @@
 #include "Player.h"
 #include "MathFunction.h"
 
+using namespace F9Engine;
+
+
 void EnemyBehaviorPatrol::Initialize(Enemy* enemy)
 {
     currentAction_= std::make_unique<MoveAction>(1.0f);

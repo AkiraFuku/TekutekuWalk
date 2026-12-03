@@ -17,6 +17,9 @@
 #include "LightManager.h"
 #endif
 
+namespace F9Engine {
+
+
 class Camera;
 
 class EditorManager : public Singleton<EditorManager> {
@@ -283,3 +286,5 @@ private:
     std::vector<InspectorItem> inspectorItems_;
     std::map<std::string, std::vector<DebugSection>> debugSections_;
 };
+
+} // namespace F9Engine

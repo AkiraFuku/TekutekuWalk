@@ -4,6 +4,9 @@
 #include <memory>
 #include "DXCommon.h"
 #include "Singleton.h"
+
+namespace F9Engine {
+
 class ModelManager : public Singleton<ModelManager>
 {
     friend class Singleton<ModelManager>;
@@ -49,3 +52,4 @@ private:
     std::map<std::string, std::shared_ptr<Model>> models;
 };
 
+} // namespace F9Engine

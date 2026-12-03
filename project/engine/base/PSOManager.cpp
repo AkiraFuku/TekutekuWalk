@@ -11,6 +11,9 @@
 
 using namespace Microsoft::WRL;
 
+namespace F9Engine {
+
+
 void PSOManager::Initialize() {
     psoCache_.clear();
     rootSigCache_.clear();
@@ -351,3 +354,5 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> RootSignatureBuilder::Build(ID3D12De
 
     return rootSignature;
 }
+
+} // namespace F9Engine

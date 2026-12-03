@@ -5,6 +5,9 @@
 #include <memory>
 #include "Singleton.h"
 
+namespace F9Engine {
+
+
 class CameraManager : public Singleton<CameraManager>
 {
 public:
@@ -42,3 +45,5 @@ private:
     std::string activeEditorCameraName_;
     bool isEditorMode_ = false;
 };
+
+} // namespace F9Engine

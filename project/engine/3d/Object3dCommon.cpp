@@ -2,6 +2,9 @@
 #include "Logger.h"
 #include "PSOManager.h"
 
+namespace F9Engine {
+
+
 void Object3dCommon::Finalize() {
     // CameraManager の終了処理
     CameraManager::GetInstance()->Finalize();
@@ -381,3 +384,5 @@ void Object3dCommon::CreatePSO() {
     );
     assert(SUCCEEDED(hr_));
 }
+
+} // namespace F9Engine

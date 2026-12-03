@@ -19,6 +19,9 @@
 #include <span>
 #include<array>
 #include "DrawFunction.h"
+
+namespace F9Engine {
+
 class Model
 {
 public:
@@ -345,3 +348,4 @@ private:
     UVTransform uvTransform_ = {};
 };
 
+} // namespace F9Engine

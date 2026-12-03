@@ -12,6 +12,9 @@
 
 #include"DrawFunction.h"
 #include "Singleton.h"
+
+namespace F9Engine {
+
 class Camera;
 
 class PrimitiveDrawer : public Singleton<PrimitiveDrawer> {
@@ -134,3 +137,5 @@ private:
 
 
 };
+
+} // namespace F9Engine

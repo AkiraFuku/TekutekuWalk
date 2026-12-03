@@ -15,6 +15,9 @@
 
 using namespace Microsoft::WRL;
 
+namespace F9Engine {
+
+
 void Audio::Initialize()
 {
     HRESULT result;
@@ -343,3 +346,5 @@ void Audio::StopCategory(const std::string& category)
         }
     }
 }
+
+} // namespace F9Engine

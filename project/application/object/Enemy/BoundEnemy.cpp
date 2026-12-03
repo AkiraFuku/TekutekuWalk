@@ -19,6 +19,9 @@
 #include "imgui.h"
 #endif
 
+using namespace F9Engine;
+
+
 void BoundEnemy::LoadGlobalConfig(const std::string& filePath) {
     auto jsonMgr = JsonManager::GetInstance();
     if (!jsonMgr->Load("EnemyTypesConfig", filePath)) {

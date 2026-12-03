@@ -5,6 +5,9 @@
 #include <vector>
 #include <string>
 
+namespace F9Engine {
+
+
 
 class Animation
 {
@@ -70,5 +73,4 @@ private:
 
 };
 
-
-
+} // namespace F9Engine

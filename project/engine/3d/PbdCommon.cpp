@@ -3,6 +3,9 @@
 #include "DXCommon.h"
 #include "Logger.h"
 
+namespace F9Engine {
+
+
 void PbdCommon::Initialize() {
     PsoConfig config{};
 
@@ -60,3 +63,5 @@ void PbdCommon::PbdCommonDraw() {
     commandList->SetPipelineState(graphicsPipelineState_.Get());
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
+
+} // namespace F9Engine

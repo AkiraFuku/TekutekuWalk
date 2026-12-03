@@ -4,6 +4,9 @@
 #include "DXCommon.h"
 #include "PSOManager.h"
 
+namespace F9Engine {
+
+
 void SpriteCommon::Initialize()
 {
 
@@ -70,3 +73,4 @@ void SpriteCommon::SpriteCommonDraw()
 
 }
 
+} // namespace F9Engine

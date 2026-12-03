@@ -1,6 +1,9 @@
 #include "Mass.h"
 #include "DrawFunction.h"
 #include "MathFunction.h"
+
+namespace F9Engine {
+
 std::pair<Vector3, Vector3> ComputeCollisionVelocities(
 	float mass1, const Vector3& velocity1, float mass2, const Vector3& velocity2,float coefficientOfRestitution,const Vector3& normal)
 {
@@ -31,3 +34,5 @@ std::pair<Vector3, Vector3> ComputeCollisionVelocities(
 
 	return std::make_pair(velocityAfter1+sub1,velocityAfter2+sub1);
 }
+
+} // namespace F9Engine

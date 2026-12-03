@@ -6,6 +6,9 @@
 #include <wrl.h>
 #include "Singleton.h"
 
+namespace F9Engine {
+
+
 class SrvManager : public Singleton<SrvManager> {
 public:
   friend class Singleton<SrvManager>;
@@ -100,3 +103,5 @@ private:
   Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeap_;
   uint32_t useIndex = 0;
 };
+
+} // namespace F9Engine

@@ -10,6 +10,9 @@
 #include <algorithm>
 #include <unordered_map>
 
+using namespace F9Engine;
+
+
 void Terrain::Initialize(const LevelObjectData& data, Camera* camera)
 {
     name_     = data.name;

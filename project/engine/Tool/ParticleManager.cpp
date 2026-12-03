@@ -5,6 +5,9 @@
 #include "MathFunction.h"
 #include <numbers>
 #include "PSOManager.h"
+
+namespace F9Engine {
+
 uint32_t ParticleManager::kMaxNumInstance = 1024;
 void ParticleManager::Initialize() {
     //DXCommonとSRVマネージャーの受け取り
@@ -569,3 +572,5 @@ void ParticleManager::CreateMaterialBuffer()
     materialData_->enableLighting = false;
     materialData_->uvTransform = Makeidentity4x4();
 }
+
+} // namespace F9Engine

@@ -6,6 +6,9 @@
 
 // nlohmann JSON を使用
 #include "externals/Json/json.hpp"
+
+using namespace F9Engine;
+
 using json = nlohmann::json;
 
 namespace {

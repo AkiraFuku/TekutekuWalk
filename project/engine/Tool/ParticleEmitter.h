@@ -3,6 +3,9 @@
 #include "ParticleManager.h"
 #include "Transform.h"
 
+namespace F9Engine {
+
+
 // ParticleGroupSet に対応した ParticleEmitter
 // コンストラクタに setName を追加し、Emit/Update も setName + groupName でアクセスする
 class ParticleEmitter
@@ -51,3 +54,5 @@ private:
     std::string setName_;       // ParticleGroupSet 名
     std::string groupName_;     // ParticleGroup 名
 };
+
+} // namespace F9Engine

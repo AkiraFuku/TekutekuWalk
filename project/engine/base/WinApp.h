@@ -5,6 +5,9 @@
 #include <memory>
 #include "Vector2.h"
 #include "Singleton.h"
+
+namespace F9Engine {
+
 class WinApp : public Singleton<WinApp>
 {
 
@@ -55,3 +58,4 @@ private: // メンバ変数
     bool stickyKeysModified_ = false;
 };
 
+} // namespace F9Engine

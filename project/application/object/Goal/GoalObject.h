@@ -31,9 +31,9 @@ public:
 
     // レールと配置場所（進捗 0.0~1.0）を設定
     void SetRail(RailPath* rail);
-    void SetRailPosition(const Vector2& position);
+    void SetRailPosition(const F9Engine::Vector2& position);
 
-    void SetCamera(Camera* camera);
+    void SetCamera(F9Engine::Camera* camera);
 
     // 衝突判定用
     void OnCollision(GameObject* other) override;
@@ -41,7 +41,7 @@ public:
         return isCleared_;
     }
 
-    Vector3 GetWorldPosition() const override {
+    F9Engine::Vector3 GetWorldPosition() const override {
         return object_->GetTranslate();
     }
     float GetRadius() const  {
@@ -50,11 +50,11 @@ public:
     CollisionCategory GetCategory() const override {
         return CollisionCategory::Goal;
     }
-    Object3d* GetObject3d() const {
+    F9Engine::Object3d* GetObject3d() const {
         return object_.get();
     }
 private:
-    std::unique_ptr<Object3d> object_;
+    std::unique_ptr<F9Engine::Object3d> object_;
     std::unique_ptr<RailMover> railMover_;
     float worldY=0.0f;
     const float rotateSpeed=5.0f;

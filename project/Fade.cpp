@@ -2,6 +2,9 @@
 #include "WinApp.h"
 #include <algorithm> // std::clamp 用
 
+using namespace F9Engine;
+
+
 void Fade::Initialize()
 {
     // 1. フェード専用PSOの登録

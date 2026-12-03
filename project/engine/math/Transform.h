@@ -2,6 +2,9 @@
 #include "Vector3.h"
 #include "Quaternion.h"
 #include "MathFunction.h"
+
+namespace F9Engine {
+
 struct EulerTransform{
     Vector3 scale;
     Vector3 rotate;
@@ -21,3 +24,5 @@ struct UVTransform
     Vector2 offset = {0.0f, 0.0f};
 
 };
+
+} // namespace F9Engine

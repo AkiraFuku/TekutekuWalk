@@ -4,6 +4,9 @@
 #include "PrefabManager.h"
 #include <numbers>
 
+using namespace F9Engine;
+
+
 void StageBlock::Initialize(const LevelObjectData& data, Camera* camera)
 {
     name_     = data.name;

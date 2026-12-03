@@ -7,6 +7,9 @@
 #include "CameraManager.h"
 #include "Singleton.h"
 
+namespace F9Engine {
+
+
 class PbdCommon : public Singleton<PbdCommon> {
     friend class Singleton<PbdCommon>;
     friend struct std::default_delete<PbdCommon>;
@@ -42,3 +45,5 @@ private:
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState_;
 };
+
+} // namespace F9Engine

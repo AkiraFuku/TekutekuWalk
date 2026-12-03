@@ -3,6 +3,9 @@
 #include "PlayerAction.h"
 #include "PlayerBehavior.h"
 
+using namespace F9Engine;
+
+
 // --- NormalPlayerFactory ---
 std::unique_ptr<IPlayerState> NormalPlayerFactory::CreateState() {
     return std::make_unique<StateNormal>(shared_from_this());

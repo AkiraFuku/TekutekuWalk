@@ -7,6 +7,9 @@
 #include "Framework.h"
 #include "SceneFactory.h"
 #include <memory>
+
+namespace F9Engine {
+
 class GameEngine : public Framework
 {
 public:
@@ -33,3 +36,4 @@ private:
 
 };
 
+} // namespace F9Engine

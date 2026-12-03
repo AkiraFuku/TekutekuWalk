@@ -1,6 +1,9 @@
 #include "Quaternion.h"
 #include "MathFunction.h"
 #include <cmath>
+
+namespace F9Engine {
+
 Quaternion operator-(const Quaternion q)
 {
     return { -q.x, -q.y, -q.z, -q.w };
@@ -130,3 +133,5 @@ Vector3 QuaternionToEuler(const Quaternion& quaternion)
 //	Novice::ScreenPrintf(static_cast<int>(pos.x + kColumnWidth * 3),static_cast<int>( pos.y), "%.02f ", quaternion.w);
 //	Novice::ScreenPrintf(static_cast<int>(pos.x + kColumnWidth * 4),static_cast<int>( pos.y), ":%s", label);
 //}
+
+} // namespace F9Engine

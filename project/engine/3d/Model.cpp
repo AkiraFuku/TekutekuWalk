@@ -11,6 +11,11 @@
 #include "PrimitiveDrawer.h"
 #include "SrvManager.h"
 #include "EditorManager.h"
+#include <queue>
+#include <unordered_map>
+
+namespace F9Engine {
+
 
 void Model::Initialize(const std::string& directoryPath, const std::string& filename)
 {
@@ -885,8 +890,6 @@ std::unique_ptr<Model> Model::CreateFromMeshData(
 // =============================================================================
 // 汎用サブパーツ（独立メッシュ塊・頂点グループ）変形システムの実装
 // =============================================================================
-#include <queue>
-#include <unordered_map>
 
 void Model::AutoDetectSubParts()
 {
@@ -1165,3 +1168,5 @@ Vector3 Model::GetSubPartLocalCenter(const std::string& name) const
     }
     return { 0.0f, 0.0f, 0.0f };
 }
+
+} // namespace F9Engine

@@ -4,6 +4,9 @@
 #include "Vector3.h"
 #include "PbdSolver.h"
 
+namespace F9Engine {
+
+
 class PbdRope {
 public:
     PbdRope() = default;
@@ -47,3 +50,5 @@ private:
     PbdSolver solver_;
     Vector4 color_ = { 1.0f, 1.0f, 1.0f, 1.0f };
 };
+
+} // namespace F9Engine

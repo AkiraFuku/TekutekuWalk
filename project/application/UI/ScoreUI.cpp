@@ -4,6 +4,9 @@
 #include "Sprite.h"
 #include "WinApp.h"
 
+using namespace F9Engine;
+
+
 void ScoreUI::Initialize(Player *player) {
   player_ = player;
 

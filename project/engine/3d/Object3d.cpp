@@ -9,6 +9,9 @@
 #include <imgui.h>
 #include "LightManager.h"
 
+namespace F9Engine {
+
+
 void Object3d::Initialize()
 {
 
@@ -268,3 +271,5 @@ Vector3 Object3d::GetSubPartWorldPosition(const std::string& name) const {
     Matrix4x4 worldMat = MakeAffineMatrix(worldTransform_.scale, worldTransform_.rotate, worldTransform_.translate);
     return vector3Transform(localCenter, worldMat);
 }
+
+} // namespace F9Engine

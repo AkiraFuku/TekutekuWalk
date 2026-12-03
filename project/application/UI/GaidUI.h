@@ -4,7 +4,7 @@
 #include <string>
 
 class Player;
-class Sprite;
+namespace F9Engine { class Sprite; }
 
 class GaidUI
 {
@@ -20,27 +20,27 @@ public:
     void SetPlayer(Player* player) { player_ = player; }
 
     // ガイドUI全体の基準位置・サイズ設定
-    void SetBasePosition(const Vector2& position) { basePosition_ = position; }
-    void SetGuideSize(const Vector2& size) { guideSize_ = size; }
+    void SetBasePosition(const F9Engine::Vector2& position) { basePosition_ = position; }
+    void SetGuideSize(const F9Engine::Vector2& size) { guideSize_ = size; }
     void SetSpacing(float spacing) { spacing_ = spacing; }
 
-    const Vector2& GetBasePosition() const { return basePosition_; }
+    const F9Engine::Vector2& GetBasePosition() const { return basePosition_; }
 
 private:
     Player* player_ = nullptr;
 
     // 各操作ガイド用スプライト
-    std::unique_ptr<Sprite> moveSprite_ = nullptr;
-    std::unique_ptr<Sprite> attackSprite_ = nullptr;
-    std::unique_ptr<Sprite> jumpSprite_ = nullptr;
-    std::unique_ptr<Sprite> shootSprite_ = nullptr;
-    std::unique_ptr<Sprite> aimSprite_ = nullptr;
+    std::unique_ptr<F9Engine::Sprite> moveSprite_ = nullptr;
+    std::unique_ptr<F9Engine::Sprite> attackSprite_ = nullptr;
+    std::unique_ptr<F9Engine::Sprite> jumpSprite_ = nullptr;
+    std::unique_ptr<F9Engine::Sprite> shootSprite_ = nullptr;
+    std::unique_ptr<F9Engine::Sprite> aimSprite_ = nullptr;
 
     // 表示フラグ
     bool isAimMode_ = false;
 
     // 配置・サイズ設定（画面右下付近を想定）
-    Vector2 basePosition_ = { 0.0f, 620.0f }; // 基準座標
-    Vector2 guideSize_ = { 256.0f, 96.0f };       // 各スプライトのサイズ
+    F9Engine::Vector2 basePosition_ = { 0.0f, 620.0f }; // 基準座標
+    F9Engine::Vector2 guideSize_ = { 256.0f, 96.0f };       // 各スプライトのサイズ
     float spacing_ = 320.0f;                      // アイコン同士の間隔
 };

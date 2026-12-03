@@ -1,9 +1,11 @@
 #pragma once
-
-#pragma once
+#include <algorithm>
 #include "MathFunction.h"
 #include "Vector4.h"
 #include "Quaternion.h"
+
+namespace F9Engine {
+
 struct Sphere{
 	Vector3 center;//中心
 	float radius;
@@ -32,7 +34,6 @@ struct Triangle
 	Vector3 vertices[3];//頂点1
 	bool isOneway = false; // すり抜け足場フラグ
 };
-#include <algorithm>
 struct AABB{
 	Vector3 min;
 	Vector3 max;
@@ -85,4 +86,4 @@ bool IsCollision(const AABB& aabb,const Segment& segment);
 // レイと三角形の交差判定 (交点と距離を取得)
 bool CheckRayTriangle(const Ray& ray, const Triangle& triangle, float* outDistance, Vector3* outHitPoint, RayTriangleCollisionResult* outResult=nullptr);
 
-
+} // namespace F9Engine

@@ -12,6 +12,9 @@
 #include "DXCommon.h"//フレームワークに移植
 
 #include "AbstractSceneFactory.h"
+
+namespace F9Engine {
+
 class Framework
 {
 public:
@@ -45,3 +48,4 @@ private:
     AbstractSceneFactory* sceneFactory = nullptr;
 };
 
+} // namespace F9Engine

@@ -18,6 +18,9 @@
 #include <numbers>
 #include <random>
 
+using namespace F9Engine;
+
+
 void ClearPhase::Initialize(Scene* scene)
 {
     step_ = Step::GoalZoom;

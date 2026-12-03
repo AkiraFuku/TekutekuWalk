@@ -15,8 +15,8 @@ enum class CollisionResponseType {
     Block,    // 重ならない（めり込みを押し出して位置補正。障害物、壁など）
 };
 
-class CollisionManager : public Singleton<CollisionManager> {
-    friend class Singleton<CollisionManager>;
+class CollisionManager : public F9Engine::Singleton<CollisionManager> {
+    friend class F9Engine::Singleton<CollisionManager>;
     friend struct std::default_delete<CollisionManager>;
 public:
     /// <summary>

@@ -1,5 +1,8 @@
 #include "Logger.h"
 #include <Windows.h>
+
+namespace F9Engine {
+
 namespace Logger
 {
     void Logger::Log(const std::string& message){
@@ -9,3 +12,5 @@ namespace Logger
 
 
 }
+
+} // namespace F9Engine

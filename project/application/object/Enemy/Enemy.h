@@ -20,8 +20,8 @@ struct EnemyConfig {
     } paths;
 
     struct TransformConfig {
-        Vector3 scale = { 0.5f, 0.5f, 0.5f };
-        Vector3 rotate = { 90.0f, 0.0f, 0.0f };
+        F9Engine::Vector3 scale = { 0.5f, 0.5f, 0.5f };
+        F9Engine::Vector3 rotate = { 90.0f, 0.0f, 0.0f };
     } transform;
 
     struct Movement {
@@ -45,14 +45,14 @@ struct EnemyConfig {
     } collider;
 };
 
-class Camera;
+namespace F9Engine { class Camera; }
 class RailMover;
 class RailPath;
 class IEnemyBehavior; // 前方宣言
 class IEnemyState; // 前方宣言
 class Player; // Enemy.h の場合
 class Robot; // Enemy.h の場合
-class ParticleEmitter; // Enemy.h の場合
+namespace F9Engine { class ParticleEmitter; } // Enemy.h の場合
 
 class Enemy : public GameObject
 {
@@ -77,13 +77,13 @@ public:
     }
     virtual void OnCollision(GameObject* other) override; // Enemy側
     virtual void OnCollideWithPlayer(Player* player);     // プレイヤーと通常接触（体当たり）した際のコールバック
-    Vector3 GetWorldPosition() const override {
+    F9Engine::Vector3 GetWorldPosition() const override {
         return object_->GetTranslate();
     }
-    virtual Vector3 GetCameraFocusPosition() const {
+    virtual F9Engine::Vector3 GetCameraFocusPosition() const {
         return GetWorldPosition();
     }
-    void AddPosition(const Vector3& delta) override {
+    void AddPosition(const F9Engine::Vector3& delta) override {
         if (object_) {
             object_->SetTranslate(object_->GetTranslate() + delta);
         }
@@ -98,14 +98,14 @@ public:
     virtual void UpdateTransform();
     virtual void Draw();
 
-    void SetCamera(Camera* camera) {
+    void SetCamera(F9Engine::Camera* camera) {
         camera_ = camera;
         if (object_) {
             object_->SetCamera(camera);
         }
     }
 
-    Object3d* GetObject3d() const { return object_.get(); }
+    F9Engine::Object3d* GetObject3d() const { return object_.get(); }
     /// <summary>
     /// 移動や物理計算を行わず、最新のカメラ情報に合わせてWVP行列のみを再転送する
     /// </summary>
@@ -115,13 +115,13 @@ public:
         }
     }
 
-    void SetPosition(const Vector3& position) {
+    void SetPosition(const F9Engine::Vector3& position) {
         if (object_) {
             object_->SetTranslate(position);
         }
     }
 
-    void SetTransform(const EulerTransform& transform) {
+    void SetTransform(const F9Engine::EulerTransform& transform) {
         if (object_) {
             object_->SetScale(transform.scale);
             object_->SetRotate(transform.rotate);
@@ -129,13 +129,13 @@ public:
         }
     }
 
-    EulerTransform GetTransform() const {
+    F9Engine::EulerTransform GetTransform() const {
         if (object_) {
             return { object_->GetScale(), object_->GetRotate(), object_->GetTranslate() };
         }
         return {};
     }
-    void SetRailPosition(const Vector2& position);
+    void SetRailPosition(const F9Engine::Vector2& position);
 
 
     void SetRail(RailPath* rail);
@@ -189,10 +189,10 @@ public:
         return robot_.get();
     }
 
-    void SetScene(Scene* scene) {
+    void SetScene(F9Engine::Scene* scene) {
         scene_ = scene;
     }
-    Scene* GetScene() const {
+    F9Engine::Scene* GetScene() const {
         if (scene_)
         {
             return scene_;
@@ -205,17 +205,17 @@ public:
         deltaTime_ = deltaTime;
     }
 
-    void SetVelocity(Vector3 velocity) {
+    void SetVelocity(F9Engine::Vector3 velocity) {
         velocity_ = velocity;
         if (velocity_.y > 0.0f) {
             isGrounded_ = false;
         }
     }
-    void AddVelocity(Vector3 velocity) {
+    void AddVelocity(F9Engine::Vector3 velocity) {
 
         velocity_ += velocity;
     }
-    Vector3 GetVelocity() const {
+    F9Engine::Vector3 GetVelocity() const {
         return velocity_;
     }
 
@@ -251,7 +251,7 @@ public:
     // --- 必要なアクセサのみに整理 ---
     void SetTexture(const std::string& texturePath) { if (object_) { object_->SetTexture(texturePath); } }
     RailMover* GetRailMover() { return railMover_.get(); }
-    Camera* GetCamera() const { return camera_; }
+    F9Engine::Camera* GetCamera() const { return camera_; }
     float GetGravityScale() const { return gravityScale_; }
     bool IsDamaged() const { return isDamaged_; }
     bool IsDeathFinished() const { return isDeathFinished_; }
@@ -261,8 +261,8 @@ public:
     }
     EnemyType GetEnemyType() const { return enemyType_; }
     void SetEnemyType(EnemyType type) { enemyType_ = type; }
-    const Vector3& GetInitialRotationOffset() const { return initialRotationOffset_; }
-    void SetInitialRotationOffset(const Vector3& offset) { initialRotationOffset_ = offset; }
+    const F9Engine::Vector3& GetInitialRotationOffset() const { return initialRotationOffset_; }
+    void SetInitialRotationOffset(const F9Engine::Vector3& offset) { initialRotationOffset_ = offset; }
 
 protected:
     void UpdatePhysics(); // 重力やレール座標の合成処理
@@ -270,7 +270,7 @@ protected:
     void PlayDamagedEffect(float knockbackDirection); // 被弾シリンダーエフェクト発生
 
 private:
-    float deltaTime_ = DXCommon::kDeltaTime; // フレームレートに合わせたデルタタイム
+    float deltaTime_ = F9Engine::DXCommon::kDeltaTime; // フレームレートに合わせたデルタタイム
 
     EnemyConfig config_;
 
@@ -279,9 +279,9 @@ private:
     bool isWallHit_ = false;                 // 前方壁衝突フラグ
     float wallRayDistance_ = FLT_MAX;        // 前方壁までの距離
 
-    std::unique_ptr<Object3d> object_;
+    std::unique_ptr<F9Engine::Object3d> object_;
     std::unique_ptr<RailMover> railMover_; // unique_ptrに変更
-    Camera* camera_ = nullptr;
+    F9Engine::Camera* camera_ = nullptr;
 
     float moveSpeed_ = 6.0f;
     StateHolder<Enemy, IEnemyBehavior> behaviorHolder_; // 現在の行動状態
@@ -290,12 +290,12 @@ private:
     // 物理・移動関連の変数（Playerを参考に）
     bool isGrounded_ = true;
     float worldY_ = 0.0f;
-    Vector3 velocity_ = { 0.0f, 0.0f, 0.0f };
+    F9Engine::Vector3 velocity_ = { 0.0f, 0.0f, 0.0f };
     float gravityScale_ = 1.0f; // 重力のスケール
 
     bool isDamaged_ = false;              // クールダウン中かどうかのフラグ
     float hitInvincibilityTimer_ = 0.0f;     // クールダウンタイマー
-    Gauge<int32_t> hitPoints_{4};            // 敵の耐久値（マシンガン4発分）
+    F9Engine::Gauge<int32_t> hitPoints_{4};            // 敵の耐久値（マシンガン4発分）
     float damageFlashTimer_ = 0.0f;          // 被弾時の赤点滅タイマー
 
     // ノックバック・放物線・のけぞり演出用変数
@@ -309,12 +309,12 @@ private:
     std::unique_ptr<Robot> robot_ = nullptr;
 
     // パーティクルエミッタの保持
-    std::unique_ptr<ParticleEmitter> hitParticle_;
+    std::unique_ptr<F9Engine::ParticleEmitter> hitParticle_;
 
     //enemyの当たり判定
     float radius_ = 1.0f; // 当たり判定の半径
 
-    Scene* scene_ = nullptr; // Enemyが所属するシーンへのポインタ
+    F9Engine::Scene* scene_ = nullptr; // Enemyが所属するシーンへのポインタ
 
     // 地面レイキャスト判定パラメータ
     struct GroundRayParam {
@@ -325,5 +325,5 @@ private:
     };
     GroundRayParam rayHitParam_;
     EnemyType enemyType_ = EnemyType::Normal;
-    Vector3 initialRotationOffset_ = { 0.0f, 0.0f, 0.0f };
+    F9Engine::Vector3 initialRotationOffset_ = { 0.0f, 0.0f, 0.0f };
 };

@@ -6,6 +6,9 @@
 #include <memory>
 #include "Singleton.h"
 
+namespace F9Engine {
+
+
 class SpriteCommon : public Singleton<SpriteCommon>
 {
     friend class Singleton<SpriteCommon>;
@@ -32,3 +35,4 @@ private:
 
 };
 
+} // namespace F9Engine

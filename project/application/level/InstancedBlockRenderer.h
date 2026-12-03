@@ -10,25 +10,25 @@
 #include "Vector3.h"
 
 class StageBlock;
-class Camera;
-class Model;
+namespace F9Engine { class Camera; }
+namespace F9Engine { class Model; }
 
 /// <summary>
 /// GPUインスタンスごとのデータ構造（シェーダ側 StructuredBuffer<InstanceData> と完全一致）
 /// </summary>
 struct BlockInstanceDataGPU {
-    Matrix4x4 WVP;
-    Matrix4x4 World;
-    Matrix4x4 WorldInverseTranspose;
-    Vector4 color;
+    F9Engine::Matrix4x4 WVP;
+    F9Engine::Matrix4x4 World;
+    F9Engine::Matrix4x4 WorldInverseTranspose;
+    F9Engine::Vector4 color;
 };
 
 /// <summary>
 /// 同一モデル・同一テクスチャを持つブロック群を1つのDrawCallで一括描画するレンダラー
 /// </summary>
-class InstancedBlockRenderer : public Singleton<InstancedBlockRenderer> {
+class InstancedBlockRenderer : public F9Engine::Singleton<InstancedBlockRenderer> {
 public:
-    friend class Singleton<InstancedBlockRenderer>;
+    friend class F9Engine::Singleton<InstancedBlockRenderer>;
     friend struct std::default_delete<InstancedBlockRenderer>;
 
     static constexpr uint32_t kMaxInstancesPerBatch = 2048;
@@ -44,12 +44,12 @@ public:
     /// <summary>
     /// ブロックをインスタンス描画キューに追加
     /// </summary>
-    void AddBlock(StageBlock* block, Camera* camera);
+    void AddBlock(StageBlock* block, F9Engine::Camera* camera);
 
     /// <summary>
     /// キューに溜まった全ブロックをGPUインスタンシングで一括描画
     /// </summary>
-    void Render(Camera* camera);
+    void Render(F9Engine::Camera* camera);
 
     /// <summary>
     /// インスタンシング描画の有効/無効フラグ
@@ -78,7 +78,7 @@ private:
 
     struct Batch {
         BatchKey key;
-        Model* model = nullptr;
+        F9Engine::Model* model = nullptr;
         uint32_t textureIndex = 0;
         std::vector<BlockInstanceDataGPU> instances;
     };

@@ -4,6 +4,9 @@
 #include <cmath>
 #include <algorithm>
 
+using namespace F9Engine;
+
+
 const std::vector<Triangle>* Physics::s_triangles_ = nullptr;
 const std::vector<Collider*>* Physics::s_colliders_ = nullptr;
 

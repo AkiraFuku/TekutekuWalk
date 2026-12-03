@@ -6,6 +6,9 @@
 #include "Transform.h"
 #include "Camera.h"
 #include "../base/RenderTypes.h"
+
+namespace F9Engine {
+
 class SkyBox
 {
 
@@ -95,3 +98,4 @@ private:
 
 };
 
+} // namespace F9Engine

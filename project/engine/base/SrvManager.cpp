@@ -3,6 +3,9 @@
 
 #include "DirectXTex.h"
 
+namespace F9Engine {
+
+
 const uint32_t SrvManager::kMaxSRVCount = 512;
 void SrvManager::Initialize() {
 
@@ -156,3 +159,5 @@ void SrvManager::CreateUAVForStructuredBuffer(uint32_t uavIndex,
   DXCommon::GetInstance()->GetDevice()->CreateUnorderedAccessView(
       pResource, nullptr, &uavDesc, GetCPUDescriptorHandle(uavIndex));
 }
+
+} // namespace F9Engine

@@ -5,8 +5,8 @@
 #include "GameObject.h"
 class RailMover;
 class RailPath;
-class Camera;
-class Scene;
+namespace F9Engine { class Camera; }
+namespace F9Engine { class Scene; }
 /// <summary>
 /// プレイヤーが射出する弾の基底クラス
 /// </summary>
@@ -19,14 +19,14 @@ public:
     };
     // Projectile.h 辺りに追加
     struct ProjectileSpawnParam {
-        Vector2 position;  // 生成位置 (RailProgress t, WorldY)
-        Vector2 direction; // 飛んでいく方向ベクトル
+        F9Engine::Vector2 position;  // 生成位置 (RailProgress t, WorldY)
+        F9Engine::Vector2 direction; // 飛んでいく方向ベクトル
         float speed;       // 弾の速さ
     };
 
     struct ProjectileConfig {
         std::string modelPath = "playerCursor.obj";
-        Vector3 scale = { 0.16f, 0.16f, 0.55f }; // 細長い曳光弾（トレーサー）形状
+        F9Engine::Vector3 scale = { 0.16f, 0.16f, 0.55f }; // 細長い曳光弾（トレーサー）形状
         float radius = 0.20f;                    // 実弾サイズの当たり判定半径
         int lifeTimer = 28;                      // 有効射程寿命（約0.47秒 ≒ 15m）
         float gravity = -0.012f;                 // 実弾の重力落下（Bullet Drop）
@@ -40,7 +40,7 @@ public:
     Projectile();
     virtual ~Projectile();
     // コリジョン
-    Vector3 GetWorldPosition() const override;
+    F9Engine::Vector3 GetWorldPosition() const override;
     float GetRadius() const {
         return radius_;
     }
@@ -56,29 +56,29 @@ public:
         return isDead_;
     }
 
-    void SetCamera(Camera* camera) {
+    void SetCamera(F9Engine::Camera* camera) {
         camera_ = camera;
         if (object_) {
             object_->SetCamera(camera);
         }
     }
-    void SetScene(Scene* scene) { scene_ = scene; }
+    void SetScene(F9Engine::Scene* scene) { scene_ = scene; }
     ProjectileOwner GetOwner() const { return owner_; }
     const RailMover* GetRailMover() const { return railMover_.get(); }
 protected:
     std::unique_ptr<RailMover> railMover_;
-    std::unique_ptr<Object3d> object_;
-    Camera* camera_ = nullptr;
+    std::unique_ptr<F9Engine::Object3d> object_;
+    F9Engine::Camera* camera_ = nullptr;
     float worldY_ = 0.0f; // 追加：弾の高度を保持
     float velocityY_ = 0.0f;  // 追加：Y方向の移動速度
     float speed_ = 0.0f;
     float radius_ = 0.20f;
     bool isDead_ = false;
     int lifeTimer_ = 28; // 有効射程寿命
-    Scene* scene_ = nullptr;
+    F9Engine::Scene* scene_ = nullptr;
 
     // 地形・壁との衝突判定
-    bool CheckMapCollision(const Vector3& prevPos, const Vector3& finalPos);
+    bool CheckMapCollision(const F9Engine::Vector3& prevPos, const F9Engine::Vector3& finalPos);
 
     static void ImGuiDrawDebugInfo();
 

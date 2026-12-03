@@ -8,6 +8,9 @@
 #include <cmath>
 #include <iostream>
 
+using namespace F9Engine;
+
+
 void DamagePopupManager::Initialize() {
   Clear();
   intervalFrames_ = 15;

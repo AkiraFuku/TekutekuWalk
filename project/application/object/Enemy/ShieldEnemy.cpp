@@ -4,6 +4,9 @@
 #include "DXCommon.h"
 #include "RailMover.h"
 
+using namespace F9Engine;
+
+
 ShieldEnemy::ShieldEnemy() {}
 
 ShieldEnemy::~ShieldEnemy() = default;

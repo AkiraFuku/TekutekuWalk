@@ -8,6 +8,9 @@
 #include <numbers>
 #include <sstream>
 
+using namespace F9Engine;
+
+
 namespace {
 
 /// <summary>指定した表向き方向と整合するCW四角形を追加するヘルパー</summary>

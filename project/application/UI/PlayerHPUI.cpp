@@ -8,6 +8,9 @@
 #include <filesystem>
 #include <string>
 
+using namespace F9Engine;
+
+
 void PlayerHPUI::Initialize(Player *player) {
   if (!player) {
     return;

@@ -10,6 +10,9 @@
 #include <vector>
 #include "RenderTypes.h"
 
+namespace F9Engine {
+
+
 
 
 namespace Anchor {
@@ -37,8 +40,6 @@ public:
         Vector2 texcord;  //!< テクスチャUV座標
         Vector3 normal;   //!< 法線ベクトル
     };
-
-    #include "../base/RenderTypes.h"
 
     // Material と TransformationMatrix は共通ヘッダー RenderTypes.h で定義されます
 
@@ -336,3 +337,5 @@ private:
     std::string debugName_;
 
 };
+
+} // namespace F9Engine

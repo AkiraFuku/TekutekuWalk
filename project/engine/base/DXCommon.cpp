@@ -9,6 +9,9 @@
 #include <thread>
 #include "SrvManager.h"
 
+namespace F9Engine {
+
+
 const float DXCommon::kDeltaTime = 1.0f / 60.0f;
 
 void DXCommon::Initialize()
@@ -902,5 +905,4 @@ void DXCommon::CreateDXCompiler()
 
 }
 
-
-
+} // namespace F9Engine

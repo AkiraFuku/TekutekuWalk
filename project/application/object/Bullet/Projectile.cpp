@@ -19,6 +19,9 @@
 #include "EditorManager.h"
 #endif
 
+using namespace F9Engine;
+
+
 void Projectile::LoadGlobalConfig(const std::string& filePath) {
     JsonConfigHelper::LoadConfig("GameObjectsConfig", filePath, "Projectile", [](const nlohmann::json& root) {
         if (!root.contains("projectile")) return;

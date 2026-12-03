@@ -39,6 +39,9 @@
 #include "PauseMenu.h"
 #include "DamagePopupManager.h"
 
+using namespace F9Engine;
+
+
 void GameScene::Initialize() {
 
     // 1. メインカメラの生成

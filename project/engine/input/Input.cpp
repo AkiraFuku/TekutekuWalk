@@ -5,6 +5,9 @@
 #include <memory>
 #include "WinApp.h"
 
+namespace F9Engine {
+
+
 void Input::Finalize() {
     Singleton<Input>::Finalize();
 }
@@ -310,4 +313,4 @@ bool Input::TriggerPadUp(int32_t stickNo, WORD button) const
         ((preState_[stickNo].Gamepad.wButtons & button) != 0);
 }
 
-
+} // namespace F9Engine

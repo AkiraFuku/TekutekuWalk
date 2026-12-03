@@ -4,6 +4,9 @@
 #include <numbers>
 #include <cmath>
 
+namespace F9Engine {
+
+
 
 Quaternion MakeRotateAxisAngleQuaternion(const Vector3& axis, float angle)
 {
@@ -205,3 +208,5 @@ Quaternion Slerp(const Quaternion& q0, const Quaternion& q1, float t)
     resultV.z = resultQ.z;
     return resultV;
 }*/
+
+} // namespace F9Engine

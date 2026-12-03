@@ -14,7 +14,7 @@ struct BlockPrefabDefinition {
     std::string modelName = "box";   ///< モデル名 ("box" または "xxx.obj")
     std::string modelDir = "resources"; ///< モデルディレクトリ
     std::string texturePath = "resources/grass.png"; ///< テクスチャパス
-    Vector3 defaultScale = { 1.0f, 1.0f, 1.0f };    ///< デフォルトスケール
+    F9Engine::Vector3 defaultScale = { 1.0f, 1.0f, 1.0f };    ///< デフォルトスケール
     bool isOneway = false;           ///< すり抜け足場フラグ
     bool collisionEnabled = true;    ///< コリジョン有効フラグ
     std::unordered_map<std::string, std::string> defaultProperties; ///< デフォルトプロパティ
@@ -24,9 +24,9 @@ struct BlockPrefabDefinition {
 /// データ駆動型プレハブ管理クラス（シングルトン）。
 /// 各種プレハブの登録・取得を一元管理し、レベルローダーやStageBlockのインスタンス化を支援する。
 /// </summary>
-class PrefabManager : public Singleton<PrefabManager> {
+class PrefabManager : public F9Engine::Singleton<PrefabManager> {
 public:
-    friend class Singleton<PrefabManager>;
+    friend class F9Engine::Singleton<PrefabManager>;
     friend struct std::default_delete<PrefabManager>;
 
     /// <summary>

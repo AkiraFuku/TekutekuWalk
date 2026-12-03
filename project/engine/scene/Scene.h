@@ -7,10 +7,14 @@
 #include "Audio.h"
 #include "DrawFunction.h"
 
-class SceneManager;
-class Camera;
 class Phase;
 class Player;
+
+namespace F9Engine {
+
+
+class SceneManager;
+class Camera;
 
 class Scene
 {
@@ -83,3 +87,4 @@ protected:
 
 };
 
+} // namespace F9Engine

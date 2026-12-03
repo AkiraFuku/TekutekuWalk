@@ -5,6 +5,9 @@
 #include "HoverEnemy.h"
 #include "ShieldEnemy.h"
 
+using namespace F9Engine;
+
+
 std::unique_ptr<Enemy> EnemyFactory::Create(Enemy::EnemyType type) {
     switch (type) {
     case Enemy::EnemyType::Normal:

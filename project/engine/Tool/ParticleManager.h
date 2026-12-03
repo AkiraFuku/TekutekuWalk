@@ -16,6 +16,9 @@
 #include <variant>
 #include "Singleton.h"
 
+namespace F9Engine {
+
+
 
 class ParticleManager : public Singleton<ParticleManager>
 {
@@ -214,3 +217,4 @@ private:
     Camera* camera_ = nullptr;
 };
 
+} // namespace F9Engine
