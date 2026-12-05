@@ -14,11 +14,11 @@
 #include <algorithm>
 #include <numbers>
 #include <random>
+#include "JsonManager.h"
 
 #ifdef USE_IMGUI
 #include "imgui.h"
 #include "EditorManager.h"
-#include "JsonManager.h"
 #endif
 
 using namespace F9Engine;
