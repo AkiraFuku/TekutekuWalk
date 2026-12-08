@@ -14,6 +14,8 @@
 #include "Animation.h"
 #include "Enemy.h"
 #include "GaidUI.h"
+#include "FixedSlot.h"
+#include "StageSpawner.h"
 
 using namespace F9Engine;
 class StageManager;
@@ -206,5 +208,18 @@ private:
     float bannerStartX_ = -200.0f;
     float bannerEndX_ = 1480.0f;
     float bannerStartY_ = 100.0f;
+
+    // ── PG4課題：FixedSlot<T, N> & StageSpawner 組み込み ──
+    struct SpawnRecord {
+        std::string kind = "Unknown";
+        float posX = 0.0f;
+        float posY = 0.0f;
+    };
+    StageSpawner stageSpawner_{};
+    FixedSlot<SpawnRecord, 8> recentSpawnSlot_{};
+    std::size_t nextOverwriteSlot_ = 0;
+
+    void RecordSpawnEvent(const std::string& kind, float posX, float posY);
+    void DrawPG4FixedSlotSpawnerDebugUI();
 };
 

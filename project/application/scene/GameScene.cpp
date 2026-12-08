@@ -660,8 +660,8 @@ void GameScene::Initialize() {
 
     Object3dCommon::GetInstance()->SetDefaultSkyBox(skyBox_.get());
 
-    ModelManager::GetInstance()->LoadModel("resources/player/", "playerCursor.obj");
-    ModelManager::GetInstance()->LoadModel("resources/player/", "player_.obj");
+    ModelManager::GetInstance()->LoadModel("resources/player", "playerCursor.obj");
+    ModelManager::GetInstance()->LoadModel("resources/player", "player.obj");
 
     ModelManager::GetInstance()->LoadModel("resources/AnimatedCube", "AnimatedCube.gltf");
     ModelManager::GetInstance()->LoadModel("resources/simpleSkin", "simpleSkin.gltf");
@@ -1016,6 +1016,10 @@ void GameScene::Update() {
             }
         });
     }
+
+    EditorManager::GetInstance()->RegisterSection("PG4", "FixedSlot & StageSpawner", [this]() {
+        DrawPG4FixedSlotSpawnerDebugUI();
+    });
 #endif
 
     // デバッグカメラ・メインカメラの更新（時止め中もデバッグカメラで周囲を観察可能）
@@ -1282,6 +1286,8 @@ Enemy* GameScene::AddEnemy(Vector2 pos, Enemy::EnemyType enemyType, const std::u
     newEnemy->SetRailPosition(pos);
 
     Enemy* enemyPtr = newEnemy.get();
+    // PG4: StageSpawner と FixedSlot<SpawnRecord, 8> で生成記録を一元管理
+    RecordSpawnEvent("Enemy", pos.x, pos.y);
     // ベクターに追加
     enemies_.push_back(std::move(newEnemy));
     return enemyPtr;
@@ -1331,6 +1337,10 @@ void GameScene::AddProjectile(const Projectile::ProjectileSpawnParam& param, Pro
 
         // Projectile側のInitializeにparamを丸ごと渡す
         newProjectile->Initialize(rail, param, owner);
+
+        // PG4: StageSpawner と FixedSlot<SpawnRecord, 8> で弾生成を記録
+        const char* ownerKind = (owner == Projectile::ProjectileOwner::Player) ? "PlayerBullet" : "EnemyBullet";
+        RecordSpawnEvent(ownerKind, param.position.x, param.position.y);
 
         projectiles_.push_back(std::move(newProjectile));
     }
@@ -1548,4 +1558,126 @@ bool GameScene::LoadSceneConfig() {
         player_->GetObject3d()->Update();
     }
     return true;
+}
+
+void GameScene::RecordSpawnEvent(const std::string& kind, float posX, float posY) {
+    SpawnRecord record = stageSpawner_.CreateDefault<SpawnRecord>();
+    record.kind = kind;
+    record.posX = posX;
+    record.posY = posY;
+
+    if (recentSpawnSlot_.IsFull()) {
+        recentSpawnSlot_.Remove(nextOverwriteSlot_);
+        nextOverwriteSlot_ = (nextOverwriteSlot_ + 1) % recentSpawnSlot_.GetCapacity();
+    }
+    recentSpawnSlot_.Add(record);
+}
+
+void GameScene::DrawPG4FixedSlotSpawnerDebugUI() {
+#ifdef USE_IMGUI
+    ImGui::Text("=== 1. GameScene Integration (Live) ===");
+    ImGui::Text("Total Spawned (Enemy + Bullet): %d", stageSpawner_.GetTotalSpawned());
+    ImGui::Text("Recent Slot Used: %zu / %zu (IsFull: %s)",
+                recentSpawnSlot_.GetUsedCount(),
+                recentSpawnSlot_.GetCapacity(),
+                recentSpawnSlot_.IsFull() ? "true" : "false");
+
+    if (ImGui::Button("Reset Live Counter & Slots")) {
+        stageSpawner_.ResetCount();
+        for (std::size_t i = 0; i < recentSpawnSlot_.GetCapacity(); ++i) {
+            recentSpawnSlot_.Remove(i);
+        }
+        nextOverwriteSlot_ = 0;
+    }
+
+    for (std::size_t i = 0; i < recentSpawnSlot_.GetCapacity(); ++i) {
+        ImGui::PushID(static_cast<int>(i));
+        if (recentSpawnSlot_.IsUsed(i)) {
+            const SpawnRecord& rec = recentSpawnSlot_.Get(i);
+            ImGui::Text("[%zu] %s (x=%.2f, y=%.2f)", i, rec.kind.c_str(), rec.posX, rec.posY);
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Remove")) {
+                recentSpawnSlot_.Remove(i);
+            }
+        } else {
+            ImGui::TextDisabled("[%zu] <Empty>", i);
+        }
+        ImGui::PopID();
+    }
+
+    ImGui::Separator();
+    ImGui::Text("=== 2. PG4 Assignment Sandbox ===");
+
+    struct DebugItem {
+        std::string name{"Potion"};
+        std::int32_t heal = 50;
+    };
+    struct DebugBullet {
+        float x = 0.0f;
+        float y = 0.0f;
+    };
+
+    static StageSpawner testSpawner{};
+    static FixedSlot<DebugItem, 4> testItemSlot{};
+    static FixedSlot<DebugBullet, 8> testBulletSlot{};
+    static std::int32_t lastItemIdx = -1;
+    static std::int32_t lastBulletIdx = -1;
+
+    ImGui::Text("Sandbox Total Spawned: %d", testSpawner.GetTotalSpawned());
+    if (ImGui::Button("SpawnInto<DebugItem, 4>")) {
+        lastItemIdx = testSpawner.SpawnInto(testItemSlot);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("SpawnInto<DebugBullet, 8>")) {
+        lastBulletIdx = testSpawner.SpawnInto(testBulletSlot);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Reset Sandbox")) {
+        testSpawner.ResetCount();
+        for (std::size_t i = 0; i < testItemSlot.GetCapacity(); ++i) testItemSlot.Remove(i);
+        for (std::size_t i = 0; i < testBulletSlot.GetCapacity(); ++i) testBulletSlot.Remove(i);
+        lastItemIdx = -1;
+        lastBulletIdx = -1;
+    }
+
+    ImGui::Text("Item Slot: %zu / %zu (IsFull: %s, LastIdx: %d)",
+                testItemSlot.GetUsedCount(),
+                testItemSlot.GetCapacity(),
+                testItemSlot.IsFull() ? "true" : "false",
+                lastItemIdx);
+    for (std::size_t i = 0; i < testItemSlot.GetCapacity(); ++i) {
+        ImGui::PushID(100 + static_cast<int>(i));
+        if (testItemSlot.IsUsed(i)) {
+            const DebugItem& item = testItemSlot.Get(i);
+            ImGui::Text("  [%zu] %s (heal=%d)", i, item.name.c_str(), item.heal);
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Remove")) {
+                testItemSlot.Remove(i);
+            }
+        } else {
+            ImGui::TextDisabled("  [%zu] <Empty>", i);
+        }
+        ImGui::PopID();
+    }
+
+    ImGui::Text("Bullet Slot: %zu / %zu (IsFull: %s, LastIdx: %d)",
+                testBulletSlot.GetUsedCount(),
+                testBulletSlot.GetCapacity(),
+                testBulletSlot.IsFull() ? "true" : "false",
+                lastBulletIdx);
+    for (std::size_t i = 0; i < testBulletSlot.GetCapacity(); ++i) {
+        ImGui::PushID(200 + static_cast<int>(i));
+        if (testBulletSlot.IsUsed(i)) {
+            const DebugBullet& bullet = testBulletSlot.Get(i);
+            ImGui::Text("  [%zu] Bullet(%.1f, %.1f)", i, bullet.x, bullet.y);
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Remove")) {
+                testBulletSlot.Remove(i);
+            }
+        } else {
+            ImGui::TextDisabled("  [%zu] <Empty>", i);
+        }
+        ImGui::PopID();
+    }
+#endif
 }

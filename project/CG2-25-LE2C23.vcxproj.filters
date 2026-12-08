@@ -659,6 +659,12 @@
     <ClInclude Include="engine\base\Singleton.h">
       <Filter>engine\base</Filter>
     </ClInclude>
+    <ClInclude Include="engine\base\FixedSlot.h">
+      <Filter>engine\base</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\base\StageSpawner.h">
+      <Filter>engine\base</Filter>
+    </ClInclude>
     <ClInclude Include="engine\audio\Audio.h">
       <Filter>engine\audio</Filter>
     </ClInclude>
