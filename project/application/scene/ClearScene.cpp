@@ -109,6 +109,7 @@ void ClearScene::Initialize()
     playerObject_->ResetSubParts();
     playerObject_->SetSubPartTranslate("RightHand", rightHandRaiseOffset_);
     playerObject_->Update();
+    equipmentVisual_.Initialize(activeCamera_);
 
     // 5. 右手の先に掲げる星（ゴールオブジェクト）モデル
     ModelManager::GetInstance()->LoadModel("resources/Goal/", "goal.obj");
@@ -500,6 +501,7 @@ void ClearScene::Update()
         playerObject_->SetScale({ scaleX, scaleY, scaleX });
         playerObject_->SetRotate({ 0.0f, std::numbers::pi_v<float>, rollZ });
         playerObject_->Update();
+        equipmentVisual_.Update(playerObject_.get(), activeCamera_);
 
         // 突き上げた手のワールド座標を取得し、そのすぐ上に星（goalObject_）を追従＆回転
         if (goalObject_) {
@@ -661,6 +663,7 @@ void ClearScene::Draw()
     }
     if (playerObject_) {
         playerObject_->Draw();
+        equipmentVisual_.Draw();
     }
     if (goalObject_) {
         goalObject_->Draw();

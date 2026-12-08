@@ -1,6 +1,8 @@
 #include "PlayerCustomizeManager.h"
 #include "JsonManager.h"
+#include "ModelManager.h"
 #include <algorithm>
+#include <cmath>
 
 using namespace F9Engine;
 
@@ -100,6 +102,7 @@ void PlayerCustomizeManager::Initialize() {
         stdLeg.type = LegPartType::StandardLeg;
         stdLeg.name = "スタンダードレッグ";
         stdLeg.description = "バランスに優れた標準脚部ユニット";
+        stdLeg.useCustomModel = false; // 初期装備は元の足をそのまま使用
         stdLeg.color = { 0.28f, 0.32f, 0.38f, 1.0f };
         stdLeg.scale = { 0.24f, 0.22f, 0.32f };
         stdLeg.footOffset = { 0.0f, -0.02f, 0.02f };
@@ -202,4 +205,120 @@ bool PlayerCustomizeManager::Load(const std::string& path) {
         SetLegPart(static_cast<LegPartType>(root["legPart"].get<int>()));
     }
     return true;
+}
+
+// --- PlayerEquipmentVisual ---
+void PlayerEquipmentVisual::Initialize(Camera* camera) {
+    ModelManager::GetInstance()->CreateBoxModel("PlayerMachineGunBox");
+    ModelManager::GetInstance()->CreateBoxModel("PlayerLegArmorBox");
+
+    rightWeaponObj_ = std::make_unique<Object3d>();
+    rightWeaponObj_->Initialize();
+    rightWeaponObj_->SetEnableLighting(true);
+    rightWeaponObj_->SetCamera(camera);
+
+    rightFootObj_ = std::make_unique<Object3d>();
+    rightFootObj_->Initialize();
+    rightFootObj_->SetEnableLighting(true);
+    rightFootObj_->SetCamera(camera);
+
+    leftFootObj_ = std::make_unique<Object3d>();
+    leftFootObj_->Initialize();
+    leftFootObj_->SetEnableLighting(true);
+    leftFootObj_->SetCamera(camera);
+
+    RefreshFromManager();
+}
+
+void PlayerEquipmentVisual::RefreshFromManager() {
+    auto* mgr = PlayerCustomizeManager::GetInstance();
+    const auto& wSpec = mgr->GetCurrentMainWeapon();
+    if (rightWeaponObj_) {
+        rightWeaponObj_->SetModel(wSpec.modelName);
+        rightWeaponObj_->SetTexture(wSpec.texturePath);
+        rightWeaponObj_->SetModelColor(wSpec.color);
+        rightWeaponObj_->SetScale(wSpec.scale);
+    }
+
+    const auto& legSpec = mgr->GetCurrentLegPart();
+    showCustomLegs_ = legSpec.useCustomModel;
+    if (rightFootObj_) {
+        rightFootObj_->SetModel(legSpec.modelName);
+        rightFootObj_->SetTexture(legSpec.texturePath);
+        rightFootObj_->SetModelColor(legSpec.color);
+        rightFootObj_->SetScale(legSpec.scale);
+    }
+    if (leftFootObj_) {
+        leftFootObj_->SetModel(legSpec.modelName);
+        leftFootObj_->SetTexture(legSpec.texturePath);
+        leftFootObj_->SetModelColor(legSpec.color);
+        leftFootObj_->SetScale(legSpec.scale);
+    }
+}
+
+void PlayerEquipmentVisual::Update(Object3d* playerObj, Camera* camera) {
+    if (!playerObj) {
+        return;
+    }
+
+    // 置き換え対象サブパーツのスケール制御（右手武器は常時置き換え、足はカスタム時のみ置き換え）
+    playerObj->SetSubPartScale("RightHand", { 0.0f, 0.0f, 0.0f });
+    if (showCustomLegs_) {
+        playerObj->SetSubPartScale("RightFoot", { 0.0f, 0.0f, 0.0f });
+        playerObj->SetSubPartScale("LeftFoot", { 0.0f, 0.0f, 0.0f });
+    } else {
+        playerObj->SetSubPartScale("RightFoot", { 1.0f, 1.0f, 1.0f });
+        playerObj->SetSubPartScale("LeftFoot", { 1.0f, 1.0f, 1.0f });
+    }
+
+    auto* mgr = PlayerCustomizeManager::GetInstance();
+    const auto& wSpec = mgr->GetCurrentMainWeapon();
+    const auto& legSpec = mgr->GetCurrentLegPart();
+
+    const Vector3 rot = playerObj->GetRotate();
+    const float yaw = rot.y;
+    const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
+    const Vector3 rightVec = { std::cos(yaw), 0.0f, -std::sin(yaw) };
+    auto rotateLocal = [&](const Vector3& local) -> Vector3 {
+        return rightVec * local.x + Vector3{ 0.0f, local.y, 0.0f } + forward * local.z;
+    };
+
+    if (rightWeaponObj_) {
+        rightWeaponObj_->SetCamera(camera);
+        Vector3 handPos = playerObj->GetSubPartWorldPosition("RightHand");
+        rightWeaponObj_->SetTranslate(handPos + rotateLocal(wSpec.handOffsetIdle));
+        rightWeaponObj_->SetRotate({ rot.x, yaw, rot.z });
+        rightWeaponObj_->Update();
+    }
+
+    if (showCustomLegs_) {
+        if (rightFootObj_) {
+            rightFootObj_->SetCamera(camera);
+            Vector3 rPos = playerObj->GetSubPartWorldPosition("RightFoot");
+            rightFootObj_->SetTranslate(rPos + rotateLocal(legSpec.footOffset));
+            rightFootObj_->SetRotate({ rot.x, yaw, rot.z });
+            rightFootObj_->Update();
+        }
+        if (leftFootObj_) {
+            leftFootObj_->SetCamera(camera);
+            Vector3 lPos = playerObj->GetSubPartWorldPosition("LeftFoot");
+            leftFootObj_->SetTranslate(lPos + rotateLocal(legSpec.footOffset));
+            leftFootObj_->SetRotate({ rot.x, yaw, rot.z });
+            leftFootObj_->Update();
+        }
+    }
+}
+
+void PlayerEquipmentVisual::Draw() {
+    if (rightWeaponObj_) {
+        rightWeaponObj_->Draw();
+    }
+    if (showCustomLegs_) {
+        if (rightFootObj_) {
+            rightFootObj_->Draw();
+        }
+        if (leftFootObj_) {
+            leftFootObj_->Draw();
+        }
+    }
 }

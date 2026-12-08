@@ -243,6 +243,8 @@ void BehaviorDashAttack::Initialize(Player *player) {
   }
 
   player->ResetMeleeHit();
+  player->SetGravityScale(0.0f);
+  player->SetVelocity({0.0f, 0.0f, 0.0f});
   player->SetDashAttackActive(true);
   player->SetAttackHitboxActive(false);
   player->StartAttackAnimation();
@@ -461,12 +463,17 @@ void BehaviorLockOnRush::Update(Player *player) {
   rushDir_ = (horizSignedDist >= 0.0f) ? 1 : -1;
   player->SetFacingDirection(rushDir_);
 
-  float stepHoriz = lockCfg.rushSpeed * dt;
+  // 水平・垂直速度をターゲットへの直線比率で揃え、弧を描かず一直線に飛ぶようにする
+  float safeDist = (std::max)(dist, 0.001f);
+  float horizSpeedMag = lockCfg.rushSpeed * (std::abs(horizSignedDist) / safeDist);
+  float vertSpeedMag = lockCfg.rushSpeed * (std::abs(diff.y) / safeDist);
+
+  float stepHoriz = horizSpeedMag * dt;
   float moveSpeed = (std::abs(horizSignedDist) < stepHoriz && dt > 1e-5f)
                         ? (horizSignedDist / dt)
-                        : (static_cast<float>(rushDir_) * lockCfg.rushSpeed);
+                        : (static_cast<float>(rushDir_) * horizSpeedMag);
   player->MoveAtSpeed(moveSpeed);
-  player->MoveTowardWorldY(targetPos.y, lockCfg.rushSpeed, dt);
+  player->MoveTowardWorldY(targetPos.y, vertSpeedMag, dt);
 }
 
 void BehaviorLockOnRush::Finalize(Player *player) {

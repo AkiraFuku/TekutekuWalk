@@ -5,6 +5,7 @@
 #include "Object3d.h"
 #include "Terrain.h"
 #include "StageBackground.h"
+#include "PlayerCustomizeManager.h"
 #include "Audio.h"
 #include <memory>
 
@@ -39,6 +40,7 @@ private:
     std::unique_ptr<Terrain> terrain_;
     std::unique_ptr<StageBackground> stageBackground_;
     std::unique_ptr<Object3d> playerObject_;
+    PlayerEquipmentVisual equipmentVisual_;
     int dirLightId_ = -1;
     int spotLightId_ = -1;
     std::unique_ptr<Sprite> gameOverLogo_;

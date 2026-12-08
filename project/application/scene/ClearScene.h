@@ -3,6 +3,7 @@
 #include "Camera.h"
 #include "SkyBox.h"
 #include "Object3d.h"
+#include "PlayerCustomizeManager.h"
 #include "PbdCloth2D.h"
 #include "Audio.h"
 #include "Vector2.h"
@@ -67,6 +68,7 @@ private:
     std::unique_ptr<Object3d> backdropObject_;
     std::unique_ptr<Object3d> stageFloorObject_;
     std::unique_ptr<Object3d> playerObject_;
+    PlayerEquipmentVisual equipmentVisual_;
     std::unique_ptr<Object3d> goalObject_;
 
     Vector4 backdropColor_ = { 1.00f, 0.92f, 0.78f, 1.0f }; // 温かみのあるクリームイエロー

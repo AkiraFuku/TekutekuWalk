@@ -1,6 +1,9 @@
 #pragma once
+#include "Camera.h"
+#include "Object3d.h"
 #include "Vector3.h"
 #include "Vector4.h"
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -58,6 +61,7 @@ struct LegPartSpec {
     std::string description;
     std::string modelName = "PlayerLegArmorBox";
     std::string texturePath = "resources/white.png";
+    bool useCustomModel = true; // false の場合はプレイヤー元の足をそのまま使用
     Vector4 color = { 0.28f, 0.32f, 0.38f, 1.0f };
     Vector3 scale = { 0.24f, 0.22f, 0.32f };
     Vector3 footOffset = { 0.0f, -0.02f, 0.02f }; // 足サブパーツからの覆いかぶせオフセット
@@ -111,4 +115,22 @@ private:
     LegPartType currentLegPart_ = LegPartType::StandardLeg;
     std::vector<MainWeaponSpec> weaponSpecs_;
     std::vector<LegPartSpec> legSpecs_;
+};
+
+/// <summary>
+/// GameScene以外のシーン（StageSelect / GameOver / Clear / Customize等）で
+/// プレイヤーObject3dへ現在のカスタマイズ装備見た目を追従・描画する共通ヘルパー
+/// </summary>
+class PlayerEquipmentVisual {
+public:
+    void Initialize(Camera* camera);
+    void RefreshFromManager();
+    void Update(Object3d* playerObj, Camera* camera);
+    void Draw();
+
+private:
+    std::unique_ptr<Object3d> rightWeaponObj_;
+    std::unique_ptr<Object3d> rightFootObj_;
+    std::unique_ptr<Object3d> leftFootObj_;
+    bool showCustomLegs_ = false;
 };

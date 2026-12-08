@@ -91,6 +91,8 @@ void StageSelectScene::Initialize()
     playerObject_->SetRotate(playerRotate_);
     playerObject_->SetCamera(activeCamera_);
 
+    equipmentVisual_.Initialize(activeCamera_);
+
 
 
 
@@ -358,6 +360,7 @@ void StageSelectScene::Update()
         playerObject_->SetCamera(activeCamera_);
         Player::ApplySubPartWalkAnimation(playerObject_.get(), playerPos_, playerRotate_, playerAnimTimer_, 1.0f / 60.0f, isExiting, !isExiting);
         playerObject_->Update();
+        equipmentVisual_.Update(playerObject_.get(), activeCamera_);
     }
 }
 
@@ -377,9 +380,10 @@ void StageSelectScene::Draw()
         terrain_->Draw();
     }
 
-    // プレイヤーの描画
+    // プレイヤー＆カスタマイズ装備の描画
     if (playerObject_) {
         playerObject_->Draw();
+        equipmentVisual_.Draw();
     }
 
     // 環状キューブオブジェクトの描画

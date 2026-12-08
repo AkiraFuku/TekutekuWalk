@@ -651,11 +651,14 @@ void Player::Draw() {
   if (weaponObject_) {
     weaponObject_->Draw();
   }
-  if (rightFootArmorObj_) {
-    rightFootArmorObj_->Draw();
-  }
-  if (leftFootArmorObj_) {
-    leftFootArmorObj_->Draw();
+  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
+  if (legSpec.useCustomModel) {
+    if (rightFootArmorObj_) {
+      rightFootArmorObj_->Draw();
+    }
+    if (leftFootArmorObj_) {
+      leftFootArmorObj_->Draw();
+    }
   }
   if (disposableWeaponObject_ && HasDisposableWeapon()) {
     disposableWeaponObject_->Draw();
@@ -1001,9 +1004,9 @@ void Player::UpdateRailPath() {
     weaponObject_->Update();
   }
 
-  // 両足パーツの置き換え追従更新
-  if (rightFootArmorObj_ && leftFootArmorObj_) {
-    const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
+  // 両足パーツの置き換え追従更新（カスタム足モデル使用時のみ）
+  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
+  if (legSpec.useCustomModel && rightFootArmorObj_ && leftFootArmorObj_) {
     Vector3 rFootPos = object_->GetSubPartWorldPosition("RightFoot") +
                        rotateLocalOffset(rightFootAnim_.translate + legSpec.footOffset);
     rightFootArmorObj_->SetTranslate(rFootPos);
@@ -2484,13 +2487,12 @@ void Player::UpdateSubPartAnimation() {
     }
   }
 
-  // 3. マシンガン攻撃モーション（右手で銃を構えてリコイル振動）
+  // 3. マシンガン（アームキャノン）攻撃モーション（通常角度のまま前方へ突き出してリコイル振動）
   if (shooting) {
     rightArmBlendSpeed = 35.0f;
     float recoil = std::clamp(shootRecoilTimer_ / 0.08f, 0.0f, 1.0f);
-    targetRightHand.translate = {-0.04f, 0.06f + 0.02f * recoil,
-                                 0.24f - 0.08f * recoil};
-    targetRightHand.rotate = {-1.35f - 0.25f * recoil, 0.0f, 0.0f};
+    targetRightHand.translate = {0.0f, 0.01f, 0.22f - 0.09f * recoil};
+    targetRightHand.rotate = {-0.06f * recoil, 0.0f, 0.0f};
   }
 
   // 3.5. 左手の使い捨て武器構え・リコイル＆投げ捨てモーション
@@ -2528,18 +2530,21 @@ void Player::UpdateSubPartAnimation() {
   rightFootAnim_ = LerpSubPartTransform(rightFootAnim_, targetRightFoot, footT);
   leftFootAnim_ = LerpSubPartTransform(leftFootAnim_, targetLeftFoot, footT);
 
-  // カスタムパーツへ置き換えるため、元の右手・両足サブパーツはスケール0で非表示化
+  // カスタムパーツへ置き換えるため、右手は常時・両足はカスタム足装備時のみスケール0で非表示化
+  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
   EulerTransform hiddenRightHand = rightHandAnim_;
   hiddenRightHand.scale = {0.0f, 0.0f, 0.0f};
-  EulerTransform hiddenRightFoot = rightFootAnim_;
-  hiddenRightFoot.scale = {0.0f, 0.0f, 0.0f};
-  EulerTransform hiddenLeftFoot = leftFootAnim_;
-  hiddenLeftFoot.scale = {0.0f, 0.0f, 0.0f};
+  EulerTransform appliedRightFoot = rightFootAnim_;
+  EulerTransform appliedLeftFoot = leftFootAnim_;
+  if (legSpec.useCustomModel) {
+    appliedRightFoot.scale = {0.0f, 0.0f, 0.0f};
+    appliedLeftFoot.scale = {0.0f, 0.0f, 0.0f};
+  }
 
   object_->SetSubPartTransform("RightHand", hiddenRightHand);
   object_->SetSubPartTransform("LeftHand", leftHandAnim_);
-  object_->SetSubPartTransform("RightFoot", hiddenRightFoot);
-  object_->SetSubPartTransform("LeftFoot", hiddenLeftFoot);
+  object_->SetSubPartTransform("RightFoot", appliedRightFoot);
+  object_->SetSubPartTransform("LeftFoot", appliedLeftFoot);
 }
 
 void Player::BindDefaultSubParts(Object3d *obj) {

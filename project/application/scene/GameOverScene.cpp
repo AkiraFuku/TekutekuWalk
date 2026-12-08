@@ -80,6 +80,7 @@ void GameOverScene::Initialize()
     playerObject_->SetRotate({ 0.22f, 0.35f, 0.0f });
     playerObject_->SetCamera(activeCamera_);
     Player::ApplySubPartDownPose(playerObject_.get());
+    equipmentVisual_.Initialize(activeCamera_);
 
     Fade::GetInstance()->StartFadeIn(1.0f);
 
@@ -173,6 +174,7 @@ void GameOverScene::Update()
     if (playerObject_) {
         playerObject_->SetCamera(activeCamera_);
         playerObject_->Update();
+        equipmentVisual_.Update(playerObject_.get(), activeCamera_);
     }
     blinkTimer_ += 1.0f / 60.0f;
 
@@ -260,6 +262,7 @@ void GameOverScene::Draw()
     }
     if (playerObject_) {
         playerObject_->Draw();
+        equipmentVisual_.Draw();
     }
     if (gameOverLogo_) {
         gameOverLogo_->Draw();
