@@ -7,8 +7,10 @@
 #include "Terrain.h"
 #include "StageBackground.h"
 #include "PlayerCustomizeManager.h"
+#include "Sprite.h"
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 using namespace F9Engine;
@@ -43,6 +45,7 @@ private:
         std::string description; // 説明
         std::string textureName; // stageTitle内の画像ファイル名 (例: "Stage1.png")
         bool isSelectable = true; // 選択可能かどうかのフラグ
+        std::string telopTextureName = ""; // キューブ下に表示するテロップ画像名 (空なら非表示)
     };
 
     /// <summary>
@@ -56,6 +59,8 @@ private:
 
     // 3Dキューブオブジェクト
     std::vector<std::unique_ptr<Object3d>> cubeObjects_;
+    // ステージ名テロップ用スプライト (telopTextureName -> Sprite)
+    std::unordered_map<std::string, std::unique_ptr<Sprite>> telopSprites_;
 
     // カルーセル回転用変数・パラメータ
     float currentAngle_ = 0.0f; // 現在の回転角度（ラジアン）

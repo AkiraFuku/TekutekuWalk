@@ -94,7 +94,7 @@ protected:
 private:
    // 単一の大きな頂点バッファ
     Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource_;
-    D3D12_VERTEX_BUFFER_VIEW vbv_;
+    D3D12_VERTEX_BUFFER_VIEW vbv_{};
     VertexData* vertexDataPtr_ = nullptr;
 
     // インデックスバッファ（追加）

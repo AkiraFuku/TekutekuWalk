@@ -179,7 +179,11 @@ public:
     // 敵が死んでいるかどうかを判定
     bool IsDead() const;
     bool CanDamagePlayer() const;
-    virtual void ApplyProperties(const std::unordered_map<std::string, std::string>& properties) {}
+    virtual void ApplyProperties(const std::unordered_map<std::string, std::string>& properties);
+    bool IsTutorialDummy() const { return isTutorialDummy_; }
+    void SetTutorialDummy(bool dummy) { isTutorialDummy_ = dummy; }
+    bool IsStationary() const { return isStationary_; }
+    void SetStationary(bool stationary) { isStationary_ = stationary; }
     bool IsKnockback() const { return isKnockback_; }
     void TakeDamage(float knockbackDirection = -1.0f, bool isDeadly = true);
     void TakeBulletDamage(float knockbackDirection = -1.0f);
@@ -307,6 +311,8 @@ private:
     float knockbackTilt_ = 0.0f;             // 後ろへののけぞり角度（度数法）
     float knockbackRoll_ = 0.0f;             // 撃破時の回転角度
     bool isDeathFinished_ = false;           // やられ演出完了フラグ
+    bool isTutorialDummy_ = false;           // チュートリアル用無敵リアクションダミーフラグ
+    bool isStationary_ = false;              // 自発移動停止フラグ（チュートリアル敵用）
     // 基底クラスで保持するように変更
     std::unique_ptr<Robot> robot_ = nullptr;
 

@@ -505,6 +505,9 @@ public:
 
   void TakeDamage(int knockbackDirection = -1);
   bool IsKnockback() const { return isKnockback_; }
+  void SetTutorialInvincible(bool invincible) { isTutorialInvincible_ = invincible; }
+  bool IsTutorialInvincible() const { return isTutorialInvincible_; }
+  int GetMeleeHitCount() const { return meleeHitCount_; }
 
   void PlayHitSE() {
     playHundle_ = Audio::GetInstance()->PlayAudio(hitSE_, false, 1.0f);
@@ -627,6 +630,8 @@ private:
   RailMover::MoveDirection savedFacingDirection_ =
       RailMover::MoveDirection::Forward;
   bool isInvincible_ = false;
+  bool isTutorialInvincible_ = false;
+  int meleeHitCount_ = 0;
 
   bool isAlive_ = true;
   bool isActive_ = true;

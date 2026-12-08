@@ -19,6 +19,7 @@
 
 using namespace F9Engine;
 class StageManager;
+class TutorialManager;
 namespace F9Engine { class ParticleEmitter; }
 class RailPath;
 class GoalObject;
@@ -152,6 +153,8 @@ private:
     void UpdateDropShadows();
     //ステージマネージャー（LevelLoader経由でステージ・敵等を統括）
     std::unique_ptr<StageManager> stageManager_;
+    std::unique_ptr<TutorialManager> tutorialManager_;
+    bool isTutorialStage_ = false;
     //生存限界
     float fallLimit_ = -8.5f;
 

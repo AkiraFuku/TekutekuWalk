@@ -83,8 +83,8 @@ private:
     Microsoft::WRL::ComPtr<ID3D12Resource> indexResource_;
     VertexData* vertexData_ = nullptr;
     uint32_t* indexData_ = nullptr;
-    D3D12_VERTEX_BUFFER_VIEW vertexBufferView_;
-    D3D12_INDEX_BUFFER_VIEW indexBufferView_;
+    D3D12_VERTEX_BUFFER_VIEW vertexBufferView_{};
+    D3D12_INDEX_BUFFER_VIEW indexBufferView_{};
     //マテリアル
     Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
     Material* materialData_ = nullptr;

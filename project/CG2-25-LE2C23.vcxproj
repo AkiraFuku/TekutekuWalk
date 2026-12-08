@@ -153,6 +153,7 @@
     <ClCompile Include="application\level\StageBackground.cpp" />
     <ClCompile Include="application\level\StageManager.cpp" />
     <ClCompile Include="application\level\Terrain.cpp" />
+    <ClCompile Include="application\level\TutorialManager.cpp" />
     <ClCompile Include="application\level\PrefabManager.cpp" />
     <ClCompile Include="application\level\InstancedBlockRenderer.cpp" />
     <ClCompile Include="application\Collision\Physics.cpp" />
@@ -286,6 +287,7 @@
     <ClInclude Include="application\level\StageBackground.h" />
     <ClInclude Include="application\level\StageManager.h" />
     <ClInclude Include="application\level\Terrain.h" />
+    <ClInclude Include="application\level\TutorialManager.h" />
     <ClInclude Include="application\level\PrefabManager.h" />
     <ClInclude Include="application\level\InstancedBlockRenderer.h" />
   </ItemGroup>

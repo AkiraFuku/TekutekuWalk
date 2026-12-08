@@ -1681,6 +1681,9 @@ void Player::HandleKnockback() {
 }
 
 void Player::TakeDamage(int knockbackDirection) {
+  if (isTutorialInvincible_) {
+    return;
+  }
   if (hitInvincibilityTimer_ <= 0.0f && actionInvincibilityTimer_ <= 0.0f &&
       !isInvincible_) {
     isDamaged_ = true;
@@ -2131,6 +2134,7 @@ bool Player::TryConsumeMeleeHit(Enemy *candidate) {
 }
 
 void Player::OnAttackHit(GameObject *target) {
+  meleeHitCount_++;
   velocity_.x = 0.0f;
   velocity_.z = 0.0f;
 

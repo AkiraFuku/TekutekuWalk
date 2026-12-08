@@ -54,7 +54,7 @@ private:
     float globalCurvature_ = 0.0f; // グローバル空間湾曲率 (例: 0.001f)
     Camera* overrideCamera_ = nullptr;
 
-    HRESULT hr_;
+    HRESULT hr_ = S_OK;
     SkyBox* defaultBox_=nullptr;
 
 

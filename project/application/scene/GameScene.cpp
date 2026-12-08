@@ -1,5 +1,6 @@
 #include "GameScene.h"
 #include "application/level/StageManager.h"
+#include "application/level/TutorialManager.h"
 #include "ModelManager.h"
 #include "Input.h"
 #include "imgui.h"
@@ -671,6 +672,10 @@ void GameScene::Initialize() {
 
 
 
+    // チュートリアルステージ判定（敵生成前にフラグ確定）
+    isTutorialStage_ = (selectedStagePath_.find("tutorial") != std::string::npos ||
+                        selectedStagePath_.find("Tutorial") != std::string::npos);
+
     // --- ステージマネージャーによるJSONステージデータの読み込み ---
     enemySpawnTriggers_.clear();
     stageManager_ = std::make_unique<StageManager>
@@ -774,6 +779,16 @@ void GameScene::Initialize() {
     }
 
 
+    // チュートリアルステージ時はプレイヤー無敵＋指示プレート＆操作達成判定を有効化
+    if (isTutorialStage_) {
+        player_->SetTutorialInvincible(true);
+        tutorialManager_ = std::make_unique<TutorialManager>();
+        tutorialManager_->Initialize(activeCamera_);
+    } else {
+        player_->SetTutorialInvincible(false);
+        tutorialManager_.reset();
+    }
+
     // 操作ガイドUIは下部非表示
     gaidUI_ = nullptr;
 
@@ -794,6 +809,7 @@ void GameScene::Finalize() {
     }
     bannerSprite_.reset();
     pauseMenu_.reset();
+    tutorialManager_.reset();
 }
 
 void GameScene::Update() {
@@ -1093,6 +1109,9 @@ void GameScene::Update() {
     if (stageManager_) {
         stageManager_->Update(player_ ? player_->GetWorldPosition() : Vector3{ 0.0f, 0.0f, 0.0f });
     }
+    if (tutorialManager_) {
+        tutorialManager_->Update(player_.get(), activeCamera_, DXCommon::kDeltaTime);
+    }
 
     triangles_.clear();
     if (stageManager_) {
@@ -1131,6 +1150,9 @@ void GameScene::Draw3D() {
 #ifdef _DEBUG
         stageManager_->DebugDraw();
 #endif
+    }
+    if (tutorialManager_) {
+        tutorialManager_->Draw();
     }
 #ifdef _DEBUG
     if (stageRail_) stageRail_->DebugDraw();
@@ -1212,6 +1234,9 @@ void GameScene::Draw() {
     if (player_) {
         player_->DrawUI();
     }
+    if (tutorialManager_) {
+        tutorialManager_->DrawUI();
+    }
     DamagePopupManager::GetInstance()->Draw();
 
     if (gaidUI_) {
@@ -1279,6 +1304,9 @@ Enemy* GameScene::AddEnemy(Vector2 pos, Enemy::EnemyType enemyType, const std::u
 
     // 各派生クラスにパラメータ設定をポリモーフィックに委任
     newEnemy->ApplyProperties(properties);
+    if (isTutorialStage_) {
+        newEnemy->SetStationary(true);
+    }
 
     newEnemy->Initialize();
 

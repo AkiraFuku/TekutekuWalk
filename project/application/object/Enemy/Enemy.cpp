@@ -406,7 +406,11 @@ void Enemy::SetRail(RailPath *rail) {
 void Enemy::Move(float ratio) {
   if (railMover_) {
     // 毎フレームの移動量を計算して進める（進行方向 moveDirection_ を適用）
-    railMover_->Advance(ratio * moveDirection_ * (moveSpeed_ * deltaTime_));
+    if (isTutorialDummy_ || isStationary_) {
+    // チュートリアル中は定位置で待機（被弾リアクション・ノックバックは有効）
+    return;
+  }
+  railMover_->Advance(ratio * moveDirection_ * (moveSpeed_ * deltaTime_));
   }
 }
 void Enemy::ChangeBehavior(std::unique_ptr<IEnemyBehavior> newBehavior) {
@@ -439,6 +443,11 @@ void Enemy::UpdatePhysics() {
 void Enemy::TakeDamage(float knockbackDirection, bool isDeadly) {
   if (isDamaged_ || isDeathFinished_)
     return;
+
+  if (isTutorialDummy_) {
+    // 無敵ダミーは死なず、赤フラッシュ・のけぞり・ノックバックのリアクションのみ行う
+    isDeadly = false;
+  }
 
   isDamaged_ = true;
   hitInvincibilityTimer_ = config_.combat.hitInvincibilityDuration;
@@ -862,7 +871,17 @@ bool Enemy::IsDead() const {
   return isDeathFinished_ || (stateHolder_ && stateHolder_.Get()->IsDead());
 }
 
+void Enemy::ApplyProperties(const std::unordered_map<std::string, std::string> &properties) {
+  auto it = properties.find("tutorial_dummy");
+  if (it != properties.end() && (it->second == "true" || it->second == "1")) {
+    isTutorialDummy_ = true;
+  }
+}
+
 bool Enemy::CanDamagePlayer() const {
+  if (isTutorialDummy_) {
+    return false;
+  }
   return stateHolder_ ? stateHolder_.Get()->CanDamagePlayer() : false;
 }
 

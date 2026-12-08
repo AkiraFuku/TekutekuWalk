@@ -209,6 +209,7 @@ void PauseMenu::Update()
 
     if (!isPaused_ || menuStack_.empty()) return;
 
+    UpdateStickInput();
     animTimer_ += 1.0f / 60.0f;
 
     // キャンセルボタン（ESCキー / パッドBボタン）で直前へ戻る (pop)
@@ -238,6 +239,36 @@ void PauseMenu::Update()
     }
 }
 
+void PauseMenu::UpdateStickInput()
+{
+    Input* input = Input::GetInstance();
+    bool curUp = false;
+    bool curDown = false;
+    bool curLeft = false;
+    bool curRight = false;
+
+    XINPUT_STATE state{};
+    if (input->GetJoyStick(0, state)) {
+        float lx = static_cast<float>(state.Gamepad.sThumbLX) / 32767.0f;
+        float ly = static_cast<float>(state.Gamepad.sThumbLY) / 32767.0f;
+        constexpr float kThreshold = 0.55f;
+        curUp    = (ly >  kThreshold);
+        curDown  = (ly < -kThreshold);
+        curLeft  = (lx < -kThreshold);
+        curRight = (lx >  kThreshold);
+    }
+
+    stickTrigUp_    = curUp    && !prevStickUp_;
+    stickTrigDown_  = curDown  && !prevStickDown_;
+    stickTrigLeft_  = curLeft  && !prevStickLeft_;
+    stickTrigRight_ = curRight && !prevStickRight_;
+
+    prevStickUp_    = curUp;
+    prevStickDown_  = curDown;
+    prevStickLeft_  = curLeft;
+    prevStickRight_ = curRight;
+}
+
 void PauseMenu::UpdateMainMenu()
 {
     Input* input = Input::GetInstance();
@@ -245,11 +276,11 @@ void PauseMenu::UpdateMainMenu()
     int count = static_cast<int>(MainAction::Count);
 
     bool moved = false;
-    if (input->TriggerKeyDown(DIK_UP) || input->TriggerKeyDown(DIK_W) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_UP)) {
+    if (input->TriggerKeyDown(DIK_UP) || input->TriggerKeyDown(DIK_W) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_UP) || stickTrigUp_) {
         current.selectedIndex = (current.selectedIndex - 1 + count) % count;
         moved = true;
     }
-    if (input->TriggerKeyDown(DIK_DOWN) || input->TriggerKeyDown(DIK_S) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_DOWN)) {
+    if (input->TriggerKeyDown(DIK_DOWN) || input->TriggerKeyDown(DIK_S) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_DOWN) || stickTrigDown_) {
         current.selectedIndex = (current.selectedIndex + 1) % count;
         moved = true;
     }
@@ -273,15 +304,11 @@ void PauseMenu::UpdateMainMenu()
             break;
         case MainAction::Retry:
             SetPaused(false);
-            if (gameScene_ && gameScene_->GetSceneManager()) {
-                gameScene_->GetSceneManager()->ChangeScene("GAME");
-            }
+            SceneManager::GetInstance()->ChangeScene("GameScene");
             break;
         case MainAction::Title:
             SetPaused(false);
-            if (gameScene_ && gameScene_->GetSceneManager()) {
-                gameScene_->GetSceneManager()->ChangeScene("TITLE");
-            }
+            SceneManager::GetInstance()->ChangeScene("TitleScene");
             break;
         default:
             break;
@@ -328,11 +355,11 @@ void PauseMenu::UpdateOptionsMenu()
     int count = static_cast<int>(OptionAction::Count);
 
     bool moved = false;
-    if (input->TriggerKeyDown(DIK_UP) || input->TriggerKeyDown(DIK_W) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_UP)) {
+    if (input->TriggerKeyDown(DIK_UP) || input->TriggerKeyDown(DIK_W) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_UP) || stickTrigUp_) {
         current.selectedIndex = (current.selectedIndex - 1 + count) % count;
         moved = true;
     }
-    if (input->TriggerKeyDown(DIK_DOWN) || input->TriggerKeyDown(DIK_S) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_DOWN)) {
+    if (input->TriggerKeyDown(DIK_DOWN) || input->TriggerKeyDown(DIK_S) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_DOWN) || stickTrigDown_) {
         current.selectedIndex = (current.selectedIndex + 1) % count;
         moved = true;
     }
@@ -393,11 +420,11 @@ void PauseMenu::UpdateSoundMenu()
     int count = static_cast<int>(SoundAction::Count);
 
     bool moved = false;
-    if (input->TriggerKeyDown(DIK_UP) || input->TriggerKeyDown(DIK_W) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_UP)) {
+    if (input->TriggerKeyDown(DIK_UP) || input->TriggerKeyDown(DIK_W) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_UP) || stickTrigUp_) {
         current.selectedIndex = (current.selectedIndex - 1 + count) % count;
         moved = true;
     }
-    if (input->TriggerKeyDown(DIK_DOWN) || input->TriggerKeyDown(DIK_S) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_DOWN)) {
+    if (input->TriggerKeyDown(DIK_DOWN) || input->TriggerKeyDown(DIK_S) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_DOWN) || stickTrigDown_) {
         current.selectedIndex = (current.selectedIndex + 1) % count;
         moved = true;
     }
@@ -408,26 +435,26 @@ void PauseMenu::UpdateSoundMenu()
 
     // 左右キーで音量変更
     if (current.selectedIndex == static_cast<int>(SoundAction::BgmVolume)) {
-        if (input->TriggerKeyDown(DIK_LEFT) || input->TriggerKeyDown(DIK_A) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_LEFT)) {
+        if (input->TriggerKeyDown(DIK_LEFT) || input->TriggerKeyDown(DIK_A) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_LEFT) || stickTrigLeft_) {
             bgmVolume_ -= 0.1f;
             if (bgmVolume_ < 0.0f) bgmVolume_ = 0.0f;
             Audio::GetInstance()->SetCategoryVolume("BGM", bgmVolume_);
             if (selectSE_ != 0) Audio::GetInstance()->PlayAudio(selectSE_, false, 0.4f, "SE");
         }
-        if (input->TriggerKeyDown(DIK_RIGHT) || input->TriggerKeyDown(DIK_D) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_RIGHT)) {
+        if (input->TriggerKeyDown(DIK_RIGHT) || input->TriggerKeyDown(DIK_D) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_RIGHT) || stickTrigRight_) {
             bgmVolume_ += 0.1f;
             if (bgmVolume_ > 1.0f) bgmVolume_ = 1.0f;
             Audio::GetInstance()->SetCategoryVolume("BGM", bgmVolume_);
             if (selectSE_ != 0) Audio::GetInstance()->PlayAudio(selectSE_, false, 0.4f, "SE");
         }
     } else if (current.selectedIndex == static_cast<int>(SoundAction::SeVolume)) {
-        if (input->TriggerKeyDown(DIK_LEFT) || input->TriggerKeyDown(DIK_A) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_LEFT)) {
+        if (input->TriggerKeyDown(DIK_LEFT) || input->TriggerKeyDown(DIK_A) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_LEFT) || stickTrigLeft_) {
             seVolume_ -= 0.1f;
             if (seVolume_ < 0.0f) seVolume_ = 0.0f;
             Audio::GetInstance()->SetCategoryVolume("SE", seVolume_);
             if (selectSE_ != 0) Audio::GetInstance()->PlayAudio(selectSE_, false, 0.4f, "SE");
         }
-        if (input->TriggerKeyDown(DIK_RIGHT) || input->TriggerKeyDown(DIK_D) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_RIGHT)) {
+        if (input->TriggerKeyDown(DIK_RIGHT) || input->TriggerKeyDown(DIK_D) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_RIGHT) || stickTrigRight_) {
             seVolume_ += 0.1f;
             if (seVolume_ > 1.0f) seVolume_ = 1.0f;
             Audio::GetInstance()->SetCategoryVolume("SE", seVolume_);

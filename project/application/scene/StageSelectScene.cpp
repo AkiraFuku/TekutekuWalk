@@ -12,6 +12,7 @@
 #include "EditorManager.h"
 #include "JsonManager.h"
 #include "Player.h"
+#include "WinApp.h"
 #include <numbers>
 #include <cmath>
 
@@ -46,9 +47,10 @@ void StageSelectScene::Initialize()
     // ステージ＆タイトル戻る項目の構築
     const std::string kTextureDir = "resources/stageTitle/";
     itemList_ = {
-        // { 種類, 表示名, JSONパス, 説明, 画像, 選択可能フラグ }
+        // { 種類, 表示名, JSONパス, 説明, 画像, 選択可能フラグ, テロップ画像 }
+        { ItemType::Stage, "Tutorial", "resources/Stagemap/tutorial.json", "操作練習・チュートリアルステージ", "Test.png", true, "telop_tutorial.png" },
         // ※ Stage 1 は旧 Stage 5 の内容 (stage5.json) を使用
-        { ItemType::Stage, "Stage 1", "resources/Stagemap/stage5.json", "チュートリアル・基本ステージ", "Stage1.png", true },
+        { ItemType::Stage, "Stage 1", "resources/Stagemap/stage5.json", "基本ステージ 1", "Stage1.png", true, "" },
         { ItemType::Stage, "Stage 2", "resources/Stagemap/stage2.json", "中級ステージ 2", "Stage2.png", false },
         { ItemType::Stage, "Stage 3", "resources/Stagemap/stage3.json", "上級ステージ 3", "Stage3.png", false },
         { ItemType::Stage, "Stage 4", "resources/Stagemap/stage4.json", "高難易度ステージ 4", "Stage4.png", false },
@@ -71,6 +73,20 @@ void StageSelectScene::Initialize()
         }
         cube->SetCamera(activeCamera_);
         cubeObjects_.push_back(std::move(cube));
+
+        // ステージテロップ用スプライトの生成（キューブの下に表示）
+        if (!itemList_[i].telopTextureName.empty() &&
+            telopSprites_.find(itemList_[i].telopTextureName) == telopSprites_.end()) {
+            const std::string telopPath = kTextureDir + itemList_[i].telopTextureName;
+            TextureManager::GetInstance()->LoadTexture(telopPath);
+            auto telop = std::make_unique<Sprite>();
+            telop->Initialize(telopPath);
+            telop->SetAnchorPoint({ 0.5f, 0.5f });
+            telop->SetSize({ 340.0f, 68.0f });
+            telop->SetPosition({ static_cast<float>(WinApp::kClientWidth) * 0.5f, 365.0f });
+            telop->Update();
+            telopSprites_[itemList_[i].telopTextureName] = std::move(telop);
+        }
     }
 
     // --- 平原テラインの生成 (X軸方向に道を通す) ---
@@ -117,6 +133,7 @@ void StageSelectScene::Initialize()
 void StageSelectScene::Finalize()
 {
     cubeObjects_.clear();
+    telopSprites_.clear();
     playerObject_.reset();
     playerAnimation_.reset();
     stageBackground_.reset();
@@ -362,6 +379,17 @@ void StageSelectScene::Update()
         playerObject_->Update();
         equipmentVisual_.Update(playerObject_.get(), activeCamera_);
     }
+    // --- ステージテロップの更新 ---
+    if (selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(itemList_.size())) {
+        const std::string& telopName = itemList_[selectedIndex_].telopTextureName;
+        auto it = telopSprites_.find(telopName);
+        if (it != telopSprites_.end() && it->second) {
+            float scale = isDecided_ ? 1.08f : 1.0f;
+            it->second->SetSize({ 340.0f * scale, 68.0f * scale });
+            it->second->SetPosition({ static_cast<float>(WinApp::kClientWidth) * 0.5f, 365.0f });
+            it->second->Update();
+        }
+    }
 }
 
 void StageSelectScene::Draw()
@@ -397,6 +425,15 @@ void StageSelectScene::Draw()
                 }
             }
             cubeObjects_[i]->Draw();
+        }
+    }
+
+    // 選択中キューブの下にステージテロップを描画
+    if (selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(itemList_.size())) {
+        const std::string& telopName = itemList_[selectedIndex_].telopTextureName;
+        auto it = telopSprites_.find(telopName);
+        if (it != telopSprites_.end() && it->second) {
+            it->second->Draw();
         }
     }
 }

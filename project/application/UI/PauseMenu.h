@@ -120,4 +120,15 @@ private:
     void UpdateMainMenu();
     void UpdateOptionsMenu();
     void UpdateSoundMenu();
+    void UpdateStickInput();
+
+    // コントローラー左スティックのエッジ入力判定用
+    bool prevStickUp_ = false;
+    bool prevStickDown_ = false;
+    bool prevStickLeft_ = false;
+    bool prevStickRight_ = false;
+    bool stickTrigUp_ = false;
+    bool stickTrigDown_ = false;
+    bool stickTrigLeft_ = false;
+    bool stickTrigRight_ = false;
 };

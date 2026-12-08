@@ -42,13 +42,13 @@ public:
     };
     struct Particle
     {
-        EulerTransform transform;
-        Vector3 velocity;
-        Vector4 color;
-        float lifeTime;
-        float currentTime;
+        EulerTransform transform{};
+        Vector3 velocity{};
+        Vector4 color{};
+        float lifeTime = 0.0f;
+        float currentTime = 0.0f;
         // 追加：UV変換行列
-        UVTransform uvTransform;
+        UVTransform uvTransform{};
 
     };
 
