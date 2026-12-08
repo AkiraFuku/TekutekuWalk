@@ -65,6 +65,7 @@ public:
         }
     }
     void SetScene(Scene* scene) { scene_ = scene; }
+    void SetTimeScale(float timeScale) { timeScale_ = timeScale; }
     ProjectileOwner GetOwner() const { return owner_; }
     const RailMover* GetRailMover() const { return railMover_.get(); }
 protected:
@@ -77,6 +78,8 @@ protected:
     float radius_ = 0.20f;
     bool isDead_ = false;
     int lifeTimer_ = 28; // 有効射程寿命
+    float timeScale_ = 1.0f;
+    float lifeAccum_ = 0.0f;
     Scene* scene_ = nullptr;
 
     // 地形・壁との衝突判定

@@ -170,7 +170,15 @@ private:
     bool isHitStop_ = false;
     float stopTimer_ = 0; // 残りヒットストップフレーム数
 
+    // スローモーション（敵よりプレイヤーが早く終了＆発生→終了→間(1秒)→発生サイクル）
+    float enemySlowTimer_ = 0.0f;
+    float enemySlowScale_ = 1.0f;
+    float playerSlowTimer_ = 0.0f;
+    float playerSlowScale_ = 1.0f;
+    float slowMotionCooldown_ = 0.0f;
+
     void UpdateHitStop();
+    void UpdateSlowMotion();
 
     // ── エネミースポーン待機（カメラ直前出現・一度で機能停止）──
     struct EnemySpawnTrigger {
@@ -194,6 +202,14 @@ public:
     bool IsHitStopActive() const {
         return stopTimer_ > 0;
     }
+
+    // スローモーション制御
+    void TriggerSlowMotion(float enemyDuration = 0.65f, float enemyScale = 0.32f,
+                           float playerDuration = 0.30f, float playerScale = 0.55f);
+    bool IsSlowMotionActive() const { return enemySlowTimer_ > 0.0f; }
+    bool IsSlowMotionCooldownActive() const { return slowMotionCooldown_ > 0.0f; }
+    float GetEnemySlowScale() const { return (enemySlowTimer_ > 0.0f) ? enemySlowScale_ : 1.0f; }
+    float GetPlayerSlowScale() const { return (playerSlowTimer_ > 0.0f) ? playerSlowScale_ : 1.0f; }
 
     // スタート演出スプライトの管理・描画引き継ぎ
     void SetBannerSprite(std::unique_ptr<Sprite> sprite, float startX, float endX, float startY, float totalDuration, float currentTimer = 0.0f);

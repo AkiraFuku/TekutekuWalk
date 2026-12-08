@@ -239,17 +239,21 @@ void StageBackground::Initialize(const RailPath* rail, Camera* camera, const Con
     layerObjects_.clear();
     followCameraXZ_.clear();
 
-    if (!config_.enabled || !rail || rail->GetPointCount() < 2) {
+    if (!config_.enabled) {
         return;
     }
 
-    std::vector<RailSample> samples = SampleRail(
-        rail, config_.stepDistance, config_.marginStart, config_.marginEnd, config_.flipSide);
-    if (samples.size() < 2) {
-        return;
+    const bool hasRail = (rail && rail->GetPointCount() >= 2);
+    std::vector<RailSample> samples;
+    bool isLoop = false;
+    if (hasRail) {
+        samples = SampleRail(
+            rail, config_.stepDistance, config_.marginStart, config_.marginEnd, config_.flipSide);
+        if (samples.size() < 2) {
+            samples.clear();
+        }
+        isLoop = rail->IsLoop();
     }
-
-    const bool isLoop = rail->IsLoop();
 
     for (size_t i = 0; i < config_.layers.size(); ++i) {
         const LayerConfig& layer = config_.layers[i];
@@ -259,12 +263,15 @@ void StageBackground::Initialize(const RailPath* rail, Camera* camera, const Con
 
         switch (layer.style) {
         case Style::MountainBand:
+            if (samples.size() < 2) continue;
             BuildMountainBand(samples, layer, isLoop, vertices, indices);
             break;
         case Style::PanoramaWall:
+            if (samples.size() < 2) continue;
             BuildPanoramaWall(samples, layer, isLoop, vertices, indices);
             break;
         case Style::PropLine:
+            if (samples.size() < 2) continue;
             BuildPropLine(samples, layer, vertices, indices);
             break;
         case Style::HorizonMountain:

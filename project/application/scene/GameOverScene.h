@@ -2,6 +2,9 @@
 #include "Scene.h"
 #include "Camera.h"
 #include "SkyBox.h"
+#include "Object3d.h"
+#include "Terrain.h"
+#include "StageBackground.h"
 #include "Audio.h"
 #include <memory>
 
@@ -33,6 +36,11 @@ public:
 private:
     std::unique_ptr<Camera> camera_;
     std::unique_ptr<SkyBox> skyBox_;
+    std::unique_ptr<Terrain> terrain_;
+    std::unique_ptr<StageBackground> stageBackground_;
+    std::unique_ptr<Object3d> playerObject_;
+    int dirLightId_ = -1;
+    int spotLightId_ = -1;
     std::unique_ptr<Sprite> gameOverLogo_;
     Vector2 gameOverLogoBaseSize_ = { 500.0f, 272.0f };
 

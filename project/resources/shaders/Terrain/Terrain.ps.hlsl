@@ -4,6 +4,8 @@ struct Material {
     float4 color;
     float  uvTile;
     float3 cameraPos;
+    float2 uvOffset;
+    float2 padding;
 };
 
 ConstantBuffer<Material> gMaterial : register(b0);
@@ -20,8 +22,8 @@ PixelShaderOutput main(VertexShaderOutput input)
 {
     PixelShaderOutput output;
 
-    // UVタイリング適用
-    float2 uv = input.texCoord * gMaterial.uvTile;
+    // UVタイリング + UVスクロール適用
+    float2 uv = input.texCoord * gMaterial.uvTile + gMaterial.uvOffset;
 
     float4 grassCol = gGrassTexture.Sample(gSampler, uv);
     float4 roadCol  = gRoadTexture.Sample(gSampler, uv);

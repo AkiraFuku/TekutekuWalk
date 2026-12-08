@@ -808,6 +808,9 @@ void Terrain::BuildMesh(const LevelObjectData& data)
     materialData_->color     = { 1.0f, 1.0f, 1.0f, 1.0f };
     materialData_->uvTile    = uvTile_;
     materialData_->cameraPos = { 0.0f, 0.0f, 0.0f };
+    materialData_->uvOffset  = { 0.0f, 0.0f };
+    materialData_->padding[0] = 0.0f;
+    materialData_->padding[1] = 0.0f;
 
     // WVP 定数バッファ
     wvpResource_ = DXCommon::GetInstance()->CreateBufferResource(sizeof(TransformationMatrix));
@@ -963,4 +966,66 @@ void Terrain::ApplyRailRoad(const RailPath* rail, float roadHalfWidth)
     vertexResource_->Map(0, nullptr, &vbData);
     memcpy(vbData, vertices_.data(), sizeof(VertexData) * vertices_.size());
     vertexResource_->Unmap(0, nullptr);
+}
+
+void Terrain::SetColor(const Vector4& color)
+{
+    if (materialData_) {
+        materialData_->color = color;
+    }
+}
+
+void Terrain::SetUvOffset(const Vector2& offset)
+{
+    if (materialData_) {
+        materialData_->uvOffset = offset;
+    }
+}
+
+std::unique_ptr<Terrain> Terrain::CreatePlain(
+    Camera* camera,
+    const Vector3& centerPos,
+    float sizeX,
+    float sizeY,
+    int roadAxis,
+    float roadHalfWidth)
+{
+    LevelObjectData data;
+    data.name = "PlainTerrain";
+    data.transform.translation = centerPos;
+    data.transform.rotation    = { 0.0f, 0.0f, 0.0f };
+    data.transform.scale       = { 1.0f, 1.0f, 1.0f };
+
+    const int divX = 64;
+    const int divY = 64;
+    data.properties["size_x"]      = std::to_string(sizeX);
+    data.properties["size_y"]      = std::to_string(sizeY);
+    data.properties["divisions_x"] = std::to_string(divX);
+    data.properties["divisions_y"] = std::to_string(divY);
+    data.properties["uv_tile"]     = "14.0";
+
+    if (roadAxis == 1 || roadAxis == 2) {
+        const float cellW = sizeX / static_cast<float>(divX);
+        const float cellH = sizeY / static_cast<float>(divY);
+        std::string cellTypesStr;
+        cellTypesStr.reserve(static_cast<size_t>(divX * divY * 2));
+        for (int y = 0; y < divY; ++y) {
+            float cz = (static_cast<float>(y) + 0.5f) * cellH - sizeY * 0.5f;
+            for (int x = 0; x < divX; ++x) {
+                float cx = (static_cast<float>(x) + 0.5f) * cellW - sizeX * 0.5f;
+                bool isRoad = (roadAxis == 1)
+                    ? (std::abs(cz) <= roadHalfWidth)
+                    : (std::abs(cx) <= roadHalfWidth);
+                cellTypesStr += (isRoad ? "1" : "0");
+                if (!(y == divY - 1 && x == divX - 1)) {
+                    cellTypesStr += ",";
+                }
+            }
+        }
+        data.properties["cell_types"] = cellTypesStr;
+    }
+
+    auto terrain = std::make_unique<Terrain>();
+    terrain->Initialize(data, camera);
+    return terrain;
 }

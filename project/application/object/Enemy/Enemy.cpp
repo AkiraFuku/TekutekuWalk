@@ -552,6 +552,10 @@ void Enemy::OnCollision(GameObject *other) {
     }
 
     if (isHitByAttack) {
+      if (!player->TryConsumeMeleeHit(this)) {
+        return; // 今回の近接攻撃で既に別の1体にヒット済み
+      }
+
       // シーンのポリモーフィックなヒットストップとシェイクを要求
       if (scene_) {
         scene_->TriggerHitStop(0.1f);

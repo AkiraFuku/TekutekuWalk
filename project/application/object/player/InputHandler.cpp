@@ -102,6 +102,12 @@ std::vector<std::unique_ptr<ICommand>> InputHandler::HandleInput()
         commands.push_back(std::make_unique<DropWeaponCommand>());
     }
 
+    // ロックオンON/OFFトグルコマンド (Eキー / マウス中ボタン / ゲームパッド 右スティック押し込み)
+    if (input->TriggerKeyDown(DIK_E) || input->TriggerMouseDown(2) ||
+        input->TriggerPadDown(0, XINPUT_GAMEPAD_RIGHT_THUMB)) {
+        commands.push_back(std::make_unique<LockOnToggleCommand>());
+    }
+
     // 連射コマンド (Zキー / マウス右クリック / ゲームパッド Xボタン 押しっぱなしで連射)
     if (input->PushedKeyDown(DIK_Z) || input->PushedKeyDown(DIK_J) || input->PushedKeyDown(DIK_RETURN) || input->PushMouseDown(1) || input->PushPadDown(0, XINPUT_GAMEPAD_X)) {
         commands.push_back(std::make_unique<ShootCommand>());

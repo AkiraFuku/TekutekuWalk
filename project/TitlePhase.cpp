@@ -22,18 +22,30 @@ void TitlePhase::Initialize(Scene* scene)
     startSprite_->Initialize("resources/Gaid/Start.png");
     startSprite_->SetAnchorPoint(Anchor::Center);
 
-    baseSize_ = startSprite_->GetSize();
-    // 基準サイズに応じたスケール調整
-    if (baseSize_.x <= 0.0f || baseSize_.y <= 0.0f) {
-        baseSize_ = { 320.0f, 80.0f };
-    } else if (baseSize_.x < 200.0f) {
-        // 小さいアイコン画像の場合は視認性を高めるため2倍スケール
-        baseSize_ = { baseSize_.x * 2.0f, baseSize_.y * 2.0f };
-    }
+    Vector2 texSize = startSprite_->GetSize();
+    float aspect = (texSize.x > 0.0f && texSize.y > 0.0f) ? (texSize.y / texSize.x) : 0.25f;
+    baseSize_ = { 200.0f, 200.0f * aspect };
     startSprite_->SetSize(baseSize_);
 
-    // 画面下部中央（幅1280の中央 640、高さ720の下寄り 580）に配置
-    startSprite_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * 0.5f, static_cast<float>(WinApp::kClientHeight) * 0.80f });
+    // 画面下部中央（幅1280の中央 640、高さ720の下寄り 595）に配置
+    const float centerX = static_cast<float>(WinApp::kClientWidth) * 0.5f;
+    const float posY = static_cast<float>(WinApp::kClientHeight) * 0.83f;
+    startSprite_->SetPosition({ centerX, posY });
+
+    // 操作ボタンアイコン (SPACEキー / Aボタン) を左右に添えて直感的な案内にする
+    TextureManager::GetInstance()->LoadTexture("resources/UI/BtnKeySpace.png");
+    spaceKeySprite_ = std::make_unique<Sprite>();
+    spaceKeySprite_->Initialize("resources/UI/BtnKeySpace.png");
+    spaceKeySprite_->SetAnchorPoint(Anchor::Center);
+    spaceKeySprite_->SetSize(spaceKeyBaseSize_);
+    spaceKeySprite_->SetPosition({ centerX - baseSize_.x * 0.5f - 44.0f, posY });
+
+    TextureManager::GetInstance()->LoadTexture("resources/UI/BtnPadA.png");
+    padASprite_ = std::make_unique<Sprite>();
+    padASprite_->Initialize("resources/UI/BtnPadA.png");
+    padASprite_->SetAnchorPoint(Anchor::Center);
+    padASprite_->SetSize(padABaseSize_);
+    padASprite_->SetPosition({ centerX + baseSize_.x * 0.5f + 30.0f, posY });
 
     // 決定効果音のロード
     decisionSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
@@ -46,12 +58,21 @@ void TitlePhase::Update(Scene* scene)
     Input* input = Input::GetInstance();
 
     if (!isTransitioning_) {
-        // 通常のゆったりとしたサイン波点滅（アルファ 0.25 〜 1.0）
+        // 通常のゆったりとしたサイン波点滅＋わずかな脈動スケール
         float wave = std::sin(blinkTimer_ * currentBlinkSpeed_);
-        float alpha = 0.25f + 0.75f * (0.5f + 0.5f * wave);
+        float alpha = 0.35f + 0.65f * (0.5f + 0.5f * wave);
+        float pulse = 1.0f + 0.04f * wave;
         if (startSprite_) {
-            startSprite_->SetSize(baseSize_);
+            startSprite_->SetSize({ baseSize_.x * pulse, baseSize_.y * pulse });
             startSprite_->SetColor({ 1.0f, 1.0f, 1.0f, alpha });
+        }
+        if (spaceKeySprite_) {
+            spaceKeySprite_->SetSize({ spaceKeyBaseSize_.x * pulse, spaceKeyBaseSize_.y * pulse });
+            spaceKeySprite_->SetColor({ 1.0f, 1.0f, 1.0f, alpha });
+        }
+        if (padASprite_) {
+            padASprite_->SetSize({ padABaseSize_.x * pulse, padABaseSize_.y * pulse });
+            padASprite_->SetColor({ 1.0f, 1.0f, 1.0f, alpha });
         }
 
         // キーボード（SPACE, RETURN）またはパッド（A, START）の入力検知
@@ -80,6 +101,14 @@ void TitlePhase::Update(Scene* scene)
             startSprite_->SetSize({ baseSize_.x * 1.15f, baseSize_.y * 1.15f });
             startSprite_->SetColor({ 1.0f, 1.0f, 1.0f, fastAlpha });
         }
+        if (spaceKeySprite_) {
+            spaceKeySprite_->SetSize({ spaceKeyBaseSize_.x * 1.15f, spaceKeyBaseSize_.y * 1.15f });
+            spaceKeySprite_->SetColor({ 1.0f, 1.0f, 1.0f, fastAlpha });
+        }
+        if (padASprite_) {
+            padASprite_->SetSize({ padABaseSize_.x * 1.15f, padABaseSize_.y * 1.15f });
+            padASprite_->SetColor({ 1.0f, 1.0f, 1.0f, fastAlpha });
+        }
 
         // フェードアウトが完了したらステージセレクトシーンへ遷移
         if (!Fade::GetInstance()->IsFading()) {
@@ -90,12 +119,24 @@ void TitlePhase::Update(Scene* scene)
     if (startSprite_) {
         startSprite_->Update();
     }
+    if (spaceKeySprite_) {
+        spaceKeySprite_->Update();
+    }
+    if (padASprite_) {
+        padASprite_->Update();
+    }
 }
 
 void TitlePhase::Draw(Scene* scene)
 {
     if (startSprite_) {
         startSprite_->Draw();
+    }
+    if (spaceKeySprite_) {
+        spaceKeySprite_->Draw();
+    }
+    if (padASprite_) {
+        padASprite_->Draw();
     }
 }
 

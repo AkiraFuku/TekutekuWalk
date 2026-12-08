@@ -439,10 +439,10 @@ void DefeatPhase::UpdateCameraFocus(Scene* scene)
     Camera* camera = camCtrl->GetCamera();
     Vector3 camPos = camera->GetTranslate();
 
-    // 画面中央にプレイヤーの重心（中心高さ）を捉えるための視線ベクトル計算 (LookAt)
-    // 足元ではなくキャラクター中心高さ（+1.8f）を注視することで、カメラが下を向きすぎて敵が床に埋まるのを防止
+    // 画面中央にプレイヤーを捉えるための視線ベクトル計算 (LookAt)
+    // 吹っ飛び時の過度な上下追従を抑えて背景シリンダ上端の虚空が見えないよう振れ幅を制限する
     Vector3 lookTarget = playerAnimPos_;
-    lookTarget.y += 1.8f;
+    lookTarget.y = std::clamp(playerAnimPos_.y + 1.2f, groundY_ + 0.5f, groundY_ + 2.2f);
     Vector3 toPlayer = lookTarget - camPos;
     float len = Length(toPlayer);
     if (len > 0.001f) {
@@ -450,6 +450,7 @@ void DefeatPhase::UpdateCameraFocus(Scene* scene)
         float angleY = std::atan2(dir.x, dir.z);
         float distanceXZ = std::sqrt(dir.x * dir.x + dir.z * dir.z);
         float angleX = std::atan2(-dir.y, distanceXZ);
+        angleX = std::clamp(angleX, -0.15f, 0.35f);
         camera->SetRotate({ angleX, angleY, 0.0f });
         camera->Update();
     }

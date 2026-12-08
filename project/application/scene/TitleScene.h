@@ -15,6 +15,8 @@
 #include "SkyBox.h"
 
 #include "Animation.h"
+#include "Terrain.h"
+#include "StageBackground.h"
 
 using namespace F9Engine;
 
@@ -45,19 +47,30 @@ private:
     std::unique_ptr<Object3d> object3d_;
     std::unique_ptr<Animation> animation_;
 
-    // 道（地面）オブジェクト
-    std::unique_ptr<Object3d> roadObject_;
+    // 平原テライン・背景シリンダ
+    std::unique_ptr<Terrain> terrain_;
+    std::unique_ptr<StageBackground> stageBackground_;
+    float walkAnimTimer_ = 0.0f;
+    Vector2 terrainUvOffset_ = { 0.0f, 0.0f };
+    float terrainScrollSpeed_ = 0.55f;
 
-    // オービットカメラ（旋回演出）用パラメータ
-    float cameraOrbitAngle_ = 0.0f;       // 現在の旋回角度（ラジアン）
-    float cameraOrbitSpeed_ = 0.25f;      // 旋回速度（ラジアン/秒）
-    float cameraOrbitRadius_ = 6.0f;      // キャラクターからの旋回距離（半径）
-    float cameraHeight_ = 1.8f;           // カメラの高さ
-    float cameraTargetHeight_ = 1.0f;     // 注視点の高さオフセット
-    Vector3 characterPos_ = { 0.0f, 0.432f, 0.0f }; // キャラクター座標
-    Vector3 roadScale_ = { 3.0f, 0.2f, 20.0f };   // 道のスケール
+    // シネマティック・カメラワーク用パラメータ
+    float cameraSwingTimer_ = 0.0f;       // スイング用経過時間
+    float cameraBaseYaw_ = 0.52f;         // 基準方位角（斜め前方）
+    float cameraSwingRange_ = 0.38f;      // 左右スイング振幅（ラジアン）
+    float cameraSwingSpeed_ = 0.35f;      // スイング速度
+    float cameraOrbitRadius_ = 5.8f;      // キャラクターからの距離
+    float cameraHeight_ = 2.15f;          // カメラの高さ（少し俯瞰）
+    float cameraTargetHeight_ = 0.90f;    // 注視点の高さオフセット（キャラを画面下寄りへ）
+    Vector3 characterPos_ = { 0.0f, 0.50f, 0.0f }; // キャラクター座標
 
-    // 2D PBDクロス（画面全体・四隅固定タイトル幕演出）用パラメータ
+    // タイトルロゴスプライト（画面上部中央）
+    std::unique_ptr<Sprite> titleLogoSprite_;
+    Vector2 titleLogoPos_ = { 640.0f, 155.0f };
+    Vector2 titleLogoBaseSize_ = { 560.0f, 180.0f };
+    float logoAnimTimer_ = 0.0f;
+
+    // 2D PBDクロス（互換用、非表示）
     std::unique_ptr<PbdCloth2D> cloth2D_;
     Vector2 cloth2DPos_ = { 640.0f, 200.0f };    // 画面中央
     Vector2 cloth2DSize_ = { 1280.0f, 720.0f };  // 画面全体サイズ

@@ -15,6 +15,7 @@ enum class BehaviorType {
     Hover,
     Attack,
     DashAttack,
+    LockOnRush,
     Slide,
     BackStep,
 };

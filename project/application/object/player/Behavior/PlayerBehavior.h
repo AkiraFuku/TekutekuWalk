@@ -39,7 +39,7 @@ private:
     bool isStrikePhase_ = false;
 };
 
-// ダッシュ派生攻撃ビヘイビア（高速突進打撃）
+// ダッシュ派生攻撃ビヘイビア（突進打撃専用）
 class BehaviorDashAttack : public IPlayerBehavior {
 public:
     void Initialize(Player* player) override;
@@ -47,7 +47,7 @@ public:
     void Finalize(Player* player) override;
     void HandleInput(Player* player, ICommand* command) override;
     const char* GetName() const override { return "DashAttack"; }
-    bool IsAttacking() const override { return isStrikePhase_; }
+    bool IsAttacking() const override { return true; }
 
 private:
     float timer_ = 0.0f;
@@ -55,7 +55,23 @@ private:
     int attackDir_ = 1;
     bool isStrikePhase_ = false;
     Enemy* lockOnTarget_ = nullptr;
-    bool isLockOnRush_ = false;
+};
+
+// ロックオン急接近移動ビヘイビア（移動中に敵へ触れたら攻撃へ移行）
+class BehaviorLockOnRush : public IPlayerBehavior {
+public:
+    void Initialize(Player* player) override;
+    void Update(Player* player) override;
+    void Finalize(Player* player) override;
+    void HandleInput(Player* player, ICommand* command) override;
+    const char* GetName() const override { return "LockOnRush"; }
+    bool IsAttacking() const override { return true; }
+
+private:
+    float timer_ = 0.0f;
+    float effectTimer_ = 0.0f;
+    int rushDir_ = 1;
+    Enemy* lockOnTarget_ = nullptr;
 };
 
 class BehaviorJump : public IPlayerBehavior {
@@ -114,4 +130,4 @@ private:
     float effectTimer_ = 0.0f;
     int facingDir_ = 1;
     int stepDir_ = -1;
-};
+};

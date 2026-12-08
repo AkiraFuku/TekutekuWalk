@@ -5,6 +5,7 @@
 #include "Player.h"
 #include "PlayerAction.h"
 #include "PlayerState.h"
+#include "GameScene.h"
 #include "GpuParticleManager.h"
 #include <cmath>
 
@@ -25,6 +26,13 @@ bool HandleAttackOrDropCommand(Player *player, IPlayerState *state,
     return true;
   }
   if (type == CommandType::Attack) {
+    bool hasLockTarget = (player->GetLockedTarget() != nullptr &&
+                          !player->GetLockedTarget()->IsDead());
+    if (hasLockTarget) {
+      state->ChangeBehavior(player,
+                            factory->CreateBehavior(BehaviorType::LockOnRush));
+      return true;
+    }
     if (player->IsDashing()) {
       state->ChangeBehavior(player,
                             factory->CreateBehavior(BehaviorType::DashAttack));
@@ -132,6 +140,7 @@ void BehaviorAttack::Initialize(Player *player) {
   timer_ = 0.0f;
   isStrikePhase_ = false;
   attackDir_ = player->GetMoveDirection();
+  player->ResetMeleeHit();
   player->SetAttackHitboxActive(false);
   player->StartAttackAnimation();
 
@@ -215,25 +224,24 @@ void BehaviorAttack::HandleInput(Player *player, ICommand *command) {
   (void)command;
 }
 
-// --- BehaviorDashAttack（ダッシュ派生：高速突進打撃＆ロックオン急接近） ---
+// --- BehaviorDashAttack（突進打撃専用） ---
 void BehaviorDashAttack::Initialize(Player *player) {
   timer_ = 0.0f;
   effectTimer_ = 0.0f;
   isStrikePhase_ = false;
+  player->TriggerAutoLockOn(1.2f);
   lockOnTarget_ = player->GetLockedTarget();
-  isLockOnRush_ = (lockOnTarget_ != nullptr && !lockOnTarget_->IsDead());
   attackDir_ = player->GetMoveDirection();
 
-  if (isLockOnRush_) {
+  if (lockOnTarget_ && !lockOnTarget_->IsDead()) {
     Vector3 toTarget = lockOnTarget_->GetWorldPosition() - player->GetWorldPosition();
     Vector3 railFwd = player->GetDirection();
     float dot = toTarget.x * railFwd.x + toTarget.z * railFwd.z;
     attackDir_ = (dot >= 0.0f) ? 1 : -1;
     player->SetFacingDirection(attackDir_);
-    player->SetGravityScale(0.0f);
-    player->SetVelocity({0.0f, 0.0f, 0.0f});
   }
 
+  player->ResetMeleeHit();
   player->SetDashAttackActive(true);
   player->SetAttackHitboxActive(false);
   player->StartAttackAnimation();
@@ -249,85 +257,8 @@ void BehaviorDashAttack::Initialize(Player *player) {
 void BehaviorDashAttack::Update(Player *player) {
   auto state = player->GetState();
   const auto &config = player->GetConfig().dashAttack;
-  const auto &lockCfg = player->GetConfig().lockOn;
   float dt = player->GetDeltaTime();
   timer_ += dt;
-
-  // ロックオン急接近モード
-  if (isLockOnRush_) {
-    if (!isStrikePhase_) {
-      bool targetValid = (lockOnTarget_ != nullptr && !lockOnTarget_->IsDead());
-      if (!targetValid) {
-        // 途中で敵が倒された場合はその場で打撃フェーズへ移行して終了
-        isStrikePhase_ = true;
-        timer_ = config.windupDuration;
-      } else {
-        Vector3 myPos = player->GetWorldPosition();
-        Vector3 targetPos = lockOnTarget_->GetWorldPosition();
-        Vector3 diff = targetPos - myPos;
-        float dist = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
-
-        // 接近トレイルエフェクト
-        effectTimer_ += dt;
-        if (effectTimer_ >= 0.03f) {
-          effectTimer_ = 0.0f;
-          Vector3 backDir = player->GetDirection() * (attackDir_ < 0 ? 1.0f : -1.0f);
-          GpuParticleManager::GetInstance()->Emit("PlayerDash", myPos, backDir);
-        }
-
-        if (dist <= lockCfg.triggerDistance || timer_ >= lockCfg.rushMaxDuration ||
-            (player->IsTouchingWall() && player->GetWallContactDir() == attackDir_)) {
-          // ターゲットに到達（または壁に遮られた）→ 近接打撃フェーズへ移行
-          isStrikePhase_ = true;
-          timer_ = config.windupDuration;
-          player->TriggerSquashStretch(0.20f, config.rushDuration);
-
-          Vector3 forward = player->GetDirection() * (attackDir_ < 0 ? -1.0f : 1.0f);
-          float len = std::sqrt(forward.x * forward.x + forward.y * forward.y + forward.z * forward.z);
-          forward = (len > 1e-4f) ? (forward / len) : Vector3{0.0f, 0.0f, 1.0f};
-          const auto &colCfg = player->GetConfig().collider;
-          Vector3 emitPos = myPos + forward * (colCfg.attackOffsetForward * 0.45f);
-          emitPos.y += colCfg.attackOffsetY;
-          GpuParticleManager::GetInstance()->Emit("PlayerDashAttack", emitPos, forward);
-          player->SetAttackHitboxActive(true);
-        } else {
-          // ターゲットのレール位置・高さへ向けて高速急接近
-          Vector3 railFwd = player->GetDirection();
-          float horizSignedDist = diff.x * railFwd.x + diff.z * railFwd.z;
-          attackDir_ = (horizSignedDist >= 0.0f) ? 1 : -1;
-          player->SetFacingDirection(attackDir_);
-
-          float stepHoriz = lockCfg.rushSpeed * dt;
-          float moveSpeed = (std::abs(horizSignedDist) < stepHoriz && dt > 1e-5f)
-                                ? (horizSignedDist / dt)
-                                : (static_cast<float>(attackDir_) * lockCfg.rushSpeed);
-          player->MoveAtSpeed(moveSpeed);
-          player->MoveTowardWorldY(targetPos.y, lockCfg.rushSpeed, dt);
-        }
-      }
-      return;
-    }
-
-    // 打撃＆硬直フェーズ
-    float strikeEnd = config.windupDuration + config.rushDuration;
-    float totalDuration = strikeEnd + config.recoveryDuration;
-    if (timer_ < strikeEnd) {
-      player->SetAttackHitboxActive(true);
-    } else {
-      player->SetAttackHitboxActive(false);
-    }
-
-    if (timer_ >= totalDuration) {
-      if (state) {
-        if (auto factory = state->GetFactory()) {
-          BehaviorType next =
-              player->IsGround() ? BehaviorType::Root : BehaviorType::Jump;
-          state->ChangeBehavior(player, factory->CreateBehavior(next));
-        }
-      }
-    }
-    return;
-  }
 
   float windupEnd = config.windupDuration;
   float strikeEnd = windupEnd + config.rushDuration;
@@ -380,12 +311,23 @@ void BehaviorDashAttack::Update(Player *player) {
 
     float strikeProgress =
         (timer_ - windupEnd) / (std::max)(config.rushDuration, 0.001f);
-    float speedFactor = 1.0f - strikeProgress * 0.5f;
+    float speedScale = (lockOnTarget_ != nullptr) ? 0.35f : 1.0f;
+    float speedFactor = (1.0f - strikeProgress * 0.5f) * speedScale;
     player->MoveAtSpeed(static_cast<float>(attackDir_) * config.rushSpeed *
                         speedFactor);
   } else {
     isStrikePhase_ = false;
     player->SetAttackHitboxActive(false);
+  }
+
+  // OnAttackHit で次の敵へロックオンが切り替わった後にスロー未発動かつクールダウン完了ならスロー発動
+  if (timer_ >= config.windupDuration) {
+    Enemy *currentLocked = player->GetLockedTarget();
+    if (currentLocked && !currentLocked->IsDead() && currentLocked != lockOnTarget_) {
+      if (auto *gs = dynamic_cast<GameScene *>(player->GetScene())) {
+        gs->TriggerSlowMotion(0.65f, 0.32f, 0.30f, 0.55f);
+      }
+    }
   }
 
   if (timer_ >= totalDuration) {
@@ -401,7 +343,6 @@ void BehaviorDashAttack::Update(Player *player) {
 
 void BehaviorDashAttack::Finalize(Player *player) {
   isStrikePhase_ = false;
-  isLockOnRush_ = false;
   lockOnTarget_ = nullptr;
   player->SetGravityScale(1.0f);
   player->SetDashAttackActive(false);
@@ -412,6 +353,128 @@ void BehaviorDashAttack::Finalize(Player *player) {
 }
 
 void BehaviorDashAttack::HandleInput(Player *player, ICommand *command) {
+  if (!command || command->GetType() != CommandType::Attack) {
+    return;
+  }
+
+  // 打撃フェーズ以降、次の生存中のロックオン対象がいれば硬直をキャンセルして LockOnRush へ連続突進
+  const auto &config = player->GetConfig().dashAttack;
+  if (isStrikePhase_ || timer_ >= config.windupDuration) {
+    Enemy *nextTarget = player->GetLockedTarget();
+    if (nextTarget && !nextTarget->IsDead() && nextTarget != lockOnTarget_) {
+      if (auto *state = player->GetState()) {
+        if (auto factory = state->GetFactory()) {
+          state->ChangeBehavior(
+              player, factory->CreateBehavior(BehaviorType::LockOnRush));
+        }
+      }
+    }
+  }
+}
+
+// --- BehaviorLockOnRush（ロックオン急接近移動：触れたら攻撃フェーズへ移行） ---
+void BehaviorLockOnRush::Initialize(Player *player) {
+  timer_ = 0.0f;
+  effectTimer_ = 0.0f;
+  player->TriggerAutoLockOn(1.2f);
+  lockOnTarget_ = player->GetLockedTarget();
+  rushDir_ = player->GetMoveDirection();
+
+  if (!lockOnTarget_ || lockOnTarget_->IsDead()) {
+    return;
+  }
+
+  Vector3 toTarget = lockOnTarget_->GetWorldPosition() - player->GetWorldPosition();
+  Vector3 railFwd = player->GetDirection();
+  float dot = toTarget.x * railFwd.x + toTarget.z * railFwd.z;
+  rushDir_ = (dot >= 0.0f) ? 1 : -1;
+  player->SetFacingDirection(rushDir_);
+  player->SetGravityScale(0.0f);
+  player->SetVelocity({0.0f, 0.0f, 0.0f});
+  player->SetLockOnRushing(true);
+}
+
+void BehaviorLockOnRush::Update(Player *player) {
+  auto state = player->GetState();
+  auto factory = state ? state->GetFactory() : nullptr;
+  const auto &lockCfg = player->GetConfig().lockOn;
+  float dt = player->GetDeltaTime();
+  timer_ += dt;
+
+  // 1. 移動中に敵と接触（OnCollisionで検知）したら、その敵へ向いて即座に攻撃フェーズへ移行
+  if (Enemy *touched = player->ConsumeRushTouchedEnemy()) {
+    Vector3 toTouched = touched->GetWorldPosition() - player->GetWorldPosition();
+    Vector3 railFwd = player->GetDirection();
+    float dot = toTouched.x * railFwd.x + toTouched.z * railFwd.z;
+    player->SetFacingDirection((dot >= 0.0f) ? 1 : -1);
+    if (factory) {
+      state->ChangeBehavior(player, factory->CreateBehavior(BehaviorType::DashAttack));
+    }
+    return;
+  }
+
+  // 2. ターゲットがいない／死亡していたらロックオンを解除して終了
+  if (!lockOnTarget_ || lockOnTarget_->IsDead()) {
+    player->CancelLockOn();
+    if (factory) {
+      BehaviorType next = player->IsGround() ? BehaviorType::Root : BehaviorType::Jump;
+      state->ChangeBehavior(player, factory->CreateBehavior(next));
+    }
+    return;
+  }
+
+  Vector3 myPos = player->GetWorldPosition();
+  Vector3 targetPos = lockOnTarget_->GetWorldPosition();
+  Vector3 diff = targetPos - myPos;
+  float dist = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
+
+  // 3. 至近距離(triggerDistance)に到達したら攻撃フェーズへ移行
+  if (dist <= lockCfg.triggerDistance) {
+    if (factory) {
+      state->ChangeBehavior(player, factory->CreateBehavior(BehaviorType::DashAttack));
+    }
+    return;
+  }
+
+  // 4. 接近範囲外・タイムアウト・壁衝突時はロックオンをキャンセルしてコンボ終了
+  if (dist > lockCfg.rushMaxRange || timer_ >= lockCfg.rushMaxDuration ||
+      (player->IsTouchingWall() && player->GetWallContactDir() == rushDir_)) {
+    player->CancelLockOn();
+    if (factory) {
+      BehaviorType next = player->IsGround() ? BehaviorType::Root : BehaviorType::Jump;
+      state->ChangeBehavior(player, factory->CreateBehavior(next));
+    }
+    return;
+  }
+
+  // 5. ターゲット方向へ高速移動＋トレイルエフェクト
+  effectTimer_ += dt;
+  if (effectTimer_ >= 0.03f) {
+    effectTimer_ = 0.0f;
+    Vector3 backDir = player->GetDirection() * (rushDir_ < 0 ? 1.0f : -1.0f);
+    GpuParticleManager::GetInstance()->Emit("PlayerDash", myPos, backDir);
+  }
+
+  Vector3 railFwd = player->GetDirection();
+  float horizSignedDist = diff.x * railFwd.x + diff.z * railFwd.z;
+  rushDir_ = (horizSignedDist >= 0.0f) ? 1 : -1;
+  player->SetFacingDirection(rushDir_);
+
+  float stepHoriz = lockCfg.rushSpeed * dt;
+  float moveSpeed = (std::abs(horizSignedDist) < stepHoriz && dt > 1e-5f)
+                        ? (horizSignedDist / dt)
+                        : (static_cast<float>(rushDir_) * lockCfg.rushSpeed);
+  player->MoveAtSpeed(moveSpeed);
+  player->MoveTowardWorldY(targetPos.y, lockCfg.rushSpeed, dt);
+}
+
+void BehaviorLockOnRush::Finalize(Player *player) {
+  lockOnTarget_ = nullptr;
+  player->SetLockOnRushing(false);
+  player->SetGravityScale(1.0f);
+}
+
+void BehaviorLockOnRush::HandleInput(Player *player, ICommand *command) {
   (void)player;
   (void)command;
 }
@@ -653,6 +716,8 @@ void BehaviorSlide::Initialize(Player *player) {
   slideDir_ = player->GetMoveDirection();
   player->SetInvincible(true); // スライディング中は無敵判定
   player->SetDashStepActive(true);
+  player->TriggerAutoLockOn(1.2f);
+  player->TryTriggerNearEnemyDodgeSlow();
 }
 
 void BehaviorSlide::Update(Player *player) {
@@ -702,13 +767,16 @@ void BehaviorSlide::HandleInput(Player *player, ICommand *command) {
     player->Jump();
     return;
   }
-  // スライディング中に攻撃入力でダッシュ派生攻撃へ
+  // スライディング中に攻撃入力でロックオン中なら LockOnRush、そうでなければ DashAttack へ
   if (command->GetType() == CommandType::Attack) {
     if (auto state = player->GetState()) {
       if (auto factory = state->GetFactory()) {
         player->SetDashing(true);
-        state->ChangeBehavior(
-            player, factory->CreateBehavior(BehaviorType::DashAttack));
+        bool hasLockTarget = (player->GetLockedTarget() != nullptr &&
+                              !player->GetLockedTarget()->IsDead());
+        BehaviorType nextType =
+            hasLockTarget ? BehaviorType::LockOnRush : BehaviorType::DashAttack;
+        state->ChangeBehavior(player, factory->CreateBehavior(nextType));
       }
     }
   }
@@ -722,6 +790,8 @@ void BehaviorBackStep::Initialize(Player *player) {
   stepDir_ = -facingDir_;
   player->SetInvincible(true);
   player->SetDashStepActive(true);
+  player->TriggerAutoLockOn(1.2f);
+  player->TryTriggerNearEnemyDodgeSlow();
 
   // 軽く後ろへ跳び退く
   Vector3 vel = player->GetVelocity();
@@ -781,8 +851,11 @@ void BehaviorBackStep::HandleInput(Player *player, ICommand *command) {
     if (auto state = player->GetState()) {
       if (auto factory = state->GetFactory()) {
         player->SetDashing(true);
-        state->ChangeBehavior(
-            player, factory->CreateBehavior(BehaviorType::DashAttack));
+        bool hasLockTarget = (player->GetLockedTarget() != nullptr &&
+                              !player->GetLockedTarget()->IsDead());
+        BehaviorType nextType =
+            hasLockTarget ? BehaviorType::LockOnRush : BehaviorType::DashAttack;
+        state->ChangeBehavior(player, factory->CreateBehavior(nextType));
       }
     }
   }

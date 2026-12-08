@@ -152,12 +152,12 @@ void Projectile::Update() {
     Vector3 prevPos = GetWorldPosition();
 
     // 1. 空気抵抗によるわずかな減速と、重力による弾道落下（Bullet Drop）
-    speed_ *= sConfig.drag;
-    velocityY_ += sConfig.gravity;
+    speed_ *= std::pow(sConfig.drag, timeScale_);
+    velocityY_ += sConfig.gravity * timeScale_;
 
     // 2. レール上の位置と高度を更新
-    railMover_->Advance(speed_);
-    worldY_ += velocityY_;
+    railMover_->Advance(speed_ * timeScale_);
+    worldY_ += velocityY_ * timeScale_;
 
     // 非ループのレール端（始点0.0 / 終点 GetMaxT()）に到達したら即座に消滅
     const RailPath* path = railMover_->GetRailPath();
@@ -219,8 +219,13 @@ void Projectile::Update() {
         col->Update();
     }
 
-    if (--lifeTimer_ <= 0) {
-        isDead_ = true;
+    lifeAccum_ += timeScale_;
+    while (lifeAccum_ >= 1.0f) {
+        lifeAccum_ -= 1.0f;
+        if (--lifeTimer_ <= 0) {
+            isDead_ = true;
+            break;
+        }
     }
 }
 void Projectile::Draw() {

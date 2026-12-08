@@ -45,6 +45,8 @@ public:
         Vector4 color;
         float   uvTile;
         Vector3 cameraPos;
+        Vector2 uvOffset;
+        float   padding[2];
     };
 
     struct TransformationMatrix {
@@ -75,6 +77,20 @@ public:
     void SetTranslate(const Vector3& translate) { transform_.translate = translate; }
     void SetRotate(const Vector3& rotate)       { transform_.rotate = rotate; }
     void SetScale(const Vector3& scale)         { transform_.scale = scale; }
+    void SetColor(const Vector4& color);
+    void SetUvOffset(const Vector2& offset);
+
+    /// <summary>
+    /// シーン背景・演出用の平坦な平原テラインを生成するヘルパー
+    /// roadAxis: 0=道なし(全面草原), 1=X軸方向に道, 2=Z軸方向に道
+    /// </summary>
+    static std::unique_ptr<Terrain> CreatePlain(
+        Camera* camera,
+        const Vector3& centerPos = { 0.0f, -0.3f, 0.0f },
+        float sizeX = 160.0f,
+        float sizeY = 160.0f,
+        int roadAxis = 0,
+        float roadHalfWidth = 2.2f);
 
     /// <summary>
     /// ワールド座標からその位置のセル属性（GROUND / ROAD / HOLE）を取得

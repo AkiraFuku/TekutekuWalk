@@ -13,6 +13,8 @@
 #include "imgui.h"
 #include "EditorManager.h"
 #include "JsonManager.h"
+#include "Player.h"
+#include "WinApp.h"
 #include <cmath>
 
 using namespace F9Engine;
@@ -44,8 +46,8 @@ void TitleScene::Initialize() {
   TextureManager::GetInstance()->LoadTexture(
       "resources/Title/tekutekuTitle.png");
 
-  LightManager::GetInstance()->AddDirectionalLight({1.0f, 1.0f, 1.0f, 1.0f},
-                                                   {0.35f, -0.85f, 0.40f}, 1.05f);
+  LightManager::GetInstance()->AddDirectionalLight({1.0f, 0.98f, 0.92f, 1.0f},
+                                                   {0.35f, -0.85f, 0.40f}, 1.15f);
 
   skyBox = std::make_unique<SkyBox>();
   skyBox->Initialize();
@@ -55,17 +57,14 @@ void TitleScene::Initialize() {
 
   Fade::GetInstance()->StartFadeIn(5.0f);
 
-  // 道（地面ブロック）の生成と配置
-  ModelManager::GetInstance()->CreateBoxModel("TitleRoad");
-  roadObject_ = std::make_unique<Object3d>();
-  roadObject_->Initialize();
+  // 平原テライン（Z軸方向に道を通した広大な草原）の生成
+  terrain_ = Terrain::CreatePlain(
+      activeCamera_, {characterPos_.x, characterPos_.y - 0.50f, characterPos_.z},
+      160.0f, 160.0f, 2, 2.0f);
 
-  roadObject_->SetModel("TitleRoad");
-  roadObject_->SetTexture("resources/Stagemap/863603.png");
-  roadObject_->SetScale(roadScale_);
-  roadObject_->SetTranslate(
-      {characterPos_.x, characterPos_.y - 0.532f, characterPos_.z});
-  roadObject_->SetCamera(activeCamera_);
+  // 背景シリンダ（青空＋遠景山並み）の生成
+  stageBackground_ = std::make_unique<StageBackground>();
+  stageBackground_->Initialize(nullptr, activeCamera_, StageBackground::CreateDefaultConfig());
 
   object3d_ = std::make_unique<Object3d>();
   ModelManager::GetInstance()->LoadModel("resources/player/", "player.obj");
@@ -73,16 +72,25 @@ void TitleScene::Initialize() {
   // object_->SetModel("player.obj");
   object3d_->SetModel("player.obj");
   object3d_->SetTexture("resources/player/player.png");
+  Player::BindDefaultSubParts(object3d_.get());
   object3d_->SetTranslate(characterPos_);
   object3d_->SetCamera(activeCamera_);
 
-  // 2D PBD 布（画面全体・四隅固定タイトル幕）オブジェクトの初期化
-  cloth2D_ = std::make_unique<PbdCloth2D>();
-  cloth2D_->SetAnchorPoint(cloth2DAnchor_);
-  cloth2D_->Initialize(cloth2DPos_, cloth2DSize_, 20, 16, cloth2DK_,
-                       cloth2DPinMode_);
-  cloth2D_->SetGravity(cloth2DGravity_);
-  cloth2D_->SetTexture("resources/Title/tekutekuTitle.png");
+  // タイトルロゴスプライト（添付画像準拠：画面上部中央にすっきり配置）
+  titleLogoSprite_ = std::make_unique<Sprite>();
+  titleLogoSprite_->Initialize("resources/Title/tekutekuTitle.png");
+  titleLogoSprite_->SetAnchorPoint({0.5f, 0.5f});
+  Vector2 texSize = titleLogoSprite_->GetSize();
+  if (texSize.x > 0.0f && texSize.y > 0.0f) {
+    float aspect = texSize.y / texSize.x;
+    titleLogoBaseSize_ = { 820.0f, 820.0f * aspect };
+  }
+  titleLogoPos_ = { static_cast<float>(WinApp::kClientWidth) * 0.5f,
+                    static_cast<float>(WinApp::kClientHeight) * 0.20f };
+  titleLogoSprite_->SetPosition(titleLogoPos_);
+  titleLogoSprite_->SetSize(titleLogoBaseSize_);
+  titleLogoSprite_->Update();
+
   ChangePhase(std::make_unique<TitlePhase>());
 
   handle_ = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/bgm.mp3");
@@ -103,13 +111,15 @@ void TitleScene::Update() {
       SceneManager::GetInstance()->ChangeScene("StageSelectScene");
     }
     ImGui::Separator();
-    ImGui::DragFloat("Orbit Speed", &cameraOrbitSpeed_, 0.01f, -2.0f, 2.0f);
+    ImGui::DragFloat("Base Yaw", &cameraBaseYaw_, 0.02f, -3.14f, 3.14f);
+    ImGui::DragFloat("Swing Range", &cameraSwingRange_, 0.02f, 0.0f, 1.5f);
+    ImGui::DragFloat("Swing Speed", &cameraSwingSpeed_, 0.01f, 0.0f, 2.0f);
     ImGui::DragFloat("Orbit Radius", &cameraOrbitRadius_, 0.1f, 1.0f, 30.0f);
     ImGui::DragFloat("Camera Height", &cameraHeight_, 0.1f, -5.0f, 15.0f);
     ImGui::DragFloat("Target Height", &cameraTargetHeight_, 0.1f, 0.0f, 5.0f);
     ImGui::Separator();
     ImGui::DragFloat3("Character Pos", &characterPos_.x, 0.1f);
-    ImGui::DragFloat3("Road Scale", &roadScale_.x, 0.1f);
+    ImGui::DragFloat("Terrain Scroll Speed", &terrainScrollSpeed_, 0.05f, -5.0f, 5.0f);
   });
 
   EditorManager::GetInstance()->RegisterInstance("TitleCloth2D", "Title 2D Cloth", "Scene Objects", cloth2D_.get(), [this]() {
@@ -135,9 +145,6 @@ void TitleScene::Update() {
   EditorManager::GetInstance()->RegisterInstance("TitlePlayer", "Player", "Scene Objects", object3d_.get(), [this]() {
     ImGui::DragFloat3("Character Base Pos", &characterPos_.x, 0.1f);
   });
-  EditorManager::GetInstance()->RegisterInstance("TitleRoad", "Road", "Scene Objects", roadObject_.get(), [this]() {
-    ImGui::DragFloat3("Road Scale", &roadScale_.x, 0.1f);
-  });
   EditorManager::GetInstance()->RegisterInstance("TitleSkyBox", "SkyBox", "Scene Objects", skyBox.get());
 #endif
 
@@ -145,29 +152,34 @@ void TitleScene::Update() {
     if (activeCamera_) {
       activeCamera_->Update();
     }
+    if (stageBackground_) {
+      stageBackground_->SetCamera(activeCamera_);
+      stageBackground_->Update();
+    }
     if (object3d_) {
       object3d_->UpdateMatrixForCamera(activeCamera_);
     }
-    if (roadObject_) {
-      roadObject_->UpdateMatrixForCamera(activeCamera_);
+    if (terrain_) {
+      terrain_->SetCamera(activeCamera_);
+      terrain_->Update();
     }
     return;
   }
 
-  // カメラの旋回（オービット）計算
+  // シネマティック・カメラワーク（斜め前方から道・キャラ・遠景を捉えつつ左右にゆったりスイング）
   if (activeCamera_ && !isDebugCamera_) {
-    cameraOrbitAngle_ += cameraOrbitSpeed_ * (1.0f / 60.0f);
+    cameraSwingTimer_ += 1.0f / 60.0f;
+    float angle = cameraBaseYaw_ + std::sin(cameraSwingTimer_ * cameraSwingSpeed_) * cameraSwingRange_;
+    float radius = cameraOrbitRadius_ + std::sin(cameraSwingTimer_ * 0.25f) * 0.35f;
+    float height = cameraHeight_ + std::cos(cameraSwingTimer_ * 0.30f) * 0.12f;
 
-    // キャラクター中心の円軌道上のカメラ位置
     Vector3 camPos;
-    camPos.x =
-        characterPos_.x + std::sin(cameraOrbitAngle_) * cameraOrbitRadius_;
-    camPos.z =
-        characterPos_.z + std::cos(cameraOrbitAngle_) * cameraOrbitRadius_;
-    camPos.y = characterPos_.y + cameraHeight_;
+    camPos.x = characterPos_.x + std::sin(angle) * radius;
+    camPos.z = characterPos_.z + std::cos(angle) * radius;
+    camPos.y = characterPos_.y + height;
     activeCamera_->SetTranslate(camPos);
 
-    // キャラクターの注視点
+    // キャラクターの少し上を注視して、キャラを画面下寄りに映し上部のロゴと被らないようにする
     Vector3 lookTarget = {characterPos_.x,
                           characterPos_.y + cameraTargetHeight_,
                           characterPos_.z};
@@ -175,7 +187,6 @@ void TitleScene::Update() {
                     lookTarget.z - camPos.z};
     float horizontalDist = std::sqrt(diff.x * diff.x + diff.z * diff.z);
 
-    // 注視点に向く回転角（Yaw, Pitch）
     float yaw = std::atan2(diff.x, diff.z);
     float pitch = std::atan2(-diff.y, horizontalDist);
     activeCamera_->SetRotate({pitch, yaw, 0.0f});
@@ -187,39 +198,48 @@ void TitleScene::Update() {
   }
   skyBox->Update();
 
-  // 2D PBD 布の更新
-  if (cloth2D_) {
-    cloth2D_->SetPosition(cloth2DPos_);
-    cloth2D_->SetSize(cloth2DSize_);
-    cloth2D_->SetRotation(cloth2DRotation_);
-    cloth2D_->SetGravity(cloth2DGravity_);
-    cloth2D_->SetWindEnabled(cloth2DWindEnabled_);
-    cloth2D_->SetWindStrength(cloth2DWindStrength_);
-    cloth2D_->Update();
+  // 背景シリンダの更新
+  if (stageBackground_) {
+    stageBackground_->SetCamera(activeCamera_);
+    stageBackground_->Update();
   }
 
-  // 道（地面）の更新
-  if (roadObject_) {
-    roadObject_->SetCamera(activeCamera_);
-    roadObject_->SetScale(roadScale_);
-    roadObject_->SetTranslate(
-        {characterPos_.x, characterPos_.y - 0.532f, characterPos_.z});
-    roadObject_->Update();
+  // タイトルロゴの浮遊アニメーション
+  if (titleLogoSprite_) {
+    logoAnimTimer_ += 1.0f / 60.0f;
+    float bobY = std::sin(logoAnimTimer_ * 2.0f) * 5.0f;
+    float pulse = 1.0f + std::sin(logoAnimTimer_ * 1.5f) * 0.015f;
+    titleLogoSprite_->SetPosition({titleLogoPos_.x, titleLogoPos_.y + bobY});
+    titleLogoSprite_->SetSize({titleLogoBaseSize_.x * pulse, titleLogoBaseSize_.y * pulse});
+    titleLogoSprite_->Update();
   }
 
+  // 平原テラインの更新（UVスクロールで道が後ろへ流れる演出）
+  terrainUvOffset_.y = std::fmod(terrainUvOffset_.y + terrainScrollSpeed_ * (1.0f / 60.0f), 1.0f);
+  if (terrain_) {
+    terrain_->SetCamera(activeCamera_);
+    terrain_->SetTranslate({characterPos_.x, characterPos_.y - 0.50f, characterPos_.z});
+    terrain_->SetUvOffset(terrainUvOffset_);
+    terrain_->Update();
+  }
+
+  // キャラクターに躍動感のある歩行アニメーションを適用
   object3d_->SetCamera(activeCamera_);
-  object3d_->SetTranslate(characterPos_);
+  Player::ApplySubPartWalkAnimation(object3d_.get(), characterPos_, {0.0f, 0.0f, 0.0f}, walkAnimTimer_, 1.0f / 60.0f, false, false);
   object3d_->Update();
   currentPhase_->Update(this);
 }
 void TitleScene::Draw() {
   skyBox->Draw();
-  if (roadObject_) {
-    roadObject_->Draw();
+  if (stageBackground_) {
+    stageBackground_->Draw();
+  }
+  if (terrain_) {
+    terrain_->Draw();
   }
   object3d_->Draw();
-  if (cloth2D_) {
-    cloth2D_->Draw();
+  if (titleLogoSprite_) {
+    titleLogoSprite_->Draw();
   }
   if (currentPhase_) {
     currentPhase_->Draw(this);
@@ -228,12 +248,11 @@ void TitleScene::Draw() {
 
 bool TitleScene::SaveSceneConfig() {
   JsonManager::json root;
-  root["cameraOrbitSpeed"]   = cameraOrbitSpeed_;
+  root["cameraSwingSpeed"]   = cameraSwingSpeed_;
   root["cameraOrbitRadius"]  = cameraOrbitRadius_;
   root["cameraHeight"]       = cameraHeight_;
   root["cameraTargetHeight"] = cameraTargetHeight_;
   root["characterPos"]       = { characterPos_.x, characterPos_.y, characterPos_.z };
-  root["roadScale"]          = { roadScale_.x, roadScale_.y, roadScale_.z };
   root["cloth2DPos"]         = { cloth2DPos_.x, cloth2DPos_.y };
   root["cloth2DSize"]        = { cloth2DSize_.x, cloth2DSize_.y };
   return JsonManager::GetInstance()->Save("resources/config/scenes/TitleScene.json", root);
@@ -243,15 +262,12 @@ bool TitleScene::LoadSceneConfig() {
   bool ok = false;
   auto root = JsonManager::GetInstance()->LoadDirect("resources/config/scenes/TitleScene.json", &ok);
   if (!ok) return false;
-  if (root.contains("cameraOrbitSpeed"))   cameraOrbitSpeed_   = root["cameraOrbitSpeed"].get<float>();
+  if (root.contains("cameraSwingSpeed"))   cameraSwingSpeed_   = root["cameraSwingSpeed"].get<float>();
   if (root.contains("cameraOrbitRadius"))  cameraOrbitRadius_  = root["cameraOrbitRadius"].get<float>();
   if (root.contains("cameraHeight"))       cameraHeight_       = root["cameraHeight"].get<float>();
   if (root.contains("cameraTargetHeight")) cameraTargetHeight_ = root["cameraTargetHeight"].get<float>();
   if (root.contains("characterPos") && root["characterPos"].is_array() && root["characterPos"].size() == 3) {
     characterPos_ = { root["characterPos"][0], root["characterPos"][1], root["characterPos"][2] };
-  }
-  if (root.contains("roadScale") && root["roadScale"].is_array() && root["roadScale"].size() == 3) {
-    roadScale_ = { root["roadScale"][0], root["roadScale"][1], root["roadScale"][2] };
   }
   if (root.contains("cloth2DPos") && root["cloth2DPos"].is_array() && root["cloth2DPos"].size() == 2) {
     cloth2DPos_ = { root["cloth2DPos"][0], root["cloth2DPos"][1] };

@@ -7,6 +7,11 @@
 #include "Fade.h"
 #include "TextureManager.h"
 #include "Object3dCommon.h"
+#include "LightManager.h"
+#include "ModelManager.h"
+#include "OffScreen.h"
+#include "Player.h"
+#include <cmath>
 
 #ifdef USE_IMGUI
 #include "imgui.h"
@@ -22,15 +27,59 @@ GameOverScene::~GameOverScene() = default;
 void GameOverScene::Initialize()
 {
     camera_ = std::make_unique<Camera>();
-    camera_->SetTranslate({ 0.0f, 0.0f, -5.0f });
+    camera_->SetTranslate({ 0.0f, 1.35f, -4.2f });
+    camera_->SetRotate({ 0.18f, 0.0f, 0.0f });
     cameraMap_["Main"] = std::move(camera_);
     ChangeActiveCamera(cameraMap_["Main"].get());
+
+    // シーン全体を暗くし、プレイヤー直上からのスポットライト＋ヴィネットで周囲を暗転させる
+    dirLightId_ = LightManager::GetInstance()->AddDirectionalLight(
+        { 0.22f, 0.25f, 0.40f, 1.0f }, { 0.35f, -0.85f, 0.40f }, 0.20f);
+    spotLightId_ = LightManager::GetInstance()->AddSpotLight(
+        { 0.90f, 0.94f, 1.0f, 1.0f },
+        { 0.0f, 3.8f, -0.4f },
+        3.0f,
+        { 0.0f, -1.0f, 0.1f },
+        9.0f,
+        2.2f,
+        std::cos(0.45f),
+        std::cos(0.22f));
+
+    OffScreen::GetInstance()->EnableEffect(PostEffectFlag::Vignette);
 
     skyBox_ = std::make_unique<SkyBox>();
     skyBox_->Initialize();
     skyBox_->SetCamera(activeCamera_);
     skyBox_->SetTextureByFilePath("resources/output_skybox.dds");
     Object3dCommon::GetInstance()->SetDefaultSkyBox(skyBox_.get());
+
+    // 暗い草原テラインの生成
+    terrain_ = Terrain::CreatePlain(activeCamera_, { 0.0f, -0.50f, 0.0f }, 160.0f, 160.0f, 0, 2.0f);
+    if (terrain_) {
+        terrain_->SetColor({ 0.14f, 0.16f, 0.24f, 1.0f });
+    }
+
+    // 暗色の背景シリンダ（夜の山並み・暗空）の生成
+    auto bgConfig = StageBackground::CreateDefaultConfig();
+    for (auto& layer : bgConfig.layers) {
+        layer.color.x *= 0.16f;
+        layer.color.y *= 0.18f;
+        layer.color.z *= 0.28f;
+    }
+    stageBackground_ = std::make_unique<StageBackground>();
+    stageBackground_->Initialize(nullptr, activeCamera_, bgConfig);
+
+    // プレイヤーモデル（うなだれ・ダウンポーズ）の生成
+    ModelManager::GetInstance()->LoadModel("resources/player/", "player.obj");
+    playerObject_ = std::make_unique<Object3d>();
+    playerObject_->Initialize();
+    playerObject_->SetModel("player.obj");
+    playerObject_->SetTexture("resources/player/player.png");
+    Player::BindDefaultSubParts(playerObject_.get());
+    playerObject_->SetTranslate({ 0.0f, 0.0f, 0.0f });
+    playerObject_->SetRotate({ 0.22f, 0.35f, 0.0f });
+    playerObject_->SetCamera(activeCamera_);
+    Player::ApplySubPartDownPose(playerObject_.get());
 
     Fade::GetInstance()->StartFadeIn(1.0f);
 
@@ -96,12 +145,35 @@ void GameOverScene::Update()
         if (activeCamera_) {
             activeCamera_->Update();
         }
+        if (stageBackground_) {
+            stageBackground_->SetCamera(activeCamera_);
+            stageBackground_->Update();
+        }
+        if (terrain_) {
+            terrain_->SetCamera(activeCamera_);
+            terrain_->Update();
+        }
+        if (playerObject_) {
+            playerObject_->UpdateMatrixForCamera(activeCamera_);
+        }
         return;
     }
 
     activeCamera_->Update();
     skyBox_->SetTranslate(activeCamera_->GetTranslate());
     skyBox_->Update();
+    if (stageBackground_) {
+        stageBackground_->SetCamera(activeCamera_);
+        stageBackground_->Update();
+    }
+    if (terrain_) {
+        terrain_->SetCamera(activeCamera_);
+        terrain_->Update();
+    }
+    if (playerObject_) {
+        playerObject_->SetCamera(activeCamera_);
+        playerObject_->Update();
+    }
     blinkTimer_ += 1.0f / 60.0f;
 
     if (gameOverLogo_) {
@@ -180,7 +252,15 @@ void GameOverScene::Update()
 
 void GameOverScene::Draw()
 {
-    skyBox_->Draw();
+    if (stageBackground_) {
+        stageBackground_->Draw();
+    }
+    if (terrain_) {
+        terrain_->Draw();
+    }
+    if (playerObject_) {
+        playerObject_->Draw();
+    }
     if (gameOverLogo_) {
         gameOverLogo_->Draw();
     }
@@ -194,6 +274,18 @@ void GameOverScene::Draw()
 
 void GameOverScene::Finalize()
 {
+    OffScreen::GetInstance()->DisableEffect(PostEffectFlag::Vignette);
+    if (spotLightId_ != -1) {
+        LightManager::GetInstance()->RemoveSpotLight(spotLightId_);
+        spotLightId_ = -1;
+    }
+    if (dirLightId_ != -1) {
+        LightManager::GetInstance()->RemoveDirectionalLight(dirLightId_);
+        dirLightId_ = -1;
+    }
+    playerObject_.reset();
+    stageBackground_.reset();
+    terrain_.reset();
     gameOverLogo_.reset();
     skyBox_.reset();
     stageSelectButtonSprite_.reset();

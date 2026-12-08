@@ -148,6 +148,7 @@ struct PlayerConfig {
     float cameraNdcMargin = 0.95f;     // カメラ内判定のNDCマージン (1.0=画面端)
     float rushSpeed = 30.0f;           // ロックオン急接近突進速度 (m/s)
     float rushMaxDuration = 0.45f;     // ロックオン急接近の最大継続時間 (秒)
+    float rushMaxRange = 8.5f;         // ロックオン近接が接近・チェインできる最大距離 (m)
     float triggerDistance = 1.35f;     // 急接近から近接打撃へ移行する距離 (m)
     float cursorBaseSize = 42.0f;      // ロックオンカーソル基本サイズ (px)
   } lockOn;
@@ -263,6 +264,26 @@ public:
   bool IsWorldPosInCamera(const Vector3 &worldPos, float ndcMargin) const;
   void UpdateLockOnTarget();
   void UpdateLockOnCursor();
+  void ToggleManualLockOn();
+  void CancelLockOn();
+  void TriggerAutoLockOn(float duration = 1.2f);
+  bool IsLockOnActive() const {
+    return isManualLockOnEnabled_ || (autoLockOnTimer_ > 0.0f) || isDashAttackActive_ || isLockOnRushing_;
+  }
+  bool IsManualLockOnEnabled() const { return isManualLockOnEnabled_; }
+  void SetLockOnRushing(bool rushing) {
+    isLockOnRushing_ = rushing;
+    if (!rushing) {
+      touchedEnemyDuringRush_ = nullptr;
+    }
+  }
+  bool IsLockOnRushing() const { return isLockOnRushing_; }
+  Enemy *ConsumeRushTouchedEnemy() {
+    Enemy *e = touchedEnemyDuringRush_;
+    touchedEnemyDuringRush_ = nullptr;
+    return e;
+  }
+  void TryTriggerNearEnemyDodgeSlow();
   void DrawUI();
   void MoveTowardWorldY(float targetY, float speed, float dt);
 
@@ -308,6 +329,24 @@ public:
     return isDashStepActive_ ? dashStepProgress_ : 1.0f;
   }
   void UpdateSubPartAnimation();
+
+  /// <summary>
+  /// プレイヤーモデル(player.obj)のデフォルト手足サブパーツを自動検出＆バインドする
+  /// </summary>
+  static void BindDefaultSubParts(Object3d *obj);
+
+  /// <summary>
+  /// 他シーンのプレイヤー表示用：GameSceneと同等の歩行・ダッシュ・待機アニメーションをObject3dへ適用する
+  /// </summary>
+  static void ApplySubPartWalkAnimation(Object3d *obj, const Vector3 &basePos,
+                                        const Vector3 &baseRotate,
+                                        float &animTimer, float deltaTime,
+                                        bool isDashing, bool isIdle = false);
+
+  /// <summary>
+  /// GameOverScene等用：うなだれ・脱力ポーズをObject3dへ適用する
+  /// </summary>
+  static void ApplySubPartDownPose(Object3d *obj);
 
   void Attack();
 
@@ -404,6 +443,8 @@ public:
     return std::clamp(attackAnimTimer_ / totalDuration, 0.0f, 1.0f);
   }
   void OnAttackHit(GameObject *target);
+  void ResetMeleeHit() { hasHitCurrentMeleeAttack_ = false; }
+  bool TryConsumeMeleeHit(Enemy *candidate);
 
   bool IsHit() const { return isDamaged_; }
   float GetHitVisualTimer() const { return hitInvincibilityTimer_; }
@@ -503,7 +544,13 @@ private:
   float jumpStartY_ = 0.0f;           // ジャンプ開始時のY座標（ホバー高度上限計算用）
   Gauge<float> hoverEnergy_{1.0f};    // ホバーゲージ残量 (0.0～1.0)
   bool isHovering_ = false;           // ホバージャンプ中フラグ
-  bool isDashAttackActive_ = false;   // ダッシュ派生攻撃中フラグ
+  bool isDashAttackActive_ = false;
+  bool hasHitCurrentMeleeAttack_ = false;
+  bool isLockOnRushing_ = false;
+  Enemy *touchedEnemyDuringRush_ = nullptr;
+  bool wasDashing_ = false;
+  bool isManualLockOnEnabled_ = false;
+  float autoLockOnTimer_ = 0.0f;   // ダッシュ派生攻撃中フラグ
   float dashEffectTimer_ = 0.0f;      // ダッシュエフェクト発生間隔タイマー
   float shootCooldownTimer_ = 0.0f;   // 連射クールダウンタイマー
   float shootSlowdownTimer_ = 0.0f;   // 連射反動中の腰だめ歩行タイマー
@@ -580,6 +627,14 @@ private:
 
   // サブパーツ（手足）アニメーション状態
   float walkAnimTimer_ = 0.0f;
+  float idleAnimTimer_ = 0.0f;
+  float animBounceOffsetY_ = 0.0f;
+  float animLeanPitch_ = 0.0f;
+  float animRollZ_ = 0.0f;
+  float animScaleOffsetY_ = 0.0f;
+  float displayAngle_ = 0.0f;
+  float lockOnLookPitch_ = 0.0f;
+  bool isDisplayAngleInitialized_ = false;
   bool isAttackAnimActive_ = false;
   bool isDashStepActive_ = false;
   float dashStepProgress_ = 0.0f;

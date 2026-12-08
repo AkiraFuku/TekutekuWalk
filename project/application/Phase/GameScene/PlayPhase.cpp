@@ -27,7 +27,16 @@ void PlayPhase::Update(Scene* scene)
         return; // ここから下の更新・衝突判定は一切行わない
     }
 
-    gameScene->GetPlayer()->Update();
+    // 2.5. スローモーション中の経過時間スケールを 60fps のまま滑らかに適用する
+    // プレイヤーは敵より早く通常速度へ戻る（非対称スロー）
+    const float enemyScale = gameScene->GetEnemySlowScale();
+    const float playerScale = gameScene->GetPlayerSlowScale();
+    const float enemyScaledDt = DXCommon::kDeltaTime * enemyScale;
+    const float playerScaledDt = DXCommon::kDeltaTime * playerScale;
+    if (auto* player = gameScene->GetPlayer()) {
+        player->SetDeltaTime(playerScaledDt);
+        player->Update();
+    }
 
     // プレイヤーが移動した後の最新座標にカメラを追従させる
     gameScene->GetCamera()->Update();
@@ -36,6 +45,7 @@ void PlayPhase::Update(Scene* scene)
     const auto& projectiles = gameScene->GetProjectile();
     for (auto& projectile : projectiles) {
         if (projectile) {
+            projectile->SetTimeScale(enemyScale);
             projectile->Update();
         }
     }
@@ -45,7 +55,10 @@ void PlayPhase::Update(Scene* scene)
     // --- 修正箇所: auto& (参照) で受け取る ---
     const auto& enemies = gameScene->GetEnemies();
     for (auto& enemy : enemies) {
-        enemy->Update();
+        if (enemy) {
+            enemy->SetDeltaTime(enemyScaledDt);
+            enemy->Update();
+        }
     }
     // ※同様にここでの erase も削除します。
      // --- 衝突判定の実行 ---

@@ -11,6 +11,7 @@
 #include "imgui.h"
 #include "EditorManager.h"
 #include "JsonManager.h"
+#include "Player.h"
 #include <numbers>
 #include <cmath>
 
@@ -28,8 +29,8 @@ void StageSelectScene::Initialize()
     cameraMap_["Main"] = std::move(camera_);
     ChangeActiveCamera(cameraMap_["Main"].get());
 
-    // ライト初期化
-    LightManager::GetInstance()->AddDirectionalLight({ 1.0f, 1.0f, 1.0f, 1.0f }, { 0.0f, -1.0f, 1.0f }, 1.05f);
+    // ライト初期化 (GameScene と同じ暖色系ライト)
+    LightManager::GetInstance()->AddDirectionalLight({ 1.0f, 0.98f, 0.92f, 1.0f }, { 0.35f, -0.85f, 0.40f }, 1.15f);
 
     // テクスチャ事前読み込み
     TextureManager::GetInstance()->LoadTexture("resources/Stagemap/863603.png");
@@ -72,16 +73,12 @@ void StageSelectScene::Initialize()
         cubeObjects_.push_back(std::move(cube));
     }
 
-    // --- 道（地面）オブジェクトの生成 ---
-    ModelManager::GetInstance()->CreateBoxModel("StageSelectRoad");
-    roadObject_ = std::make_unique<Object3d>();
-    roadObject_->Initialize();
-    roadObject_->SetModel("StageSelectRoad");
-    roadObject_->SetTexture("resources/Stagemap/863603.png");
-    roadObject_->SetScale(roadScale_);
-    roadObject_->SetTranslate(roadPos_);
-    roadObject_->SetRotate(roadRotate_);
-    roadObject_->SetCamera(activeCamera_);
+    // --- 平原テラインの生成 (X軸方向に道を通す) ---
+    terrain_ = Terrain::CreatePlain(activeCamera_, { 0.0f, playerPos_.y - 0.50f, playerPos_.z }, 160.0f, 160.0f, 1, 2.0f);
+
+    // --- 背景シリンダ（青空＋遠景山並み）の生成 ---
+    stageBackground_ = std::make_unique<StageBackground>();
+    stageBackground_->Initialize(nullptr, activeCamera_, StageBackground::CreateDefaultConfig());
 
     // --- プレイヤーモデルとアニメーションの生成 ---
     ModelManager::GetInstance()->LoadModel("resources/player/", "player.obj");
@@ -89,6 +86,7 @@ void StageSelectScene::Initialize()
     playerObject_->Initialize();
     playerObject_->SetModel("player.obj");
     playerObject_->SetTexture("resources/player/player.png");
+    Player::BindDefaultSubParts(playerObject_.get());
     playerObject_->SetTranslate(playerPos_);
     playerObject_->SetRotate(playerRotate_);
     playerObject_->SetCamera(activeCamera_);
@@ -119,7 +117,8 @@ void StageSelectScene::Finalize()
     cubeObjects_.clear();
     playerObject_.reset();
     playerAnimation_.reset();
-    roadObject_.reset();
+    stageBackground_.reset();
+    terrain_.reset();
 }
 
 void StageSelectScene::MoveSelection(int direction)
@@ -174,9 +173,6 @@ void StageSelectScene::Update()
         ImGui::Separator();
         ImGui::DragFloat3("Player Pos", &playerPos_.x, 0.1f);
         ImGui::DragFloat3("Player Rotate", &playerRotate_.x, 0.05f);
-        ImGui::DragFloat3("Road Pos", &roadPos_.x, 0.1f);
-        ImGui::DragFloat3("Road Scale", &roadScale_.x, 0.1f);
-        ImGui::DragFloat3("Road Rotate", &roadRotate_.x, 0.05f);
 
         ImGui::Separator();
         if (ImGui::Button("Decide / Start", ImVec2(120, 30))) {
@@ -202,11 +198,6 @@ void StageSelectScene::Update()
         ImGui::DragFloat3("Player Pos", &playerPos_.x, 0.1f);
         ImGui::DragFloat3("Player Rotate", &playerRotate_.x, 0.05f);
     });
-    EditorManager::GetInstance()->RegisterInstance("SelectRoad", "Road", "Scene Objects", roadObject_.get(), [this]() {
-        ImGui::DragFloat3("Road Pos", &roadPos_.x, 0.1f);
-        ImGui::DragFloat3("Road Scale", &roadScale_.x, 0.1f);
-        ImGui::DragFloat3("Road Rotate", &roadRotate_.x, 0.05f);
-    });
     EditorManager::GetInstance()->RegisterInstance("SelectSkyBox", "SkyBox", "Scene Objects", skyBox_.get());
 #endif
 
@@ -217,8 +208,9 @@ void StageSelectScene::Update()
         if (playerObject_) {
             playerObject_->UpdateMatrixForCamera(activeCamera_);
         }
-        if (roadObject_) {
-            roadObject_->UpdateMatrixForCamera(activeCamera_);
+        if (terrain_) {
+            terrain_->SetCamera(activeCamera_);
+            terrain_->Update();
         }
         return;
     }
@@ -350,20 +342,21 @@ void StageSelectScene::Update()
         }
     }
 
-    // --- 道オブジェクトの更新 ---
-    if (roadObject_) {
-        roadObject_->SetCamera(activeCamera_);
-        roadObject_->SetScale(roadScale_);
-        roadObject_->SetTranslate(roadPos_);
-        roadObject_->SetRotate(roadRotate_);
-        roadObject_->Update();
+    // --- 平原テライン＆背景シリンダの更新 ---
+    if (stageBackground_) {
+        stageBackground_->SetCamera(activeCamera_);
+        stageBackground_->Update();
+    }
+    if (terrain_) {
+        terrain_->SetCamera(activeCamera_);
+        terrain_->Update();
     }
 
-    // --- プレイヤーオブジェクトの更新 ---
+    // --- プレイヤーオブジェクトの更新（退場時はダッシュ、通常時は待機アニメーション） ---
     if (playerObject_) {
+        bool isExiting = (exitDirection_ != ExitDirection::None);
         playerObject_->SetCamera(activeCamera_);
-        playerObject_->SetTranslate(playerPos_);
-        playerObject_->SetRotate(playerRotate_);
+        Player::ApplySubPartWalkAnimation(playerObject_.get(), playerPos_, playerRotate_, playerAnimTimer_, 1.0f / 60.0f, isExiting, !isExiting);
         playerObject_->Update();
     }
 }
@@ -374,9 +367,14 @@ void StageSelectScene::Draw()
         skyBox_->Draw();
     }
 
-    // 道の描画
-    if (roadObject_) {
-        roadObject_->Draw();
+    // 背景シリンダの描画
+    if (stageBackground_) {
+        stageBackground_->Draw();
+    }
+
+    // 平原テラインの描画
+    if (terrain_) {
+        terrain_->Draw();
     }
 
     // プレイヤーの描画
@@ -408,9 +406,6 @@ bool StageSelectScene::SaveSceneConfig()
     root["cubeNormalScale"]   = cubeNormalScale_;
     root["playerPos"]         = { playerPos_.x, playerPos_.y, playerPos_.z };
     root["playerRotate"]      = { playerRotate_.x, playerRotate_.y, playerRotate_.z };
-    root["roadPos"]           = { roadPos_.x, roadPos_.y, roadPos_.z };
-    root["roadScale"]         = { roadScale_.x, roadScale_.y, roadScale_.z };
-    root["roadRotate"]        = { roadRotate_.x, roadRotate_.y, roadRotate_.z };
     return JsonManager::GetInstance()->Save("resources/config/scenes/StageSelectScene.json", root);
 }
 
@@ -430,8 +425,5 @@ bool StageSelectScene::LoadSceneConfig()
     if (root.contains("cubeNormalScale"))   cubeNormalScale_   = root["cubeNormalScale"].get<float>();
     loadVec3("playerPos", playerPos_);
     loadVec3("playerRotate", playerRotate_);
-    loadVec3("roadPos", roadPos_);
-    loadVec3("roadScale", roadScale_);
-    loadVec3("roadRotate", roadRotate_);
     return true;
 }

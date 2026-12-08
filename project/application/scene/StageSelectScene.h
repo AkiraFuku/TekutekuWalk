@@ -4,6 +4,8 @@
 #include "SkyBox.h"
 #include "Object3d.h"
 #include "Animation.h"
+#include "Terrain.h"
+#include "StageBackground.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -83,11 +85,10 @@ private:
     Vector3 playerPos_ = { 0.0f, 0.232f, 2.5f };
     Vector3 playerRotate_ = { 0.0f, 1.5707963f, 0.0f }; // 右側がカメラに向く角度 (+90度)
 
-    // 道（地面）オブジェクト (横方向に伸ばす設定)
-    std::unique_ptr<Object3d> roadObject_;
-    Vector3 roadScale_ = { 3.0f, 0.2f, 25.0f };
-    Vector3 roadPos_ = { 0.0f, -0.3f, 2.5f };
-    Vector3 roadRotate_ = { 0.0f, 1.5707963f, 0.0f };   // 横向きに配置 (90度)
+    // 平原テライン・背景シリンダ
+    std::unique_ptr<Terrain> terrain_;
+    std::unique_ptr<StageBackground> stageBackground_;
+    float playerAnimTimer_ = 0.0f;
 
     std::unique_ptr<Camera> camera_;
     std::unique_ptr<SkyBox> skyBox_;

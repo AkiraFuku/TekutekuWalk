@@ -12,6 +12,7 @@ enum class CommandType {
     Dash,
     Slide,
     DropWeapon,
+    LockOnToggle,
 };
 
 class ICommand {
@@ -52,6 +53,11 @@ public:
 class DropWeaponCommand : public ICommand {
 public:
     CommandType GetType() const override { return CommandType::DropWeapon; }
+};
+
+class LockOnToggleCommand : public ICommand {
+public:
+    CommandType GetType() const override { return CommandType::LockOnToggle; }
 };
 
 class ShootCommand : public ICommand {

@@ -28,6 +28,7 @@ std::unique_ptr<IPlayerBehavior> NormalPlayerFactory::CreateBehavior(BehaviorTyp
     case BehaviorType::Hover:      return std::make_unique<BehaviorHover>();
     case BehaviorType::Attack:     return std::make_unique<BehaviorAttack>();
     case BehaviorType::DashAttack: return std::make_unique<BehaviorDashAttack>();
+    case BehaviorType::LockOnRush: return std::make_unique<BehaviorLockOnRush>();
     case BehaviorType::Slide:      return std::make_unique<BehaviorSlide>();
     case BehaviorType::BackStep:   return std::make_unique<BehaviorBackStep>();
     case BehaviorType::Root:

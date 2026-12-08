@@ -38,6 +38,8 @@
 #include "Fade.h"
 #include "PauseMenu.h"
 #include "DamagePopupManager.h"
+#include "OffScreen.h"
+#include "EffectManager.h"
 
 using namespace F9Engine;
 
@@ -1054,6 +1056,7 @@ void GameScene::Update() {
     CheckPhaseTransition();
 
     UpdateHitStop();
+    UpdateSlowMotion();
     if (currentPhase_)
     {
         currentPhase_->Update(this);
@@ -1382,6 +1385,45 @@ void GameScene::UpdateHitStop()
 {
     if (stopTimer_ > 0) {
         stopTimer_ -= DXCommon::kDeltaTime;
+    }
+}
+
+void GameScene::TriggerSlowMotion(float enemyDuration, float enemyScale,
+                                  float playerDuration, float playerScale)
+{
+    // 延長なし：発生中および終了後の間（約1秒クールダウン）は再発生しない
+    if (enemySlowTimer_ > 0.0f || slowMotionCooldown_ > 0.0f) {
+        return;
+    }
+    enemySlowTimer_     = enemyDuration;
+    enemySlowScale_     = std::clamp(enemyScale, 0.1f, 1.0f);
+    playerSlowTimer_    = playerDuration;
+    playerSlowScale_    = std::clamp(playerScale, 0.1f, 1.0f);
+    slowMotionCooldown_ = enemyDuration + 1.0f; // 終了後から約1.0秒の間を空ける
+
+    EffectManager::GetInstance()->TriggerEffect(
+        PostEffectFlag::RadialBlur, enemyDuration,
+        EffectManager::CreateRadialBlurFunctional(0.025f, 0.0f));
+}
+
+void GameScene::UpdateSlowMotion()
+{
+    if (slowMotionCooldown_ > 0.0f) {
+        slowMotionCooldown_ = (std::max)(0.0f, slowMotionCooldown_ - DXCommon::kDeltaTime);
+    }
+    if (enemySlowTimer_ > 0.0f) {
+        enemySlowTimer_ -= DXCommon::kDeltaTime;
+        if (enemySlowTimer_ <= 0.0f) {
+            enemySlowTimer_ = 0.0f;
+            enemySlowScale_ = 1.0f;
+        }
+    }
+    if (playerSlowTimer_ > 0.0f) {
+        playerSlowTimer_ -= DXCommon::kDeltaTime;
+        if (playerSlowTimer_ <= 0.0f) {
+            playerSlowTimer_ = 0.0f;
+            playerSlowScale_ = 1.0f;
+        }
     }
 }
 

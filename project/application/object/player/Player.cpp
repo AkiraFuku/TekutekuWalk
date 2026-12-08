@@ -377,12 +377,7 @@ void Player::Initialize() {
   object_->SetEnableLighting(true);
 
   // 汎用サブパーツシステムで手足を自動検出＆バインド
-  object_->AutoDetectSubParts();
-  object_->BindSubPartByNearestPos("RightHand", {  0.505f, -0.162f, -0.024f });
-  object_->BindSubPartByNearestPos("LeftHand",  { -0.505f, -0.162f, -0.024f });
-  object_->BindSubPartByNearestPos("RightFoot", {  0.175f, -0.351f,  0.0f   });
-  object_->BindSubPartByNearestPos("LeftFoot",  { -0.175f, -0.351f,  0.0f   });
-  object_->ResetSubParts();
+  BindDefaultSubParts(object_.get());
 
   // 右手武器モデル（仮の立方体モデル）の生成・初期化
   ModelManager::GetInstance()->CreateBoxModel("PlayerMachineGunBox");
@@ -882,9 +877,20 @@ void Player::UpdateRailPath() {
   Vector3 railPos = railMover_->GetCurrentPosition();
   Vector3 railDir = railMover_->GetCurrentDirection();
 
-  Vector3 finalPos = {railPos.x, worldY_ + squashGroundedOffsetY_, railPos.z};
+  Vector3 finalPos = {railPos.x, worldY_ + squashGroundedOffsetY_ + animBounceOffsetY_, railPos.z};
   finalPos = Add(finalPos, wallPushOffset_);
   object_->SetTranslate(finalPos);
+
+  // ロックオン中（ステップ・攻撃・ノックバック中以外）は、内部の向き(GetMoveDirection)もロックオン先と一致させる
+  // これにより「後ろに下がって離れた直後の攻撃・ステップ」が顔の向きと逆方向になるのを防ぐ
+  const bool isActionLocked =
+      isDashStepActive_ || isAttackAnimActive_ || isDashAttackActive_ || isKnockback_;
+  if (!isActionLocked && lockedTarget_ && !lockedTarget_->IsDead()) {
+    Vector3 toTarget = lockedTarget_->GetWorldPosition() - finalPos;
+    float dot = toTarget.x * railDir.x + toTarget.z * railDir.z;
+    int lockDir = (dot >= 0.0f) ? 1 : -1;
+    SetFacingDirection(lockDir);
+  }
 
   // ノックバック中は向きを変更せず直前の向きを固定
   if (!isKnockback_) {
@@ -899,34 +905,64 @@ void Player::UpdateRailPath() {
     currentAngle_ = currentFrameAngle;
   }
 
-  object_->SetRotate({0.0f, currentAngle_, 0.0f});
+  // ロックオン中はターゲット方向へ滑らかに顔（正面）と上下視線を向ける
+  // ただしステップ・近接攻撃中は、アクションの向き(currentAngle_)と顔の向きを一致させる
+  if (!isDisplayAngleInitialized_) {
+    displayAngle_ = currentAngle_;
+    isDisplayAngleInitialized_ = true;
+  }
+
+  float targetYaw = currentAngle_;
+  float targetPitch = 0.0f;
+  if (!isDashStepActive_ && !isAttackAnimActive_ &&
+      lockedTarget_ && !lockedTarget_->IsDead() && !isKnockback_) {
+    Vector3 toTarget = lockedTarget_->GetWorldPosition() - finalPos;
+    float horizDist = std::sqrt(toTarget.x * toTarget.x + toTarget.z * toTarget.z);
+    if (horizDist > 0.001f) {
+      targetYaw = std::atan2(toTarget.x, toTarget.z);
+      targetPitch = std::clamp(std::atan2(-toTarget.y, horizDist) * 0.5f, -0.35f, 0.35f);
+    }
+  }
+
+  const float twoPi = 2.0f * std::numbers::pi_v<float>;
+  float angleDiff = std::fmod(targetYaw - displayAngle_, twoPi);
+  if (angleDiff > std::numbers::pi_v<float>) {
+    angleDiff -= twoPi;
+  } else if (angleDiff < -std::numbers::pi_v<float>) {
+    angleDiff += twoPi;
+  }
+  const float lookT = 1.0f - std::exp(-14.0f * deltaTime_);
+  displayAngle_ += angleDiff * lookT;
+  lockOnLookPitch_ += (targetPitch - lockOnLookPitch_) * lookT;
+
+  object_->SetRotate({animLeanPitch_ + lockOnLookPitch_, displayAngle_, animRollZ_});
   object_->Update();
 
   // 右手武器モデルの追従更新
   if (weaponObject_) {
     Vector3 rightHandPos = object_->GetSubPartWorldPosition("RightHand");
-    Vector3 forward = {std::sin(currentAngle_), 0.0f, std::cos(currentAngle_)};
+    Vector3 forward = {std::sin(displayAngle_), 0.0f, std::cos(displayAngle_)};
     // 右手の向きに合わせて銃身を前方へオフセット
     float forwardOffset = IsShootingStance() ? 0.26f : 0.16f;
     float verticalOffset = IsShootingStance() ? 0.02f : -0.05f;
     weaponObject_->SetTranslate(rightHandPos + forward * forwardOffset +
                                 Vector3{0.0f, verticalOffset, 0.0f});
     weaponObject_->SetRotate(
-        {rightHandAnim_.rotate.x, currentAngle_, rightHandAnim_.rotate.z});
+        {rightHandAnim_.rotate.x + lockOnLookPitch_, displayAngle_, rightHandAnim_.rotate.z});
     weaponObject_->Update();
   }
 
   // 左手・使い捨て武器モデルの追従更新
   if (disposableWeaponObject_ && HasDisposableWeapon()) {
     Vector3 leftHandPos = object_->GetSubPartWorldPosition("LeftHand");
-    Vector3 forward = {std::sin(currentAngle_), 0.0f, std::cos(currentAngle_)};
+    Vector3 forward = {std::sin(displayAngle_), 0.0f, std::cos(displayAngle_)};
     bool isFiringDisposable = (disposableWeapon_.recoilTimer > 0.0f);
     float forwardOffset = isFiringDisposable ? 0.26f : 0.16f;
     float verticalOffset = isFiringDisposable ? 0.02f : -0.04f;
     disposableWeaponObject_->SetTranslate(leftHandPos + forward * forwardOffset +
                                           Vector3{0.0f, verticalOffset, 0.0f});
     disposableWeaponObject_->SetRotate(
-        {leftHandAnim_.rotate.x, currentAngle_, leftHandAnim_.rotate.z});
+        {leftHandAnim_.rotate.x + lockOnLookPitch_, displayAngle_, leftHandAnim_.rotate.z});
     disposableWeaponObject_->Update();
   }
 
@@ -1510,6 +1546,7 @@ void Player::UpdateRayCollisions() {
 
 void Player::HandleInput() {
   // 毎フレームの入力処理開始時に移動フラグ・ダッシュフラグをリセット
+  wasDashing_ = isDashing_;
   isDashing_ = false;
   isMoving_ = false;
 
@@ -1520,9 +1557,19 @@ void Player::HandleInput() {
 
   auto commands = inputHandler_->HandleInput();
   for (auto &command : commands) {
+    if (command && command->GetType() == CommandType::LockOnToggle) {
+      ToggleManualLockOn();
+      continue;
+    }
     if (auto *state = stateHolder_.Get()) {
       state->HandleInput(this, command.get());
     }
+  }
+
+  // ダッシュ開始の瞬間に自動ロックオン＋近接回避スロー判定
+  if (!wasDashing_ && isDashing_) {
+    TriggerAutoLockOn(1.2f);
+    TryTriggerNearEnemyDodgeSlow();
   }
 }
 
@@ -1888,6 +1935,14 @@ void Player::OnCollision(GameObject *other) {
     if (!enemy)
       return;
 
+    // ロックオン急接近移動中に敵に触れたら、ダメージを受けずに攻撃フェーズ移行を通知する
+    if (isLockOnRushing_) {
+      if (!enemy->IsDead()) {
+        touchedEnemyDuringRush_ = enemy;
+      }
+      return;
+    }
+
     // プレイヤーが攻撃中、または攻撃ヒットボックス展開中は接触ダメージを受けない
     // （敵への攻撃ヒット処理は Enemy::OnCollision
     // 側で厳密にAABB交差判定を行って通知する）
@@ -1964,13 +2019,92 @@ bool Player::IsAttacking() const {
   return false;
 }
 
+bool Player::TryConsumeMeleeHit(Enemy *candidate) {
+  if (hasHitCurrentMeleeAttack_ || !candidate) {
+    return false;
+  }
+  // ロックオン対象が生存していて攻撃ヒットボックス内にいる場合、他ターゲットにヒット枠を譲らせる
+  if (lockedTarget_ && !lockedTarget_->IsDead() && candidate != lockedTarget_ &&
+      attackCollider_ && lockedTarget_->GetCollider()) {
+    auto atkAABBs = attackCollider_->GetWorldAABBs();
+    auto atkSpheres = attackCollider_->GetWorldSpheres();
+    auto lockSpheres = lockedTarget_->GetCollider()->GetWorldSpheres();
+    bool lockInRange = false;
+    for (const auto &box : atkAABBs) {
+      for (const auto &es : lockSpheres) {
+        if (Physics::Intersect(box, es)) {
+          lockInRange = true;
+          break;
+        }
+      }
+      if (lockInRange)
+        break;
+    }
+    if (!lockInRange) {
+      for (const auto &as : atkSpheres) {
+        for (const auto &es : lockSpheres) {
+          if (Physics::Intersect(as, es)) {
+            lockInRange = true;
+            break;
+          }
+        }
+        if (lockInRange)
+          break;
+      }
+    }
+    if (lockInRange) {
+      return false;
+    }
+  }
+  hasHitCurrentMeleeAttack_ = true;
+  return true;
+}
+
 void Player::OnAttackHit(GameObject *target) {
-  (void)target;
   velocity_.x = 0.0f;
   velocity_.z = 0.0f;
 
   // 近接攻撃ヒット時は無敵余韻を付与（ヒットボックス自体は打撃フェーズ終了まで表示・維持する）
   TriggerInvincibility(0.3f);
+
+  // ロックオン近接がヒットした際、接近範囲(rushMaxRange)内に別の生存中の敵がいればスロー発動＆次の敵へロックオン
+  if (isDashAttackActive_ || IsLockOnActive()) {
+    auto *gameScene = dynamic_cast<GameScene *>(scene_);
+    if (gameScene && camera_) {
+      const Vector3 myPos = GetWorldPosition();
+      const float chainRangeSq =
+          config_.lockOn.rushMaxRange * config_.lockOn.rushMaxRange;
+      Enemy *nextTarget = nullptr;
+      float bestDistSq = chainRangeSq;
+
+      for (const auto &enemyPtr : gameScene->GetEnemies()) {
+        Enemy *enemy = enemyPtr.get();
+        if (!enemy || enemy == target || enemy->IsDead()) {
+          continue;
+        }
+        Vector3 ePos = enemy->GetWorldPosition();
+        if (!IsWorldPosInCamera(ePos, config_.lockOn.cameraNdcMargin)) {
+          continue;
+        }
+        Vector3 diff = ePos - myPos;
+        float distSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
+        if (distSq <= bestDistSq) {
+          bestDistSq = distSq;
+          nextTarget = enemy;
+        }
+      }
+
+      if (nextTarget) {
+        lockedTarget_ = nextTarget;
+        lockOnAcquireAnimTimer_ = 0.22f;
+        TriggerAutoLockOn(1.5f);
+        gameScene->TriggerSlowMotion(0.65f, 0.32f, 0.30f, 0.55f);
+      } else {
+        // 接近範囲内に次の敵がいなければロックオン解除してコンボ終了
+        CancelLockOn();
+      }
+    }
+  }
 }
 
 void Player::TriggerSquashStretch(float intensityY, float duration) {
@@ -2015,6 +2149,9 @@ void Player::UpdateSquashStretch() {
     float fallFactor = std::clamp((-velocity_.y - 6.0f) / 15.0f, 0.0f, 1.0f);
     currentOffsetY = 0.10f * fallFactor;
   }
+
+  // 歩行・待機時の微小スカッシュ＆ストレッチを加算
+  currentOffsetY += animScaleOffsetY_;
 
   float targetScaleY = (std::max)(1.0f + currentOffsetY, 0.35f);
   // メカ筐体らしく、沈み込み時の横膨張を抑える（ゴムのような過度な膨張を防ぐ）
@@ -2081,9 +2218,15 @@ void Player::UpdateSubPartAnimation() {
   EulerTransform targetRightFoot = kNeutral;
   EulerTransform targetLeftFoot = kNeutral;
 
-  // 1. 高速ダッシュ・歩行・ダッシュ・空中モーション
+  // 1. 高速ダッシュ・歩行・ダッシュ・空中・待機モーション
+  float targetBounceY = 0.0f;
+  float targetLeanPitch = 0.0f;
+  float targetRollZ = 0.0f;
+  float targetScaleY = 0.0f;
+
   if (isDashStepActive_) {
     // 高速ダッシュ（旧ダッシュアタックの攻撃判定なし）ポーズ：腕を後ろへ引き足を大きく前後に開く
+    targetLeanPitch = 0.22f;
     targetRightHand.translate = {0.04f, 0.05f, -0.22f};
     targetRightHand.rotate = {0.85f, 0.0f, -0.15f};
     targetLeftHand.translate = {-0.04f, 0.05f, -0.22f};
@@ -2096,22 +2239,28 @@ void Player::UpdateSubPartAnimation() {
              (moveState_ == MoveState::Walk || moveState_ == MoveState::Dash)) {
     const bool dashing = (moveState_ == MoveState::Dash);
     const float freq = dashing ? 16.0f : 10.5f;
-    const float handSwingZ = dashing ? 0.22f : 0.14f;
-    const float handSwingRotX = dashing ? 0.70f : 0.45f;
-    const float footSwingZ = dashing ? 0.20f : 0.13f;
-    const float footSwingRotX = dashing ? 0.65f : 0.45f;
-    const float footLiftY = dashing ? 0.07f : 0.04f;
+    const float handSwingZ = dashing ? 0.24f : 0.16f;
+    const float handSwingRotX = dashing ? 0.78f : 0.52f;
+    const float footSwingZ = dashing ? 0.22f : 0.15f;
+    const float footSwingRotX = dashing ? 0.72f : 0.50f;
+    const float footLiftY = dashing ? 0.08f : 0.05f;
 
     walkAnimTimer_ += deltaTime_ * freq;
     const float s = std::sin(walkAnimTimer_);
-    const float absS = std::abs(s);
+    const float bounce = std::abs(s);
 
-    // 右手・左足が同位相、左手・右足が逆位相
-    targetRightHand.translate = {0.0f, absS * 0.02f, s * handSwingZ};
-    targetRightHand.rotate = {-s * handSwingRotX, 0.0f, 0.0f};
+    // 本体の上下バウンス＋前傾＋微小ロール＋スカッシュ＆ストレッチ
+    targetBounceY = bounce * (dashing ? 0.08f : 0.045f);
+    targetLeanPitch = dashing ? 0.16f : 0.07f;
+    targetRollZ = s * 0.035f;
+    targetScaleY = (bounce - 0.5f) * 0.06f;
 
-    targetLeftHand.translate = {0.0f, absS * 0.02f, -s * handSwingZ};
-    targetLeftHand.rotate = {s * handSwingRotX, 0.0f, 0.0f};
+    // 右手・左足が同位相、左手・右足が逆位相（腕の開きも付与）
+    targetRightHand.translate = {0.02f, bounce * 0.025f, s * handSwingZ};
+    targetRightHand.rotate = {-s * handSwingRotX, 0.0f, -0.10f};
+
+    targetLeftHand.translate = {-0.02f, bounce * 0.025f, -s * handSwingZ};
+    targetLeftHand.rotate = {s * handSwingRotX, 0.0f, 0.10f};
 
     targetRightFoot.translate = {0.0f, (std::max)(0.0f, -s) * footLiftY,
                                  -s * footSwingZ};
@@ -2120,6 +2269,18 @@ void Player::UpdateSubPartAnimation() {
     targetLeftFoot.translate = {0.0f, (std::max)(0.0f, s) * footLiftY,
                                 s * footSwingZ};
     targetLeftFoot.rotate = {-s * footSwingRotX, 0.0f, 0.0f};
+  } else if (isGrounded_ && moveState_ == MoveState::Idle &&
+             !isAttackAnimActive_ && !IsShootingStance()) {
+    // 待機時：呼吸に合わせた体の微小伸縮と構え揺れ
+    idleAnimTimer_ += deltaTime_ * 2.8f;
+    float breath = std::sin(idleAnimTimer_);
+    targetBounceY = breath * 0.012f;
+    targetScaleY = breath * 0.02f;
+
+    targetRightHand.translate = {0.0f, breath * 0.02f, 0.02f};
+    targetRightHand.rotate = {0.08f, 0.0f, -0.08f};
+    targetLeftHand.translate = {0.0f, breath * 0.02f, -0.02f};
+    targetLeftHand.rotate = {-0.08f, 0.0f, 0.08f};
   } else if (!isGrounded_) {
     // 空中時は軽いジャンプ・落下ポーズ
     targetRightHand.translate = {0.04f, 0.08f, -0.05f};
@@ -2244,7 +2405,13 @@ void Player::UpdateSubPartAnimation() {
     }
   }
 
-  // 4. 指数減衰補間で滑らかに各サブパーツへ反映
+  // 4. 指数減衰補間で滑らかに各サブパーツ・本体姿勢へ反映
+  const float bodyT = 1.0f - std::exp(-14.0f * deltaTime_);
+  animBounceOffsetY_ += (targetBounceY - animBounceOffsetY_) * bodyT;
+  animLeanPitch_ += (targetLeanPitch - animLeanPitch_) * bodyT;
+  animRollZ_ += (targetRollZ - animRollZ_) * bodyT;
+  animScaleOffsetY_ += (targetScaleY - animScaleOffsetY_) * bodyT;
+
   const float rightArmT = 1.0f - std::exp(-rightArmBlendSpeed * deltaTime_);
   const float leftArmT = 1.0f - std::exp(-leftArmBlendSpeed * deltaTime_);
   const float footT = 1.0f - std::exp(-16.0f * deltaTime_);
@@ -2258,6 +2425,111 @@ void Player::UpdateSubPartAnimation() {
   object_->SetSubPartTransform("LeftHand", leftHandAnim_);
   object_->SetSubPartTransform("RightFoot", rightFootAnim_);
   object_->SetSubPartTransform("LeftFoot", leftFootAnim_);
+}
+
+void Player::BindDefaultSubParts(Object3d *obj) {
+  if (!obj) {
+    return;
+  }
+  obj->AutoDetectSubParts();
+  obj->BindSubPartByNearestPos("RightHand", {  0.505f, -0.162f, -0.024f });
+  obj->BindSubPartByNearestPos("LeftHand",  { -0.505f, -0.162f, -0.024f });
+  obj->BindSubPartByNearestPos("RightFoot", {  0.175f, -0.351f,  0.0f   });
+  obj->BindSubPartByNearestPos("LeftFoot",  { -0.175f, -0.351f,  0.0f   });
+  obj->ResetSubParts();
+}
+
+void Player::ApplySubPartWalkAnimation(Object3d *obj, const Vector3 &basePos,
+                                       const Vector3 &baseRotate,
+                                       float &animTimer, float deltaTime,
+                                       bool isDashing, bool isIdle) {
+  if (!obj) {
+    return;
+  }
+
+  const EulerTransform kNeutral = {
+      {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
+  EulerTransform rightHand = kNeutral;
+  EulerTransform leftHand = kNeutral;
+  EulerTransform rightFoot = kNeutral;
+  EulerTransform leftFoot = kNeutral;
+
+  if (isIdle) {
+    // 待機時：呼吸に合わせた体の伸縮と軽い構えポーズ
+    animTimer += deltaTime * 2.8f;
+    float breath = std::sin(animTimer);
+    obj->SetTranslate({basePos.x, basePos.y + breath * 0.015f, basePos.z});
+    obj->SetRotate(baseRotate);
+    obj->SetScale({1.0f - breath * 0.015f, 1.0f + breath * 0.02f,
+                   1.0f - breath * 0.015f});
+
+    rightHand.translate = {0.0f, breath * 0.02f, 0.02f};
+    leftHand.translate = {0.0f, breath * 0.02f, -0.02f};
+    rightHand.rotate = {0.08f, 0.0f, -0.08f};
+    leftHand.rotate = {-0.08f, 0.0f, 0.08f};
+  } else {
+    const float freq = isDashing ? 16.0f : 10.5f;
+    const float handSwingZ = isDashing ? 0.24f : 0.16f;
+    const float handSwingRotX = isDashing ? 0.78f : 0.52f;
+    const float footSwingZ = isDashing ? 0.22f : 0.15f;
+    const float footSwingRotX = isDashing ? 0.72f : 0.50f;
+    const float footLiftY = isDashing ? 0.08f : 0.05f;
+
+    animTimer += deltaTime * freq;
+    const float s = std::sin(animTimer);
+    const float bounce = std::abs(s);
+
+    // 本体の上下バウンス＋前傾姿勢＋スカッシュ＆ストレッチ
+    const float bounceHeight = isDashing ? 0.10f : 0.06f;
+    const float leanPitch = isDashing ? 0.18f : 0.08f;
+    const float stretchY = 1.0f + (bounce - 0.5f) * 0.08f;
+    const float squashXZ = 1.0f - (bounce - 0.5f) * 0.04f;
+
+    obj->SetTranslate(
+        {basePos.x, basePos.y + bounce * bounceHeight, basePos.z});
+    obj->SetRotate(
+        {baseRotate.x + leanPitch, baseRotate.y, baseRotate.z + s * 0.04f});
+    obj->SetScale({squashXZ, stretchY, squashXZ});
+
+    rightHand.translate = {0.02f, bounce * 0.025f, s * handSwingZ};
+    rightHand.rotate = {-s * handSwingRotX, 0.0f, -0.10f};
+
+    leftHand.translate = {-0.02f, bounce * 0.025f, -s * handSwingZ};
+    leftHand.rotate = {s * handSwingRotX, 0.0f, 0.10f};
+
+    rightFoot.translate = {0.0f, (std::max)(0.0f, -s) * footLiftY,
+                           -s * footSwingZ};
+    rightFoot.rotate = {s * footSwingRotX, 0.0f, 0.0f};
+
+    leftFoot.translate = {0.0f, (std::max)(0.0f, s) * footLiftY,
+                          s * footSwingZ};
+    leftFoot.rotate = {-s * footSwingRotX, 0.0f, 0.0f};
+  }
+
+  obj->SetSubPartTransform("RightHand", rightHand);
+  obj->SetSubPartTransform("LeftHand", leftHand);
+  obj->SetSubPartTransform("RightFoot", rightFoot);
+  obj->SetSubPartTransform("LeftFoot", leftFoot);
+}
+
+void Player::ApplySubPartDownPose(Object3d *obj) {
+  if (!obj) {
+    return;
+  }
+
+  EulerTransform rightHand = {
+      {1.0f, 1.0f, 1.0f}, {0.35f, 0.0f, -0.20f}, {0.0f, -0.06f, 0.04f}};
+  EulerTransform leftHand = {
+      {1.0f, 1.0f, 1.0f}, {0.35f, 0.0f, 0.20f}, {0.0f, -0.06f, 0.04f}};
+  EulerTransform rightFoot = {
+      {1.0f, 1.0f, 1.0f}, {-0.25f, 0.0f, 0.0f}, {0.03f, 0.02f, -0.10f}};
+  EulerTransform leftFoot = {
+      {1.0f, 1.0f, 1.0f}, {0.20f, 0.0f, 0.0f}, {-0.03f, 0.02f, 0.08f}};
+
+  obj->SetSubPartTransform("RightHand", rightHand);
+  obj->SetSubPartTransform("LeftHand", leftHand);
+  obj->SetSubPartTransform("RightFoot", rightFoot);
+  obj->SetSubPartTransform("LeftFoot", leftFoot);
 }
 
 bool Player::IsWorldPosInCamera(const Vector3 &worldPos,
@@ -2280,12 +2552,69 @@ bool Player::IsWorldPosInCamera(const Vector3 &worldPos,
   return (std::abs(ndcX) <= ndcMargin) && (std::abs(ndcY) <= ndcMargin);
 }
 
+void Player::ToggleManualLockOn() {
+  isManualLockOnEnabled_ = !isManualLockOnEnabled_;
+  if (!isManualLockOnEnabled_ && autoLockOnTimer_ <= 0.0f && !isDashAttackActive_) {
+    lockedTarget_ = nullptr;
+  }
+}
+
+void Player::CancelLockOn() {
+  lockedTarget_ = nullptr;
+  autoLockOnTimer_ = 0.0f;
+  isManualLockOnEnabled_ = false;
+}
+
+void Player::TriggerAutoLockOn(float duration) {
+  autoLockOnTimer_ = (std::max)(autoLockOnTimer_, duration);
+}
+
+void Player::TryTriggerNearEnemyDodgeSlow() {
+  auto *gameScene = dynamic_cast<GameScene *>(scene_);
+  if (!gameScene || gameScene->IsSlowMotionCooldownActive()) {
+    return;
+  }
+
+  const Vector3 myPos = GetWorldPosition();
+  constexpr float kNearEnemyRadiusSq = 4.5f * 4.5f;
+  for (const auto &enemyPtr : gameScene->GetEnemies()) {
+    Enemy *enemy = enemyPtr.get();
+    if (!enemy || enemy->IsDead()) {
+      continue;
+    }
+    Vector3 diff = enemy->GetWorldPosition() - myPos;
+    float distSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
+    if (distSq <= kNearEnemyRadiusSq) {
+      gameScene->TriggerSlowMotion(0.65f, 0.32f, 0.30f, 0.55f);
+      break;
+    }
+  }
+}
+
 void Player::UpdateLockOnTarget() {
+  if (autoLockOnTimer_ > 0.0f) {
+    autoLockOnTimer_ = (std::max)(0.0f, autoLockOnTimer_ - deltaTime_);
+  }
+
+  // ロックオン急接近移動中も、現在のターゲットが死亡していたら解除
+  if (isLockOnRushing_ && lockedTarget_ && lockedTarget_->IsDead()) {
+    lockedTarget_ = nullptr;
+  }
+
+  // ロックオンしていた敵が倒されたら手動ロックオンを解除する
+  if (lockedTarget_ && lockedTarget_->IsDead()) {
+    lockedTarget_ = nullptr;
+    isManualLockOnEnabled_ = false;
+  }
+
   // ダッシュ攻撃中は現在のターゲットを優先維持（死亡なら解除）
   if (isDashAttackActive_ && lockedTarget_) {
-    if (lockedTarget_->IsDead()) {
-      lockedTarget_ = nullptr;
-    }
+    return;
+  }
+
+  // 手動・自動ロックオンがどちらも無効ならターゲット解除して終了
+  if (!IsLockOnActive()) {
+    lockedTarget_ = nullptr;
     return;
   }
 
