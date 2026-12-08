@@ -25,12 +25,12 @@ void Coin::LoadGlobalConfig(const std::string& filePath) {
     if (!root.contains("coin")) return;
 
     const auto& j = root["coin"];
-    s_config.scoreValue = j.value("scoreValue", s_config.scoreValue);
-    s_config.radius = j.value("radius", s_config.radius);
-    s_config.rotateSpeed = j.value("rotateSpeed", s_config.rotateSpeed);
-    s_config.bobbingSpeed = j.value("bobbingSpeed", s_config.bobbingSpeed);
-    s_config.bobbingHeight = j.value("bobbingHeight", s_config.bobbingHeight);
-    s_config.collectAnimDuration = j.value("collectAnimDuration", s_config.collectAnimDuration);
+    sConfig.scoreValue = j.value("scoreValue", sConfig.scoreValue);
+    sConfig.radius = j.value("radius", sConfig.radius);
+    sConfig.rotateSpeed = j.value("rotateSpeed", sConfig.rotateSpeed);
+    sConfig.bobbingSpeed = j.value("bobbingSpeed", sConfig.bobbingSpeed);
+    sConfig.bobbingHeight = j.value("bobbingHeight", sConfig.bobbingHeight);
+    sConfig.collectAnimDuration = j.value("collectAnimDuration", sConfig.collectAnimDuration);
 }
 
 void Coin::SaveGlobalConfig(const std::string& filePath) {
@@ -41,12 +41,12 @@ void Coin::SaveGlobalConfig(const std::string& filePath) {
     }
 
     root["coin"] = {
-        {"scoreValue", s_config.scoreValue},
-        {"radius", s_config.radius},
-        {"rotateSpeed", s_config.rotateSpeed},
-        {"bobbingSpeed", s_config.bobbingSpeed},
-        {"bobbingHeight", s_config.bobbingHeight},
-        {"collectAnimDuration", s_config.collectAnimDuration}
+        {"scoreValue", sConfig.scoreValue},
+        {"radius", sConfig.radius},
+        {"rotateSpeed", sConfig.rotateSpeed},
+        {"bobbingSpeed", sConfig.bobbingSpeed},
+        {"bobbingHeight", sConfig.bobbingHeight},
+        {"collectAnimDuration", sConfig.collectAnimDuration}
     };
 
     jsonMgr->Save(filePath, root);
@@ -65,12 +65,12 @@ void Coin::ImGuiDrawDebugInfo() {
             LoadGlobalConfig();
         }
 
-        ImGui::SliderInt("Score Value", &s_config.scoreValue, 10, 1000);
-        ImGui::SliderFloat("Radius", &s_config.radius, 0.1f, 3.0f);
-        ImGui::SliderFloat("Rotate Speed", &s_config.rotateSpeed, 0.5f, 10.0f);
-        ImGui::SliderFloat("Bobbing Speed", &s_config.bobbingSpeed, 0.5f, 15.0f);
-        ImGui::SliderFloat("Bobbing Height", &s_config.bobbingHeight, 0.05f, 1.0f);
-        ImGui::SliderFloat("Collect Anim Duration", &s_config.collectAnimDuration, 0.1f, 2.0f);
+        ImGui::SliderInt("Score Value", &sConfig.scoreValue, 10, 1000);
+        ImGui::SliderFloat("Radius", &sConfig.radius, 0.1f, 3.0f);
+        ImGui::SliderFloat("Rotate Speed", &sConfig.rotateSpeed, 0.5f, 10.0f);
+        ImGui::SliderFloat("Bobbing Speed", &sConfig.bobbingSpeed, 0.5f, 15.0f);
+        ImGui::SliderFloat("Bobbing Height", &sConfig.bobbingHeight, 0.05f, 1.0f);
+        ImGui::SliderFloat("Collect Anim Duration", &sConfig.collectAnimDuration, 0.1f, 2.0f);
     });
 #endif
 }
@@ -85,11 +85,11 @@ void Coin::Initialize(const std::string& modelName) {
         s_loaded = true;
     }
 
-    scoreValue_ = s_config.scoreValue;
-    radius_ = s_config.radius;
-    rotateSpeed_ = s_config.rotateSpeed;
-    bobbingSpeed_ = s_config.bobbingSpeed;
-    bobbingHeight_ = s_config.bobbingHeight;
+    scoreValue_ = sConfig.scoreValue;
+    radius_ = sConfig.radius;
+    rotateSpeed_ = sConfig.rotateSpeed;
+    bobbingSpeed_ = sConfig.bobbingSpeed;
+    bobbingHeight_ = sConfig.bobbingHeight;
 
     object_ = std::make_unique<Object3d>();
     object_->Initialize();
@@ -103,7 +103,7 @@ void Coin::Initialize(const std::string& modelName) {
     // コライダーの初期化（Collectibleカテゴリ設定）
     auto collider = std::make_unique<Collider>();
     collider->Initialize(this, radius_);
-    collider->SetCategory(CollisionCategory::Collectible);
+    collider->SetCategory(CollisionCategory::kCollectible);
     SetCollider(std::move(collider));
 }
 
@@ -179,7 +179,7 @@ void Coin::Update() {
     // ─── 取得後の上昇・縮小演出 ───
     if (isCollected_) {
         collectAnimTimer_ += deltaTime;
-        float progress = (s_config.collectAnimDuration > 0.0f) ? (collectAnimTimer_ / s_config.collectAnimDuration) : 1.0f;
+        float progress = (sConfig.collectAnimDuration > 0.0f) ? (collectAnimTimer_ / sConfig.collectAnimDuration) : 1.0f;
         if (progress >= 1.0f) {
             isDead_ = true;
             return;
@@ -242,7 +242,7 @@ void Coin::OnCollision(GameObject* other) {
     if (!other || isCollected_) return;
 
     // プレイヤーと接触したら取得
-    if (other->GetCategory() == CollisionCategory::Player) {
+    if (other->GetCategory() == CollisionCategory::kPlayer) {
         isCollected_ = true;
         // 二重取得防止のためコライダーを即時無効化
         if (auto* col = GetCollider()) {

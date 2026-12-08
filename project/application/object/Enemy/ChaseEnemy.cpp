@@ -24,13 +24,13 @@ void ChaseEnemy::LoadGlobalConfig(const std::string& filePath) {
     if (!root.contains("chase")) return;
 
     const auto& j = root["chase"];
-    s_config.texture = j.value("texture", s_config.texture);
-    s_config.searchRadius = j.value("searchRadius", s_config.searchRadius);
-    s_config.lostDistance = j.value("lostDistance", s_config.lostDistance);
-    s_config.chaseSpeed = j.value("chaseSpeed", s_config.chaseSpeed);
-    s_config.patrolSpeed = j.value("patrolSpeed", s_config.patrolSpeed);
-    s_config.retreatSpeed = j.value("retreatSpeed", s_config.retreatSpeed);
-    s_config.retreatDuration = j.value("retreatDuration", s_config.retreatDuration);
+    sConfig.texture = j.value("texture", sConfig.texture);
+    sConfig.searchRadius = j.value("searchRadius", sConfig.searchRadius);
+    sConfig.lostDistance = j.value("lostDistance", sConfig.lostDistance);
+    sConfig.chaseSpeed = j.value("chaseSpeed", sConfig.chaseSpeed);
+    sConfig.patrolSpeed = j.value("patrolSpeed", sConfig.patrolSpeed);
+    sConfig.retreatSpeed = j.value("retreatSpeed", sConfig.retreatSpeed);
+    sConfig.retreatDuration = j.value("retreatDuration", sConfig.retreatDuration);
 }
 
 void ChaseEnemy::SaveGlobalConfig(const std::string& filePath) {
@@ -41,13 +41,13 @@ void ChaseEnemy::SaveGlobalConfig(const std::string& filePath) {
     }
 
     root["chase"] = {
-        {"texture", s_config.texture},
-        {"searchRadius", s_config.searchRadius},
-        {"lostDistance", s_config.lostDistance},
-        {"chaseSpeed", s_config.chaseSpeed},
-        {"patrolSpeed", s_config.patrolSpeed},
-        {"retreatSpeed", s_config.retreatSpeed},
-        {"retreatDuration", s_config.retreatDuration}
+        {"texture", sConfig.texture},
+        {"searchRadius", sConfig.searchRadius},
+        {"lostDistance", sConfig.lostDistance},
+        {"chaseSpeed", sConfig.chaseSpeed},
+        {"patrolSpeed", sConfig.patrolSpeed},
+        {"retreatSpeed", sConfig.retreatSpeed},
+        {"retreatDuration", sConfig.retreatDuration}
     };
 
     jsonMgr->Save(filePath, root);
@@ -65,14 +65,14 @@ void ChaseEnemy::Initialize() {
 
     Enemy::Initialize();
 
-    searchRadius_ = s_config.searchRadius;
-    lostDistance_ = s_config.lostDistance;
-    chaseSpeed_ = s_config.chaseSpeed;
-    patrolSpeed_ = s_config.patrolSpeed;
-    retreatSpeed_ = s_config.retreatSpeed;
-    retreatDuration_ = s_config.retreatDuration;
+    searchRadius_ = sConfig.searchRadius;
+    lostDistance_ = sConfig.lostDistance;
+    chaseSpeed_ = sConfig.chaseSpeed;
+    patrolSpeed_ = sConfig.patrolSpeed;
+    retreatSpeed_ = sConfig.retreatSpeed;
+    retreatDuration_ = sConfig.retreatDuration;
 
-    SetTexture(s_config.texture);
+    SetTexture(sConfig.texture);
 
     // 初期移動速度を巡回速度に設定
     SetMoveSpeed(patrolSpeed_);

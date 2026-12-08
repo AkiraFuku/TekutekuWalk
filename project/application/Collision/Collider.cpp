@@ -158,23 +158,23 @@ void Collider::Draw() {
   auto spheres = GetWorldSpheres();
   for (const auto &sphere : spheres) {
     // プレイヤーは水色・緑系、それ以外は赤系で描画
-    Vector4 col = (category_ == CollisionCategory::Player)
+    Vector4 col = (category_ == CollisionCategory::kPlayer)
                       ? Vector4{0.2f, 0.8f, 1.0f, 1.0f}
                       : Vector4{1.0f, 0.0f, 0.0f, 1.0f};
     PrimitiveDrawer::GetInstance()->DrawSphere(sphere, col);
   }
   auto aabbs = GetWorldAABBs();
   for (const auto &box : aabbs) {
-    Vector4 col = (category_ == CollisionCategory::PlayerAttack)
+    Vector4 col = (category_ == CollisionCategory::kPlayerAttack)
                       ? Vector4{1.0f, 0.55f, 0.0f, 1.0f}
-                      : ((category_ == CollisionCategory::Player)
+                      : ((category_ == CollisionCategory::kPlayer)
                              ? Vector4{0.2f, 0.8f, 1.0f, 1.0f}
                              : Vector4{1.0f, 0.0f, 0.0f, 1.0f});
     auto *pd = PrimitiveDrawer::GetInstance();
     pd->DrawAABB(box, col);
 
     // 攻撃ヒットボックスは視認性を高めるため各面の対角クロスラインも描画
-    if (category_ == CollisionCategory::PlayerAttack) {
+    if (category_ == CollisionCategory::kPlayerAttack) {
       const Vector3 &mn = box.min;
       const Vector3 &mx = box.max;
       // 側面（左右）のX字

@@ -177,11 +177,11 @@ void PauseMenu::SetPaused(bool paused)
     if (isPaused_) {
         menuStack_.push({ MenuId::PauseMain, 0 });
         if (gameScene_) {
-            Audio::GetInstance()->PauseAudio(gameScene_->getBGMPlayHundle());
+            Audio::GetInstance()->PauseAudio(gameScene_->GetBGMPlayHundle());
         }
     } else {
         if (gameScene_) {
-            Audio::GetInstance()->ResumeAudio(gameScene_->getBGMPlayHundle());
+            Audio::GetInstance()->ResumeAudio(gameScene_->GetBGMPlayHundle());
         }
     }
 }

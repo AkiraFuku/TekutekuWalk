@@ -7,20 +7,20 @@
 using namespace F9Engine;
 
 
-const std::vector<Triangle>* Physics::s_triangles_ = nullptr;
-const std::vector<Collider*>* Physics::s_colliders_ = nullptr;
+const std::vector<Triangle>* Physics::sTriangles_ = nullptr;
+const std::vector<Collider*>* Physics::sColliders_ = nullptr;
 
 void Physics::SetTriangles(const std::vector<Triangle>* triangles) {
-    s_triangles_ = triangles;
+    sTriangles_ = triangles;
 }
 
 void Physics::SetColliders(const std::vector<Collider*>* colliders) {
-    s_colliders_ = colliders;
+    sColliders_ = colliders;
 }
 
 void Physics::Clear() {
-    s_triangles_ = nullptr;
-    s_colliders_ = nullptr;
+    sTriangles_ = nullptr;
+    sColliders_ = nullptr;
 }
 
 uint32_t Physics::GetTriangleLayer(const Triangle& tri, const Vector3& normal) {
@@ -344,8 +344,8 @@ namespace {
 // ─── 1. レイキャスト判定 (Raycast) ───────────────────────────
 
 bool Physics::Raycast(const Ray& ray, RaycastHit* hitInfo, float maxDistance, uint32_t layerMask) {
-    if (!s_triangles_) return false;
-    return Raycast(ray, *s_triangles_, hitInfo, maxDistance, layerMask);
+    if (!sTriangles_) return false;
+    return Raycast(ray, *sTriangles_, hitInfo, maxDistance, layerMask);
 }
 
 bool Physics::Raycast(const Vector3& origin, const Vector3& direction, RaycastHit* hitInfo, float maxDistance, uint32_t layerMask) {
@@ -446,14 +446,14 @@ bool Physics::Raycast(const Ray& ray, const std::vector<Triangle>& triangles, Ra
     }
 
     // コライダーリストが登録されている場合はコライダーとの交差もチェック
-    if (s_colliders_) {
-        for (auto* col : *s_colliders_) {
+    if (sColliders_) {
+        for (auto* col : *sColliders_) {
             if (!col || !col->IsCollide()) continue;
 
             uint32_t colLayer = CollisionLayer::Default;
-            if (col->GetCategory() == CollisionCategory::Player) colLayer = CollisionLayer::Player;
-            else if (col->GetCategory() == CollisionCategory::Enemy) colLayer = CollisionLayer::Enemy;
-            else if (col->GetCategory() == CollisionCategory::PlayerProjectile || col->GetCategory() == CollisionCategory::EnemyProjectile) colLayer = CollisionLayer::Projectile;
+            if (col->GetCategory() == CollisionCategory::kPlayer) colLayer = CollisionLayer::Player;
+            else if (col->GetCategory() == CollisionCategory::kEnemy) colLayer = CollisionLayer::Enemy;
+            else if (col->GetCategory() == CollisionCategory::kPlayerProjectile || col->GetCategory() == CollisionCategory::kEnemyProjectile) colLayer = CollisionLayer::Projectile;
 
             if ((colLayer & layerMask) == 0) continue;
 
@@ -487,8 +487,8 @@ bool Physics::Raycast(const Ray& ray, const std::vector<Triangle>& triangles, Ra
 }
 
 std::vector<RaycastHit> Physics::RaycastAll(const Ray& ray, float maxDistance, uint32_t layerMask) {
-    if (!s_triangles_) return {};
-    return RaycastAll(ray, *s_triangles_, maxDistance, layerMask);
+    if (!sTriangles_) return {};
+    return RaycastAll(ray, *sTriangles_, maxDistance, layerMask);
 }
 
 std::vector<RaycastHit> Physics::RaycastAll(const Vector3& origin, const Vector3& direction, float maxDistance, uint32_t layerMask) {
@@ -565,14 +565,14 @@ std::vector<RaycastHit> Physics::RaycastAll(const Ray& ray, const std::vector<Tr
         }
     }
 
-    if (s_colliders_) {
-        for (auto* col : *s_colliders_) {
+    if (sColliders_) {
+        for (auto* col : *sColliders_) {
             if (!col || !col->IsCollide()) continue;
 
             uint32_t colLayer = CollisionLayer::Default;
-            if (col->GetCategory() == CollisionCategory::Player) colLayer = CollisionLayer::Player;
-            else if (col->GetCategory() == CollisionCategory::Enemy) colLayer = CollisionLayer::Enemy;
-            else if (col->GetCategory() == CollisionCategory::PlayerProjectile || col->GetCategory() == CollisionCategory::EnemyProjectile) colLayer = CollisionLayer::Projectile;
+            if (col->GetCategory() == CollisionCategory::kPlayer) colLayer = CollisionLayer::Player;
+            else if (col->GetCategory() == CollisionCategory::kEnemy) colLayer = CollisionLayer::Enemy;
+            else if (col->GetCategory() == CollisionCategory::kPlayerProjectile || col->GetCategory() == CollisionCategory::kEnemyProjectile) colLayer = CollisionLayer::Projectile;
 
             if ((colLayer & layerMask) == 0) continue;
 
@@ -608,8 +608,8 @@ std::vector<RaycastHit> Physics::RaycastAll(const Ray& ray, const std::vector<Tr
 // ─── 2. 球体判定 (Sphere) ───────────────────────────────────
 
 bool Physics::SphereCast(const Vector3& origin, float radius, const Vector3& direction, RaycastHit* hitInfo, float maxDistance, uint32_t layerMask) {
-    if (!s_triangles_) return false;
-    return SphereCast(origin, radius, direction, *s_triangles_, hitInfo, maxDistance, layerMask);
+    if (!sTriangles_) return false;
+    return SphereCast(origin, radius, direction, *sTriangles_, hitInfo, maxDistance, layerMask);
 }
 
 bool Physics::SphereCast(const Vector3& origin, float radius, const Vector3& direction, const std::vector<Triangle>& triangles, RaycastHit* hitInfo, float maxDistance, uint32_t layerMask) {
@@ -675,8 +675,8 @@ bool Physics::SphereCast(const Vector3& origin, float radius, const Vector3& dir
 bool Physics::CheckSphere(const Vector3& position, float radius, uint32_t layerMask) {
     Sphere s = { position, radius };
 
-    if (s_triangles_) {
-        for (const auto& tri : *s_triangles_) {
+    if (sTriangles_) {
+        for (const auto& tri : *sTriangles_) {
             Vector3 v01 = Subtract(tri.vertices[1], tri.vertices[0]);
             Vector3 v12 = Subtract(tri.vertices[2], tri.vertices[1]);
             Vector3 normal = Normalize(Cross(v01, v12));
@@ -687,12 +687,12 @@ bool Physics::CheckSphere(const Vector3& position, float radius, uint32_t layerM
         }
     }
 
-    if (s_colliders_) {
-        for (auto* col : *s_colliders_) {
+    if (sColliders_) {
+        for (auto* col : *sColliders_) {
             if (!col || !col->IsCollide()) continue;
             uint32_t colLayer = CollisionLayer::Default;
-            if (col->GetCategory() == CollisionCategory::Player) colLayer = CollisionLayer::Player;
-            else if (col->GetCategory() == CollisionCategory::Enemy) colLayer = CollisionLayer::Enemy;
+            if (col->GetCategory() == CollisionCategory::kPlayer) colLayer = CollisionLayer::Player;
+            else if (col->GetCategory() == CollisionCategory::kEnemy) colLayer = CollisionLayer::Enemy;
             if ((colLayer & layerMask) == 0) continue;
 
             auto spheres = col->GetWorldSpheres();
@@ -707,15 +707,15 @@ bool Physics::CheckSphere(const Vector3& position, float radius, uint32_t layerM
 
 std::vector<Collider*> Physics::OverlapSphere(const Vector3& position, float radius, uint32_t layerMask) {
     std::vector<Collider*> result;
-    if (!s_colliders_) return result;
+    if (!sColliders_) return result;
 
     Sphere s = { position, radius };
-    for (auto* col : *s_colliders_) {
+    for (auto* col : *sColliders_) {
         if (!col || !col->IsCollide()) continue;
 
         uint32_t colLayer = CollisionLayer::Default;
-        if (col->GetCategory() == CollisionCategory::Player) colLayer = CollisionLayer::Player;
-        else if (col->GetCategory() == CollisionCategory::Enemy) colLayer = CollisionLayer::Enemy;
+        if (col->GetCategory() == CollisionCategory::kPlayer) colLayer = CollisionLayer::Player;
+        else if (col->GetCategory() == CollisionCategory::kEnemy) colLayer = CollisionLayer::Enemy;
         if ((colLayer & layerMask) == 0) continue;
 
         auto spheres = col->GetWorldSpheres();
@@ -740,8 +740,8 @@ bool Physics::CheckBox(const Vector3& center, const Vector3& halfExtents, uint32
 }
 
 bool Physics::CheckAABB(const AABB& aabb, uint32_t layerMask) {
-    if (s_triangles_) {
-        for (const auto& tri : *s_triangles_) {
+    if (sTriangles_) {
+        for (const auto& tri : *sTriangles_) {
             Vector3 v01 = Subtract(tri.vertices[1], tri.vertices[0]);
             Vector3 v12 = Subtract(tri.vertices[2], tri.vertices[1]);
             Vector3 normal = Normalize(Cross(v01, v12));
@@ -752,12 +752,12 @@ bool Physics::CheckAABB(const AABB& aabb, uint32_t layerMask) {
         }
     }
 
-    if (s_colliders_) {
-        for (auto* col : *s_colliders_) {
+    if (sColliders_) {
+        for (auto* col : *sColliders_) {
             if (!col || !col->IsCollide()) continue;
             uint32_t colLayer = CollisionLayer::Default;
-            if (col->GetCategory() == CollisionCategory::Player) colLayer = CollisionLayer::Player;
-            else if (col->GetCategory() == CollisionCategory::Enemy) colLayer = CollisionLayer::Enemy;
+            if (col->GetCategory() == CollisionCategory::kPlayer) colLayer = CollisionLayer::Player;
+            else if (col->GetCategory() == CollisionCategory::kEnemy) colLayer = CollisionLayer::Enemy;
             if ((colLayer & layerMask) == 0) continue;
 
             Sphere colSphere = { col->GetWorldPosition(), col->GetRadius() };
@@ -778,14 +778,14 @@ std::vector<Collider*> Physics::OverlapBox(const Vector3& center, const Vector3&
 
 std::vector<Collider*> Physics::OverlapAABB(const AABB& aabb, uint32_t layerMask) {
     std::vector<Collider*> result;
-    if (!s_colliders_) return result;
+    if (!sColliders_) return result;
 
-    for (auto* col : *s_colliders_) {
+    for (auto* col : *sColliders_) {
         if (!col || !col->IsCollide()) continue;
 
         uint32_t colLayer = CollisionLayer::Default;
-        if (col->GetCategory() == CollisionCategory::Player) colLayer = CollisionLayer::Player;
-        else if (col->GetCategory() == CollisionCategory::Enemy) colLayer = CollisionLayer::Enemy;
+        if (col->GetCategory() == CollisionCategory::kPlayer) colLayer = CollisionLayer::Player;
+        else if (col->GetCategory() == CollisionCategory::kEnemy) colLayer = CollisionLayer::Enemy;
         if ((colLayer & layerMask) == 0) continue;
 
         Sphere colSphere = { col->GetWorldPosition(), col->GetRadius() };

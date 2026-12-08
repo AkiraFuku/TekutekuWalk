@@ -10,9 +10,9 @@ class Collider;
 
 // 衝突応答タイプ
 enum class CollisionResponseType {
-    Ignore,   // 判定しない（完全無視）
-    Overlap,  // 重なる（検知・イベント通知のみ。コイン、ゴール、攻撃など）
-    Block,    // 重ならない（めり込みを押し出して位置補正。障害物、壁など）
+    kIgnore,   // 判定しない（完全無視）
+    kOverlap,  // 重なる（検知・イベント通知のみ。コイン、ゴール、攻撃など）
+    kBlock,    // 重ならない（めり込みを押し出して位置補正。障害物、壁など）
 };
 
 class CollisionManager : public F9Engine::Singleton<CollisionManager> {

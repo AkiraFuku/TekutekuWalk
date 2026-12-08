@@ -39,11 +39,11 @@ public:
 
 
 private:
-    std::unique_ptr<Camera> camera;
+    std::unique_ptr<Camera> camera_;
 
-    std::unique_ptr<Sprite> sprite;
-    std::unique_ptr<Object3d> object3d;
-    std::unique_ptr<Animation> animation;
+    std::unique_ptr<Sprite> sprite_;
+    std::unique_ptr<Object3d> object3d_;
+    std::unique_ptr<Animation> animation_;
 
     // 道（地面）オブジェクト
     std::unique_ptr<Object3d> roadObject_;

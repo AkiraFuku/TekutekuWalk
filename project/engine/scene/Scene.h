@@ -40,7 +40,7 @@ public:
 
    void ChangePhase(std::unique_ptr<Phase> nextPhase);
 
-   Audio::VoiceHandle getBGMPlayHundle(){
+   Audio::VoiceHandle GetBGMPlayHundle(){
        return bgmHandle_;
    };
 

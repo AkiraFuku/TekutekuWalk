@@ -31,20 +31,20 @@ void BoundEnemy::LoadGlobalConfig(const std::string& filePath) {
     if (!root.contains("bound")) return;
 
     const auto& j = root["bound"];
-    s_config.texture = j.value("texture", s_config.texture);
-    s_config.jumpAcceleration = j.value("jumpAcceleration", s_config.jumpAcceleration);
-    s_config.gravityScaleFloating = j.value("gravityScaleFloating", s_config.gravityScaleFloating);
-    s_config.gravityScaleNormal = j.value("gravityScaleNormal", s_config.gravityScaleNormal);
-    s_config.hoverLimitHeight = j.value("hoverLimitHeight", s_config.hoverLimitHeight);
-    s_config.detectRadius = j.value("detectRadius", s_config.detectRadius);
-    s_config.telegraphDuration = j.value("telegraphDuration", s_config.telegraphDuration);
-    s_config.shakePosAmplitude = j.value("shakePosAmplitude", s_config.shakePosAmplitude);
-    s_config.shakeRotAmplitude = j.value("shakeRotAmplitude", s_config.shakeRotAmplitude);
-    s_config.shakeFrequency = j.value("shakeFrequency", s_config.shakeFrequency);
-    s_config.attackSpeed = j.value("attackSpeed", s_config.attackSpeed);
-    s_config.attackDuration = j.value("attackDuration", s_config.attackDuration);
-    s_config.attackJumpAcceleration = j.value("attackJumpAcceleration", s_config.attackJumpAcceleration);
-    s_config.attackCooldown = j.value("attackCooldown", s_config.attackCooldown);
+    sConfig.texture = j.value("texture", sConfig.texture);
+    sConfig.jumpAcceleration = j.value("jumpAcceleration", sConfig.jumpAcceleration);
+    sConfig.gravityScaleFloating = j.value("gravityScaleFloating", sConfig.gravityScaleFloating);
+    sConfig.gravityScaleNormal = j.value("gravityScaleNormal", sConfig.gravityScaleNormal);
+    sConfig.hoverLimitHeight = j.value("hoverLimitHeight", sConfig.hoverLimitHeight);
+    sConfig.detectRadius = j.value("detectRadius", sConfig.detectRadius);
+    sConfig.telegraphDuration = j.value("telegraphDuration", sConfig.telegraphDuration);
+    sConfig.shakePosAmplitude = j.value("shakePosAmplitude", sConfig.shakePosAmplitude);
+    sConfig.shakeRotAmplitude = j.value("shakeRotAmplitude", sConfig.shakeRotAmplitude);
+    sConfig.shakeFrequency = j.value("shakeFrequency", sConfig.shakeFrequency);
+    sConfig.attackSpeed = j.value("attackSpeed", sConfig.attackSpeed);
+    sConfig.attackDuration = j.value("attackDuration", sConfig.attackDuration);
+    sConfig.attackJumpAcceleration = j.value("attackJumpAcceleration", sConfig.attackJumpAcceleration);
+    sConfig.attackCooldown = j.value("attackCooldown", sConfig.attackCooldown);
 }
 
 void BoundEnemy::SaveGlobalConfig(const std::string& filePath) {
@@ -55,20 +55,20 @@ void BoundEnemy::SaveGlobalConfig(const std::string& filePath) {
     }
 
     root["bound"] = {
-        {"texture", s_config.texture},
-        {"jumpAcceleration", s_config.jumpAcceleration},
-        {"gravityScaleFloating", s_config.gravityScaleFloating},
-        {"gravityScaleNormal", s_config.gravityScaleNormal},
-        {"hoverLimitHeight", s_config.hoverLimitHeight},
-        {"detectRadius", s_config.detectRadius},
-        {"telegraphDuration", s_config.telegraphDuration},
-        {"shakePosAmplitude", s_config.shakePosAmplitude},
-        {"shakeRotAmplitude", s_config.shakeRotAmplitude},
-        {"shakeFrequency", s_config.shakeFrequency},
-        {"attackSpeed", s_config.attackSpeed},
-        {"attackDuration", s_config.attackDuration},
-        {"attackJumpAcceleration", s_config.attackJumpAcceleration},
-        {"attackCooldown", s_config.attackCooldown}
+        {"texture", sConfig.texture},
+        {"jumpAcceleration", sConfig.jumpAcceleration},
+        {"gravityScaleFloating", sConfig.gravityScaleFloating},
+        {"gravityScaleNormal", sConfig.gravityScaleNormal},
+        {"hoverLimitHeight", sConfig.hoverLimitHeight},
+        {"detectRadius", sConfig.detectRadius},
+        {"telegraphDuration", sConfig.telegraphDuration},
+        {"shakePosAmplitude", sConfig.shakePosAmplitude},
+        {"shakeRotAmplitude", sConfig.shakeRotAmplitude},
+        {"shakeFrequency", sConfig.shakeFrequency},
+        {"attackSpeed", sConfig.attackSpeed},
+        {"attackDuration", sConfig.attackDuration},
+        {"attackJumpAcceleration", sConfig.attackJumpAcceleration},
+        {"attackCooldown", sConfig.attackCooldown}
     };
 
     jsonMgr->Save(filePath, root);
@@ -87,7 +87,7 @@ void BoundEnemy::Initialize() {
 
     Enemy::Initialize();
 
-    SetTexture(s_config.texture);
+    SetTexture(sConfig.texture);
     // バウンドエネミー専用のビヘイビアに上書き！
     ChangeBehavior(std::make_unique<EnemyBehaviorBounce>());
 

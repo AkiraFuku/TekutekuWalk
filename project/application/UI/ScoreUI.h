@@ -24,7 +24,7 @@ public:
     void SetCounterSpacing(float spacing) { counterSpacing_ = spacing; }
     void SetCounterSize(float width, float height) { counterWidth_ = width; counterHeight_ = height; }
     void SetCounterSize(float size) { counterWidth_ = size; counterHeight_ = size; }
-    void SetScoreSpriteWidth(float width) { ScoreSpriteWidth_ = width; }
+    void SetScoreSpriteWidth(float width) { scoreSpriteWidth_ = width; }
 
     // ゲッター
     const Vector2& GetPosition() const { return position_; }
@@ -33,10 +33,10 @@ public:
     float GetCounterWidth() const { return counterWidth_; }
     float GetCounterHeight() const { return counterHeight_; }
     float GetCounterSize() const { return counterWidth_; }
-    float GetScoreSpriteWidth() const { return ScoreSpriteWidth_; }
+    float GetScoreSpriteWidth() const { return scoreSpriteWidth_; }
 
     void AddScore(int32_t score=1) {
-        currentScore += score;
+        currentScore_ += score;
     }
 
 private:
@@ -69,16 +69,16 @@ private:
     Player* player_ = nullptr;
     
     // 背景スプライト用
-    std::unique_ptr<Sprite> ScoreSprite_ = nullptr;
-    std::unique_ptr<Sprite> baseCounterSprite_ = nullptr;
+    std::unique_ptr<Sprite> scoreSprite_ = nullptr;
+    std::unique_ptr<Sprite> basecounterSprite_ = nullptr;
     
     // スコアのカウンタースプライト用
-    std::vector<std::unique_ptr<Sprite>> CounterSprite_;
+    std::vector<std::unique_ptr<Sprite>> counterSprite_;
     
     Vector2 counterOffset_ = { 10.0f, 8.0f }; // 左上基準からの数字のオフセット位置
     float counterSpacing_ = kDefaultCounterSpacing;
     float counterWidth_ = kDefaultCounterWidth;
     float counterHeight_ = kDefaultCounterHeight;
-    float ScoreSpriteWidth_ = kDefaultScoreSpriteWidth;
-    int32_t currentScore = 0;
+    float scoreSpriteWidth_ = kDefaultScoreSpriteWidth;
+    int32_t currentScore_ = 0;
 };

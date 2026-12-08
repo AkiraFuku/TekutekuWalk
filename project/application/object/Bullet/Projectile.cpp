@@ -27,16 +27,16 @@ void Projectile::LoadGlobalConfig(const std::string& filePath) {
         if (!root.contains("projectile")) return;
 
         const auto& j = root["projectile"];
-        s_config.modelPath = j.value("modelPath", s_config.modelPath);
+        sConfig.modelPath = j.value("modelPath", sConfig.modelPath);
         if (j.contains("scale") && j["scale"].is_array() && j["scale"].size() >= 3) {
-            s_config.scale.x = j["scale"][0].get<float>();
-            s_config.scale.y = j["scale"][1].get<float>();
-            s_config.scale.z = j["scale"][2].get<float>();
+            sConfig.scale.x = j["scale"][0].get<float>();
+            sConfig.scale.y = j["scale"][1].get<float>();
+            sConfig.scale.z = j["scale"][2].get<float>();
         }
-        s_config.radius = j.value("radius", s_config.radius);
-        s_config.lifeTimer = j.value("lifeTimer", s_config.lifeTimer);
-        s_config.gravity = j.value("gravity", s_config.gravity);
-        s_config.drag = j.value("drag", s_config.drag);
+        sConfig.radius = j.value("radius", sConfig.radius);
+        sConfig.lifeTimer = j.value("lifeTimer", sConfig.lifeTimer);
+        sConfig.gravity = j.value("gravity", sConfig.gravity);
+        sConfig.drag = j.value("drag", sConfig.drag);
     });
 }
 
@@ -48,12 +48,12 @@ void Projectile::SaveGlobalConfig(const std::string& filePath) {
     }
 
     root["projectile"] = {
-        {"modelPath", s_config.modelPath},
-        {"scale", {s_config.scale.x, s_config.scale.y, s_config.scale.z}},
-        {"radius", s_config.radius},
-        {"lifeTimer", s_config.lifeTimer},
-        {"gravity", s_config.gravity},
-        {"drag", s_config.drag}
+        {"modelPath", sConfig.modelPath},
+        {"scale", {sConfig.scale.x, sConfig.scale.y, sConfig.scale.z}},
+        {"radius", sConfig.radius},
+        {"lifeTimer", sConfig.lifeTimer},
+        {"gravity", sConfig.gravity},
+        {"drag", sConfig.drag}
     };
 
     jsonMgr->Save(filePath, root);
@@ -72,11 +72,11 @@ void Projectile::ImGuiDrawDebugInfo() {
             LoadGlobalConfig();
         }
 
-        ImGui::SliderFloat3("Scale", &s_config.scale.x, 0.05f, 3.0f);
-        ImGui::SliderFloat("Radius", &s_config.radius, 0.05f, 3.0f);
-        ImGui::SliderInt("Life Timer (frames)", &s_config.lifeTimer, 5, 180);
-        ImGui::SliderFloat("Gravity (Bullet Drop)", &s_config.gravity, -0.05f, 0.0f, "%.4f");
-        ImGui::SliderFloat("Air Drag", &s_config.drag, 0.90f, 1.0f, "%.3f");
+        ImGui::SliderFloat3("Scale", &sConfig.scale.x, 0.05f, 3.0f);
+        ImGui::SliderFloat("Radius", &sConfig.radius, 0.05f, 3.0f);
+        ImGui::SliderInt("Life Timer (frames)", &sConfig.lifeTimer, 5, 180);
+        ImGui::SliderFloat("Gravity (Bullet Drop)", &sConfig.gravity, -0.05f, 0.0f, "%.4f");
+        ImGui::SliderFloat("Air Drag", &sConfig.drag, 0.90f, 1.0f, "%.3f");
     });
 #endif
 }
@@ -89,11 +89,11 @@ Projectile::Projectile() {
 CollisionCategory Projectile::GetCategory() const {
     switch (owner_) {
     case ProjectileOwner::Player:
-        return CollisionCategory::PlayerProjectile;
+        return CollisionCategory::kPlayerProjectile;
     case ProjectileOwner::Enemy:
-        return CollisionCategory::EnemyProjectile;
+        return CollisionCategory::kEnemyProjectile;
     default:
-        return CollisionCategory::PlayerProjectile; // デフォルトはプレイヤー弾とする
+        return CollisionCategory::kPlayerProjectile; // デフォルトはプレイヤー弾とする
     }
 }
 Projectile::~Projectile() = default;
@@ -111,13 +111,13 @@ void Projectile::Initialize(const RailPath* path, const ProjectileSpawnParam& pa
     // 2. 高度方向の速度（Y方向の入力に基づき設定）
     velocityY_ = param.speed * param.direction.y;
 
-    radius_ = s_config.radius;
-    lifeTimer_ = s_config.lifeTimer;
+    radius_ = sConfig.radius;
+    lifeTimer_ = sConfig.lifeTimer;
 
     // モデルの初期化
     object_->Initialize();
-    object_->SetModel(s_config.modelPath);
-    object_->SetScale(s_config.scale);
+    object_->SetModel(sConfig.modelPath);
+    object_->SetScale(sConfig.scale);
 
     // レール設定
     railMover_->SetPath(path);
@@ -152,8 +152,8 @@ void Projectile::Update() {
     Vector3 prevPos = GetWorldPosition();
 
     // 1. 空気抵抗によるわずかな減速と、重力による弾道落下（Bullet Drop）
-    speed_ *= s_config.drag;
-    velocityY_ += s_config.gravity;
+    speed_ *= sConfig.drag;
+    velocityY_ += sConfig.gravity;
 
     // 2. レール上の位置と高度を更新
     railMover_->Advance(speed_);
@@ -204,12 +204,12 @@ void Projectile::Update() {
     if (lifeTimer_ <= kFadeFrames) {
         float fadeRatio = static_cast<float>((std::max)(lifeTimer_, 0)) / static_cast<float>(kFadeFrames);
         object_->SetScale({
-            s_config.scale.x * fadeRatio,
-            s_config.scale.y * fadeRatio,
-            s_config.scale.z
+            sConfig.scale.x * fadeRatio,
+            sConfig.scale.y * fadeRatio,
+            sConfig.scale.z
         });
     } else {
-        object_->SetScale(s_config.scale);
+        object_->SetScale(sConfig.scale);
     }
 
     object_->SetTranslate(finalPos);

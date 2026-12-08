@@ -25,10 +25,10 @@ void GoalObject::LoadGlobalConfig(const std::string& filePath) {
     if (!root.contains("goal")) return;
 
     const auto& j = root["goal"];
-    s_config.modelDir = j.value("modelDir", s_config.modelDir);
-    s_config.modelFile = j.value("modelFile", s_config.modelFile);
-    s_config.radius = j.value("radius", s_config.radius);
-    s_config.rotateSpeed = j.value("rotateSpeed", s_config.rotateSpeed);
+    sConfig.modelDir = j.value("modelDir", sConfig.modelDir);
+    sConfig.modelFile = j.value("modelFile", sConfig.modelFile);
+    sConfig.radius = j.value("radius", sConfig.radius);
+    sConfig.rotateSpeed = j.value("rotateSpeed", sConfig.rotateSpeed);
 }
 
 void GoalObject::SaveGlobalConfig(const std::string& filePath) {
@@ -39,10 +39,10 @@ void GoalObject::SaveGlobalConfig(const std::string& filePath) {
     }
 
     root["goal"] = {
-        {"modelDir", s_config.modelDir},
-        {"modelFile", s_config.modelFile},
-        {"radius", s_config.radius},
-        {"rotateSpeed", s_config.rotateSpeed}
+        {"modelDir", sConfig.modelDir},
+        {"modelFile", sConfig.modelFile},
+        {"radius", sConfig.radius},
+        {"rotateSpeed", sConfig.rotateSpeed}
     };
 
     jsonMgr->Save(filePath, root);
@@ -61,8 +61,8 @@ void GoalObject::ImGuiDrawDebugInfo() {
             LoadGlobalConfig();
         }
 
-        ImGui::SliderFloat("Radius", &s_config.radius, 0.1f, 3.0f);
-        ImGui::SliderFloat("Rotate Speed", &s_config.rotateSpeed, 0.0f, 20.0f);
+        ImGui::SliderFloat("Radius", &sConfig.radius, 0.1f, 3.0f);
+        ImGui::SliderFloat("Rotate Speed", &sConfig.rotateSpeed, 0.0f, 20.0f);
     });
 #endif
 }
@@ -77,12 +77,12 @@ void GoalObject::Initialize() {
         s_loaded = true;
     }
 
-    radius_ = s_config.radius;
+    radius_ = sConfig.radius;
 
     object_ = std::make_unique<Object3d>();
-    ModelManager::GetInstance()->LoadModel(s_config.modelDir, s_config.modelFile);
+    ModelManager::GetInstance()->LoadModel(sConfig.modelDir, sConfig.modelFile);
     object_->Initialize();
-    object_->SetModel(s_config.modelFile);
+    object_->SetModel(sConfig.modelFile);
 
     railMover_ = std::make_unique<RailMover>();
     auto collider = std::make_unique<Collider>();
@@ -101,7 +101,7 @@ void GoalObject::SetRail(RailPath* rail) {
 void GoalObject::SetRailPosition(const Vector2& position) {
     if (railMover_) {
         float progress = position.x; // 進捗をx成分から取得（例）
-        worldY=position.y;
+        worldY_=position.y;
 
 
         railMover_->SetProgress(progress); // 進捗をRailMoverにバインド 
@@ -126,13 +126,11 @@ void GoalObject::Update() {
 
     if (railMover_) {
         Vector3 pos = railMover_->GetCurrentPosition();
-        pos.y += worldY;
+        pos.y += worldY_;
         // SetRailPositionで設定した Yオフセット（レールからの高さ）を反映
         object_->SetTranslate(pos);
 
     }
-    object_;
-
 
     object_->Update();
 }
@@ -147,7 +145,7 @@ void GoalObject::Draw() {
 }
 
 void GoalObject::OnCollision(GameObject* other) {
-    if (other->GetCategory() == CollisionCategory::Player) {
+    if (other->GetCategory() == CollisionCategory::kPlayer) {
         isCleared_ = true;
     }
 

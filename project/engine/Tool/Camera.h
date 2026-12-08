@@ -70,8 +70,6 @@ public:
     ID3D12Resource* GetCameraBufferResource() const { return cameraBufferResource_.Get(); }
     bool HasCameraBuffer() const { return cameraBufferResource_ != nullptr; }
 
-    EulerTransform worldTransform_;
-
 #ifdef USE_IMGUI
     // --- エディタカメラ（SceneCamera）機能 ---
     void SetEditorMode(bool enable) { isEditorMode_ = enable; }
@@ -83,6 +81,7 @@ public:
 #endif
 
 private:
+    EulerTransform worldTransform_;
 #ifdef USE_IMGUI
     void UpdateEditorCamera();
 

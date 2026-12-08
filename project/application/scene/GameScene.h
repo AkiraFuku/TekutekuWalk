@@ -47,10 +47,10 @@ public:
 
 
     Player* GetPlayer() override {
-        return player.get();
+        return player_.get();
     }
     CameraController* GetCamera() {
-        return cameraController.get();
+        return cameraController_.get();
     }
     void RequestCameraShake(float duration = 0.1f, float power = 1.0f) override;
     RailPath* GetStageRaill();
@@ -93,7 +93,7 @@ public:
     void AddProjectile(const Projectile::ProjectileSpawnParam& param, Projectile::ProjectileOwner owner);
     void AddTriangles(std::vector<Triangle> triangles);
 
-    Audio::SoundHandle getBGMSoundoHandle() {
+    Audio::SoundHandle GetBGMSoundHandle() {
         return handle_;
 
     }
@@ -106,16 +106,16 @@ private:
     /// </summary>
     void CheckClear();
     //std::unique_ptr<Object3d> object3d;
-    std::unique_ptr<Animation> animation;
-    std::unique_ptr<Player> player;
-    std::unique_ptr<RailPath> stageRail;
-    std::unique_ptr<RailPath> cameraRail;
+    std::unique_ptr<Animation> animation_;
+    std::unique_ptr<Player> player_;
+    std::unique_ptr<RailPath> stageRail_;
+    std::unique_ptr<RailPath> cameraRail_;
 
     std::unique_ptr<GaidUI> gaidUI_;
-    std::unique_ptr<CameraController> cameraController;
+    std::unique_ptr<CameraController> cameraController_;
     std::vector<std::unique_ptr<Enemy>> enemies_;
-    std::unique_ptr<SkyBox> skyBox;
-    std::unique_ptr<CameraController> debugCameraC;
+    std::unique_ptr<SkyBox> skyBox_;
+    std::unique_ptr<CameraController> debugCameraC_;
 
     bool isDebugCamera_ = false;
     std::unique_ptr<ParticleEmitter>emitter_;
@@ -143,7 +143,7 @@ private:
     Ray debugRay_ = {};
 
     //テスト用地面
-    std::unique_ptr<Object3d> TestGround_;
+    std::unique_ptr<Object3d> testGround_;
     // 丸影（ドロップシャドウ）プール
     std::vector<std::unique_ptr<Object3d>> shadowObjects_;
     size_t activeShadowCount_ = 0;

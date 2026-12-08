@@ -1,12 +1,10 @@
 #pragma once
 class Enemy;
-enum EnemyActionType
+enum class EnemyActionType
 {
-    Jump,
-    move,
-    Attack
-
-
+    kJump,
+    kMove,
+    kAttack
 };
 // --- 行動ビヘイビア (Action) ---
 // 物理計算や移動ロジックを担当

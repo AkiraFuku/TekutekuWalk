@@ -511,8 +511,8 @@ void Enemy::OnCollision(GameObject *other) {
   if (!other || isDeathFinished_ || (stateHolder_ && stateHolder_.Get()->IsDead()))
     return;
 
-  if (other->GetCategory() == CollisionCategory::Player ||
-      other->GetCategory() == CollisionCategory::PlayerAttack) {
+  if (other->GetCategory() == CollisionCategory::kPlayer ||
+      other->GetCategory() == CollisionCategory::kPlayerAttack) {
     Player *player = dynamic_cast<Player *>(other);
     if (!player) {
       return;
@@ -583,7 +583,7 @@ void Enemy::OnCollision(GameObject *other) {
     }
   }
   // 弾カテゴリの判定
-  if (other->GetCategory() == CollisionCategory::PlayerProjectile) {
+  if (other->GetCategory() == CollisionCategory::kPlayerProjectile) {
     float hitDir = -moveDirection_;
     if (auto *proj = dynamic_cast<Projectile *>(other)) {
       if (railMover_ && proj->GetRailMover()) {

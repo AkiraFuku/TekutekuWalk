@@ -17,7 +17,7 @@ void DamagePopupManager::Initialize() {
   waitFrames_ = 0;
 
   baseDigitSprite_ = std::make_unique<Sprite>();
-  baseDigitSprite_->RegisterTextures(numberTextureRegistration());
+  baseDigitSprite_->RegisterTextures(NumberTextureRegistration());
   baseDigitSprite_->SetSize({kDigitSize, kDigitSize});
   baseDigitSprite_->SetAnchorPoint(Anchor::Center);
 }

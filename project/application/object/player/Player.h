@@ -182,7 +182,7 @@ public:
 
   CollisionCategory GetCategory() const override {
 
-    return CollisionCategory::Player;
+    return CollisionCategory::kPlayer;
   }
 
   void Initialize();

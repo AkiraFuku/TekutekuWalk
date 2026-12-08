@@ -21,12 +21,12 @@ void HoverEnemy::LoadGlobalConfig(const std::string& filePath) {
     if (!root.contains("hover")) return;
 
     const auto& j = root["hover"];
-    s_config.texture = j.value("texture", s_config.texture);
-    s_config.baseHeight = j.value("baseHeight", s_config.baseHeight);
-    s_config.patrolSwitchInterval = j.value("patrolSwitchInterval", s_config.patrolSwitchInterval);
-    s_config.patrolSpeed = j.value("patrolSpeed", s_config.patrolSpeed);
-    s_config.hoverAmplitude = j.value("hoverAmplitude", s_config.hoverAmplitude);
-    s_config.hoverFrequency = j.value("hoverFrequency", s_config.hoverFrequency);
+    sConfig.texture = j.value("texture", sConfig.texture);
+    sConfig.baseHeight = j.value("baseHeight", sConfig.baseHeight);
+    sConfig.patrolSwitchInterval = j.value("patrolSwitchInterval", sConfig.patrolSwitchInterval);
+    sConfig.patrolSpeed = j.value("patrolSpeed", sConfig.patrolSpeed);
+    sConfig.hoverAmplitude = j.value("hoverAmplitude", sConfig.hoverAmplitude);
+    sConfig.hoverFrequency = j.value("hoverFrequency", sConfig.hoverFrequency);
 }
 
 void HoverEnemy::SaveGlobalConfig(const std::string& filePath) {
@@ -37,12 +37,12 @@ void HoverEnemy::SaveGlobalConfig(const std::string& filePath) {
     }
 
     root["hover"] = {
-        {"texture", s_config.texture},
-        {"baseHeight", s_config.baseHeight},
-        {"patrolSwitchInterval", s_config.patrolSwitchInterval},
-        {"patrolSpeed", s_config.patrolSpeed},
-        {"hoverAmplitude", s_config.hoverAmplitude},
-        {"hoverFrequency", s_config.hoverFrequency}
+        {"texture", sConfig.texture},
+        {"baseHeight", sConfig.baseHeight},
+        {"patrolSwitchInterval", sConfig.patrolSwitchInterval},
+        {"patrolSpeed", sConfig.patrolSpeed},
+        {"hoverAmplitude", sConfig.hoverAmplitude},
+        {"hoverFrequency", sConfig.hoverFrequency}
     };
 
     jsonMgr->Save(filePath, root);
@@ -61,17 +61,17 @@ void HoverEnemy::Initialize() {
 
     Enemy::Initialize();
 
-    patrolSpeed_ = s_config.patrolSpeed;
-    patrolSwitchInterval_ = s_config.patrolSwitchInterval;
-    hoverAmplitude_ = s_config.hoverAmplitude;
-    hoverFrequency_ = s_config.hoverFrequency;
+    patrolSpeed_ = sConfig.patrolSpeed;
+    patrolSwitchInterval_ = sConfig.patrolSwitchInterval;
+    hoverAmplitude_ = sConfig.hoverAmplitude;
+    hoverFrequency_ = sConfig.hoverFrequency;
 
-    SetTexture(s_config.texture);
+    SetTexture(sConfig.texture);
 
     baseWorldY_ = GetWorldPosition().y;
     // 地面近くにスポーンした場合は浮遊高度を確保
     if (baseWorldY_ < 1.8f) {
-        baseWorldY_ = s_config.baseHeight;
+        baseWorldY_ = sConfig.baseHeight;
     }
 
     // ホバーロボットを登録

@@ -18,7 +18,7 @@ public:
 
     static void LoadGlobalConfig(const std::string& filePath = "resources/config/enemy_types.json");
     static void SaveGlobalConfig(const std::string& filePath = "resources/config/enemy_types.json");
-    static ChaseConfig& GetGlobalConfig() { return s_config; }
+    static ChaseConfig& GetGlobalConfig() { return sConfig; }
 
     void Initialize() override;
     void Update() override;
@@ -69,5 +69,5 @@ private:
     float retreatTimer_ = 0.0f;    // 離脱タイマー
     bool isRetreating_ = false;    // 現在離脱中かどうか
 
-    static inline ChaseConfig s_config;
+    static inline ChaseConfig sConfig;
 };

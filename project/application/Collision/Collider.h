@@ -95,7 +95,7 @@ private:
     Vector3 offset_ = {};
     Quaternion rotation_ = { 0.0f, 0.0f, 0.0f, 1.0f };
     GameObject* owner_ = nullptr;
-    CollisionCategory category_ = CollisionCategory::Player;
+    CollisionCategory category_ = CollisionCategory::kPlayer;
     float radius_ = 1.0f;
     bool isCollide_ = true; // 衝突可能か？
 

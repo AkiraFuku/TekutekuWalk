@@ -62,7 +62,6 @@ static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception) {
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-std::wstring wstr = L"Hello,DirectX!";
 void Framework::Initialize()
 {
     //D3D12の初期化
@@ -102,6 +101,7 @@ void Framework::Initialize()
     ModelManager::GetInstance()->Initialize();
     ParticleManager::GetInstance()->Initialize();
     GpuParticleManager::GetInstance()->Initialize();
+    const std::wstring wstr = L"Hello,DirectX!";
     Logger::Log(StringUtility::ConvertString(std::format(L"WSTRING{}\n", wstr)));
     LightManager::GetInstance()->Initialize();
     // 外部入力

@@ -3,7 +3,7 @@
 
 using namespace F9Engine;
 
-std::vector<std::string>& numberTextureRegistration() {
+std::vector<std::string>& NumberTextureRegistration() {
     static std::vector<std::string> filePaths;
     if (filePaths.empty()) {
         for (int i = 0; i < 10; i++)

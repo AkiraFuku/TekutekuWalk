@@ -1,4 +1,4 @@
-#include "defeatPhase.h"
+#include "DefeatPhase.h"
 #include "Sprite.h"
 #include "WinApp.h"
 #include "SceneManager.h"
@@ -143,8 +143,8 @@ void DefeatPhase::Initialize(Scene* scene)
     noButtonSprite_->Update();
 
     // 音声
-    defeatSE = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/GameOver.mp3");
-    play_ = Audio::GetInstance()->PlayAudio(defeatSE, false, 0.25f, "SE");
+    defeatSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/GameOver.mp3");
+    play_ = Audio::GetInstance()->PlayAudio(defeatSE_, false, 0.25f, "SE");
     decisionSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
 }
 
@@ -368,8 +368,8 @@ void DefeatPhase::Update(Scene* scene)
     }
 
     if (!Audio::GetInstance()->IsPlaying(play_)) {
-        if (!Audio::GetInstance()->IsPlaying(scene->getBGMPlayHundle())) {
-            Audio::GetInstance()->ResumeAudio(scene->getBGMPlayHundle());
+        if (!Audio::GetInstance()->IsPlaying(scene->GetBGMPlayHundle())) {
+            Audio::GetInstance()->ResumeAudio(scene->GetBGMPlayHundle());
         }
     }
 }

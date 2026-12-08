@@ -31,7 +31,7 @@
 #include "ClearPhase.h"
 #include "JsonManager.h"
 #include <format>
-#include "defeatPhase.h"
+#include "DefeatPhase.h"
 #include "PlayerHPUI.h"
 #include "ScoreUI.h"
 #include "StartPhase.h"
@@ -653,15 +653,15 @@ void GameScene::Initialize() {
 
 
 
-    skyBox = std::make_unique<SkyBox>();
-    skyBox->Initialize();
-    skyBox->SetCamera(activeCamera_);
-    skyBox->SetTextureByFilePath("resources/output_skybox.dds");
+    skyBox_ = std::make_unique<SkyBox>();
+    skyBox_->Initialize();
+    skyBox_->SetCamera(activeCamera_);
+    skyBox_->SetTextureByFilePath("resources/output_skybox.dds");
 
-    Object3dCommon::GetInstance()->SetDefaultSkyBox(skyBox.get());
+    Object3dCommon::GetInstance()->SetDefaultSkyBox(skyBox_.get());
 
     ModelManager::GetInstance()->LoadModel("resources/player/", "playerCursor.obj");
-    ModelManager::GetInstance()->LoadModel("resources/player/", "player.obj");
+    ModelManager::GetInstance()->LoadModel("resources/player/", "player_.obj");
 
     ModelManager::GetInstance()->LoadModel("resources/AnimatedCube", "AnimatedCube.gltf");
     ModelManager::GetInstance()->LoadModel("resources/simpleSkin", "simpleSkin.gltf");
@@ -709,59 +709,59 @@ void GameScene::Initialize() {
         }
     );
 
-    player = std::make_unique<Player>();
-    player->Initialize();
-    player->SetCamera(activeCamera_);
-    player->SetScene(this);
+    player_ = std::make_unique<Player>();
+    player_->Initialize();
+    player_->SetCamera(activeCamera_);
+    player_->SetScene(this);
 
-    player->SetPosition(stageManager_->GetPlayerSpawnPosition());
+    player_->SetPosition(stageManager_->GetPlayerSpawnPosition());
 
     playerHPUI_ = std::make_unique<PlayerHPUI>();
-    playerHPUI_->Initialize(player.get());
+    playerHPUI_->Initialize(player_.get());
 
     scoreUI_ = std::make_unique<ScoreUI>();
-    scoreUI_->Initialize(player.get());
+    scoreUI_->Initialize(player_.get());
 
     pauseMenu_ = std::make_unique<PauseMenu>();
     pauseMenu_->Initialize(this);
 
-    cameraController = std::make_unique<CameraController>();
-    cameraController->Initialize(cameraMap_["Main"].get());
-    cameraController->SetTarget(player.get());
-    cameraController->SetEnemies(&enemies_);
+    cameraController_ = std::make_unique<CameraController>();
+    cameraController_->Initialize(cameraMap_["Main"].get());
+    cameraController_->SetTarget(player_.get());
+    cameraController_->SetEnemies(&enemies_);
 
     // ステージレールおよびカメラ設定の同期
-    cameraController->SetStageRail(stageManager_->GetStageRail());
-    cameraController->SetAutoOffsetParams(
+    cameraController_->SetStageRail(stageManager_->GetStageRail());
+    cameraController_->SetAutoOffsetParams(
         stageManager_->GetStageCameraDistance(),
         stageManager_->GetStageCameraHeight()
     );
-    cameraController->SetDrawDistance(stageManager_->GetStageCameraDrawDistance());
+    cameraController_->SetDrawDistance(stageManager_->GetStageCameraDrawDistance());
 
     // カメラレール追従と自動オフセットの切り替え
     if (stageManager_->GetStageCameraMode() == "CAMERA_RAIL" && stageManager_->GetCameraRail()) {
-        cameraController->SetCameraMode(CameraController::CameraMode::RailCamera);
-        cameraController->SetRailPath(stageManager_->GetCameraRail());
+        cameraController_->SetCameraMode(CameraController::CameraMode::RailCamera);
+        cameraController_->SetRailPath(stageManager_->GetCameraRail());
     } else {
-        cameraController->SetCameraMode(CameraController::CameraMode::AutoOffset);
+        cameraController_->SetCameraMode(CameraController::CameraMode::AutoOffset);
         if (stageManager_->GetCameraRail()) {
-            cameraController->SetRailPath(stageManager_->GetCameraRail());
+            cameraController_->SetRailPath(stageManager_->GetCameraRail());
         }
     }
 
 
-    debugCameraC = std::make_unique<CameraController>();
-    debugCameraC->Initialize(cameraMap_["Debug"].get());
-    debugCameraC->SetTarget(player.get());
+    debugCameraC_ = std::make_unique<CameraController>();
+    debugCameraC_->Initialize(cameraMap_["Debug"].get());
+    debugCameraC_->SetTarget(player_.get());
 
     RailPath* currentStageRail = GetStageRaill();
     if (currentStageRail) {
-        player->SetRail(currentStageRail);
-        player->SetRailPosition(stageManager_->GetPlayerSpawnRailPosition());
+        player_->SetRail(currentStageRail);
+        player_->SetRailPosition(stageManager_->GetPlayerSpawnRailPosition());
     }
 
     // カメラ初期化直後にプレイヤーを追尾・注視するように更新
-    cameraController->Update();
+    cameraController_->Update();
 
     goal_ = std::make_unique<GoalObject>();
     goal_->Initialize();
@@ -861,19 +861,19 @@ void GameScene::Update() {
                 }
             );
             RailPath* sRail = GetStageRaill();
-            if (sRail && player) {
-                player->SetRail(sRail);
-                player->SetRailPosition(stageManager_->GetPlayerSpawnRailPosition());
+            if (sRail && player_) {
+                player_->SetRail(sRail);
+                player_->SetRailPosition(stageManager_->GetPlayerSpawnRailPosition());
             }
             if (sRail && goal_) {
                 goal_->SetRail(sRail);
                 goal_->SetRailPosition(stageManager_->GetGoalRailPosition());
             }
-            if (stageManager_->GetCameraRail() && cameraController) {
-                cameraController->SetRailPath(stageManager_->GetCameraRail());
+            if (stageManager_->GetCameraRail() && cameraController_) {
+                cameraController_->SetRailPath(stageManager_->GetCameraRail());
             }
-            if (cameraController) {
-                cameraController->SetAutoOffsetParams(
+            if (cameraController_) {
+                cameraController_->SetAutoOffsetParams(
                     stageManager_->GetStageCameraDistance(),
                     stageManager_->GetStageCameraHeight()
                 );
@@ -889,21 +889,21 @@ void GameScene::Update() {
         if (ImGui::Button("Switch Camera")) {
             SetUsingDebugCamera(!isDebugCamera_);
         }
-        if (player && ImGui::Button("Reset to Normal State")) {
-            player->ChangeState(PlayerStateFactory::CreateState(PlayerFormType::Normal));
+        if (player_ && ImGui::Button("Reset to Normal State")) {
+            player_->ChangeState(PlayerStateFactory::CreateState(PlayerFormType::Normal));
         }
         if (ImGui::Button("Spawn Chase Enemy near Player (+12m)")) {
-            if (player) {
-                float playerProgress = player->GetRailProgress();
+            if (player_) {
+                float playerProgress = player_->GetRailProgress();
                 float spawnProgress = (std::min)(playerProgress + 0.08f, 0.95f);
-                AddEnemy({ spawnProgress, player->GetWorldPosition().y }, Enemy::EnemyType::Chase);
+                AddEnemy({ spawnProgress, player_->GetWorldPosition().y }, Enemy::EnemyType::Chase);
             }
         }
 
-        if (player) {
+        if (player_) {
             ImGui::Separator();
             ImGui::Text("--- Action Debug ---");
-            auto currentState = player->GetState();
+            auto currentState = player_->GetState();
             if (currentState) {
                 ImGui::Text("State Name: %s", currentState->GetName());
                 auto moveAction = currentState->GetMoveAction();
@@ -915,10 +915,10 @@ void GameScene::Update() {
                 ImGui::Text("AttackAction: %s", attackAction ? "Available" : "Null");
                 ImGui::Text("ShootAction: %s", shootAction ? "Available" : "Null");
                 if (ImGui::Button("Test: Execute Move Action") && moveAction) {
-                    moveAction->Execute(player.get());
+                    moveAction->Execute(player_.get());
                 }
                 if (ImGui::Button("Test: Execute Shoot Action") && shootAction) {
-                    shootAction->Execute(player.get());
+                    shootAction->Execute(player_.get());
                 }
             }
         }
@@ -1000,33 +1000,33 @@ void GameScene::Update() {
 
     // シーン内3Dオブジェクトをテンプレート経由で登録
     EditorManager::GetInstance()->RegisterInstance("GameBoxObject", "Box Object", "Scene Objects", boxObject_.get());
-    EditorManager::GetInstance()->RegisterInstance("GameTestGround", "Test Ground", "Scene Objects", TestGround_.get());
+    EditorManager::GetInstance()->RegisterInstance("GameTestGround", "Test Ground", "Scene Objects", testGround_.get());
 
     // プレイヤーの使い捨て武器デバッグUIをエディター(Debug Tools の Player タブ & Inspector)に統合
-    if (player) {
+    if (player_) {
         EditorManager::GetInstance()->RegisterSection("Player", "Disposable Weapon", [this]() {
-            if (player) {
-                player->DrawDisposableWeaponDebugUI();
+            if (player_) {
+                player_->DrawDisposableWeaponDebugUI();
             }
         });
         EditorManager::GetInstance()->RegisterInspectorItem("GamePlayer", "Player", "Scene Objects", [this]() {
-            if (player) {
+            if (player_) {
                 ImGui::Text("--- Disposable Weapon ---");
-                player->DrawDisposableWeaponDebugUI();
+                player_->DrawDisposableWeaponDebugUI();
             }
         });
     }
 #endif
 
     // デバッグカメラ・メインカメラの更新（時止め中もデバッグカメラで周囲を観察可能）
-    debugCameraC->Update();
+    debugCameraC_->Update();
     activeCamera_->Update();
 
     if (!allowGameWorldUpdate) {
         // 時間停止中もInspector登録と位置編集後の行列更新を維持する
-        if (player) {
-            player->ImGuiDrawDebugInfo();
-            if (auto* obj = player->GetObject3d()) {
+        if (player_) {
+            player_->ImGuiDrawDebugInfo();
+            if (auto* obj = player_->GetObject3d()) {
                 obj->UpdateMatrixForCamera(activeCamera_);
             }
         }
@@ -1074,8 +1074,8 @@ void GameScene::Update() {
     );
 
 
-    skyBox->SetTranslate(activeCamera_->GetTranslate());
-    skyBox->Update();
+    skyBox_->SetTranslate(activeCamera_->GetTranslate());
+    skyBox_->Update();
 
    // object3d->Update();
     if (gaidUI_) {
@@ -1084,7 +1084,7 @@ void GameScene::Update() {
     UpdateBannerSprite();
 
     if (stageManager_) {
-        stageManager_->Update(player ? player->GetWorldPosition() : Vector3{ 0.0f, 0.0f, 0.0f });
+        stageManager_->Update(player_ ? player_->GetWorldPosition() : Vector3{ 0.0f, 0.0f, 0.0f });
     }
 
     triangles_.clear();
@@ -1101,10 +1101,10 @@ void GameScene::Update() {
         auto boxTris = boxObject_->GetWorldTriangles(); // ワールド変換済み三角形を取得する想定
         triangles_.insert(triangles_.end(), boxTris.begin(), boxTris.end());
     }
-    if (TestGround_)
+    if (testGround_)
     {
-        TestGround_->Update();
-        auto testGroundTris = TestGround_->GetWorldTriangles(); // ワールド変換済み三角形を取得する想定
+        testGround_->Update();
+        auto testGroundTris = testGround_->GetWorldTriangles(); // ワールド変換済み三角形を取得する想定
         triangles_.insert(triangles_.end(), testGroundTris.begin(), testGroundTris.end());
     }
     playerHPUI_->Update();
@@ -1117,7 +1117,7 @@ void GameScene::Update() {
 void GameScene::Draw3D() {
 
     // 背景はStageBackgroundの青空・山並みを使用するため、SkyBoxの背景描画は無効化
-    // skyBox->Draw();
+    // skyBox_->Draw();
 
     if (stageManager_) {
         stageManager_->Draw();
@@ -1126,14 +1126,14 @@ void GameScene::Draw3D() {
 #endif
     }
 #ifdef _DEBUG
-    if (stageRail) stageRail->DebugDraw();
+    if (stageRail_) stageRail_->DebugDraw();
 #endif
     // キャラクター・敵の足元の丸影描画
     for (size_t i = 0; i < activeShadowCount_ && i < shadowObjects_.size(); ++i) {
         shadowObjects_[i]->Draw();
     }
     if (!isDefeated_) {
-        player->Draw();
+        player_->Draw();
     }
 
     if (goal_)
@@ -1156,16 +1156,16 @@ void GameScene::Draw3D() {
     if (boxObject_) {
         boxObject_->Draw();
     }
-    if (TestGround_)
+    if (testGround_)
     {
-        TestGround_->Draw();
+        testGround_->Draw();
     }
 
 #ifdef _DEBUG
     // --- レイキャストのデバッグ描画 ---
     // 衝突した三角形があれば赤色で強調描画する
-    if (player && player->IsRayHit()) {
-        hitTriangle_ = player->GetRayHitTriangle();
+    if (player_ && player_->IsRayHit()) {
+        hitTriangle_ = player_->GetRayHitTriangle();
         PrimitiveDrawer::GetInstance()->DrawTriangle(
             hitTriangle_.vertices[0],
             hitTriangle_.vertices[1],
@@ -1192,8 +1192,8 @@ void GameScene::DrawCameraPathGizmo() {
     if (stageManager_ && stageManager_->GetCameraRail()) {
         stageManager_->GetCameraRail()->DebugDraw();
     }
-    if (cameraRail) {
-        cameraRail->DebugDraw();
+    if (cameraRail_) {
+        cameraRail_->DebugDraw();
     }
 }
 
@@ -1202,8 +1202,8 @@ void GameScene::Draw() {
 
     playerHPUI_->Draw();
     scoreUI_->Draw();
-    if (player) {
-        player->DrawUI();
+    if (player_) {
+        player_->DrawUI();
     }
     DamagePopupManager::GetInstance()->Draw();
 
@@ -1232,9 +1232,9 @@ void GameScene::CheckPhaseTransition()
     }
     CheckPlayerFall();
     //プレイヤーが死亡した場合のフェーズ遷移もここでチェックすることができます。
-    if (player)
+    if (player_)
     {
-        if (player->IsDead() && !isDefeated_)
+        if (player_->IsDead() && !isDefeated_)
         {
             isDefeated_ = true;
             ChangePhase(std::make_unique<DefeatPhase>()); // 次のフェーズに遷移
@@ -1245,14 +1245,14 @@ void GameScene::CheckPhaseTransition()
 void GameScene::CheckPlayerFall()
 {
 
-    if (player)
+    if (player_)
     {
-        Vector3 playerPos = player->GetWorldPosition();
+        Vector3 playerPos = player_->GetWorldPosition();
         if (playerPos.y < fallLimit_ && !isDefeated_)
         {
             isDefeated_ = true;
             // プレイヤーが落下限界を下回った場合の処理
-            player->Die(); // プレイヤーを死亡状態にする
+            player_->Die(); // プレイヤーを死亡状態にする
             ChangePhase(std::make_unique<DefeatPhase>()); // 次のフェーズに遷移
         }
     }
@@ -1289,15 +1289,15 @@ Enemy* GameScene::AddEnemy(Vector2 pos, Enemy::EnemyType enemyType, const std::u
 
 void GameScene::UpdateEnemySpawners()
 {
-    if (!player) return;
-    const RailMover* pMover = player->GetRailMover();
+    if (!player_) return;
+    const RailMover* pMover = player_->GetRailMover();
     if (!pMover) return;
 
     RailPath* rail = GetStageRaill();
     if (!rail) return;
 
     float playerProgress = pMover->GetProgress();
-    Vector3 playerPos = player->GetTransform().translate;
+    Vector3 playerPos = player_->GetTransform().translate;
 
     for (auto& trigger : enemySpawnTriggers_) {
         if (trigger.hasSpawned) continue;
@@ -1343,8 +1343,8 @@ void GameScene::AddTriangles(std::vector<Triangle> triangles)
 
 void GameScene::RequestCameraShake(float duration, float power)
 {
-    if (cameraController) {
-        cameraController->RequestShake(duration, power);
+    if (cameraController_) {
+        cameraController_->RequestShake(duration, power);
     }
 }
 
@@ -1380,7 +1380,7 @@ RailPath* GameScene::GetStageRaill()
     if (stageManager_ && stageManager_->GetStageRail()) {
         return stageManager_->GetStageRail();
     }
-    return stageRail.get();
+    return stageRail_.get();
 }
 
 void GameScene::SetBannerSprite(std::unique_ptr<Sprite> sprite, float startX, float endX, float startY, float totalDuration, float currentTimer)
@@ -1486,8 +1486,8 @@ void GameScene::UpdateDropShadows()
         shadow->Update();
     };
 
-    if (player && !isDefeated_) {
-        pushShadow(player->GetWorldPosition(), 0.55f);
+    if (player_ && !isDefeated_) {
+        pushShadow(player_->GetWorldPosition(), 0.55f);
     }
     for (const auto& enemy : enemies_) {
         if (enemy && !enemy->IsDead()) {
@@ -1528,8 +1528,8 @@ bool GameScene::SaveSceneConfig() {
     JsonManager::json root;
     root["fallLimit"] = fallLimit_;
     root["position"] = { position_.x, position_.y, position_.z };
-    if (player && player->GetObject3d()) {
-        Vector3 pPos = player->GetObject3d()->GetTranslate();
+    if (player_ && player_->GetObject3d()) {
+        Vector3 pPos = player_->GetObject3d()->GetTranslate();
         root["playerPos"] = { pPos.x, pPos.y, pPos.z };
     }
     return JsonManager::GetInstance()->Save("resources/config/scenes/GameScene.json", root);
@@ -1543,9 +1543,9 @@ bool GameScene::LoadSceneConfig() {
     if (root.contains("position") && root["position"].is_array() && root["position"].size() == 3) {
         position_ = { root["position"][0], root["position"][1], root["position"][2] };
     }
-    if (root.contains("playerPos") && root["playerPos"].is_array() && root["playerPos"].size() == 3 && player && player->GetObject3d()) {
-        player->GetObject3d()->SetTranslate({ root["playerPos"][0], root["playerPos"][1], root["playerPos"][2] });
-        player->GetObject3d()->Update();
+    if (root.contains("playerPos") && root["playerPos"].is_array() && root["playerPos"].size() == 3 && player_ && player_->GetObject3d()) {
+        player_->GetObject3d()->SetTranslate({ root["playerPos"][0], root["playerPos"][1], root["playerPos"][2] });
+        player_->GetObject3d()->Update();
     }
     return true;
 }

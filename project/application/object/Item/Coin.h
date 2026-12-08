@@ -32,7 +32,7 @@ public:
 
     static void LoadGlobalConfig(const std::string& filePath = "resources/config/game_objects.json");
     static void SaveGlobalConfig(const std::string& filePath = "resources/config/game_objects.json");
-    static CoinConfig& GetGlobalConfig() { return s_config; }
+    static CoinConfig& GetGlobalConfig() { return sConfig; }
     static void ImGuiDrawDebugInfo();
 
     /// <summary>
@@ -72,7 +72,7 @@ public:
     }
 
     CollisionCategory GetCategory() const override {
-        return CollisionCategory::Collectible;
+        return CollisionCategory::kCollectible;
     }
 
     // ─── コイン固有のゲッター・セッター ───
@@ -120,5 +120,5 @@ private:
     const float kCollectAnimDuration_ = 0.3f; // 取得後の上昇・縮小演出時間（秒）
     bool hasModel_ = false;
 
-    static inline CoinConfig s_config;
+    static inline CoinConfig sConfig;
 };

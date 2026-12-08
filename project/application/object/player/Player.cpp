@@ -353,7 +353,7 @@ void Player::ApplyColliderConfig() {
   }
   if (attackCollider_) {
     attackCollider_->Initialize(this, config_.collider.attackRadius);
-    attackCollider_->SetCategory(CollisionCategory::PlayerAttack);
+    attackCollider_->SetCategory(CollisionCategory::kPlayerAttack);
     attackCollider_->SetCollide(isAttackHitboxActive_);
     attackCollider_->ClearSpheres();
     attackCollider_->ClearAABBs();
@@ -1883,7 +1883,7 @@ void Player::OnCollision(GameObject *other) {
   if (!other || isInvincible_)
     return;
 
-  if (other->GetCategory() == CollisionCategory::Enemy) {
+  if (other->GetCategory() == CollisionCategory::kEnemy) {
     Enemy *enemy = dynamic_cast<Enemy *>(other);
     if (!enemy)
       return;
@@ -1910,7 +1910,7 @@ void Player::OnCollision(GameObject *other) {
           // 同一地点の場合はプレイヤーの移動向きの逆方向
           knockDir = (GetMoveDirection() == 1) ? -1 : 1;
         }
-        playHundle_ = Audio::GetInstance()->PlayAudio(damageSE_, false, 0.75);
+        playHundle_ = Audio::GetInstance()->PlayAudio(damageSE_, false, 0.75f);
 
         if (scene_) {
           scene_->RequestCameraShake();

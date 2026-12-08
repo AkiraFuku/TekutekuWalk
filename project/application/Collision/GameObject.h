@@ -19,16 +19,16 @@ struct CollisionRayInfo {
 };
 
 enum class CollisionCategory {
-    Player=0,// プレイヤー
-    Enemy=10,// 敵
-    PlayerProjectile=20,// プレイヤーの弾
-    PlayerAttack=25,// プレイヤーの攻撃ヒットボックス
-    EnemyProjectile=30,// 敵の弾
-    Goal=40,// ゴール
-    Collectible=50,// 収集アイテム
-    CollisionObject=60, // めり込めないオブジェクト
-    Attackable=70, // 攻撃可能オブジェクト
-    InvincibleEnemy=80, // 攻撃（無敵）不可エネミー
+    kPlayer=0,// プレイヤー
+    kEnemy=10,// 敵
+    kPlayerProjectile=20,// プレイヤーの弾
+    kPlayerAttack=25,// プレイヤーの攻撃ヒットボックス
+    kEnemyProjectile=30,// 敵の弾
+    kGoal=40,// ゴール
+    kCollectible=50,// 収集アイテム
+    kCollisionObject=60, // めり込めないオブジェクト
+    kAttackable=70, // 攻撃可能オブジェクト
+    kInvincibleEnemy=80, // 攻撃（無敵）不可エネミー
     // 必要に応じて他のカテゴリも追加
 
 };

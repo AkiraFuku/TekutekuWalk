@@ -91,7 +91,7 @@ public:
         }
     }
     CollisionCategory GetCategory() const override {
-        return CollisionCategory::Enemy;
+        return CollisionCategory::kEnemy;
     }
 
 

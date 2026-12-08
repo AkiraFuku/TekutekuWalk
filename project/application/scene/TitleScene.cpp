@@ -24,9 +24,9 @@ TitleScene::~TitleScene() = default;
 void TitleScene::Initialize() {
 
   // 1. メインカメラの生成
-  camera = std::make_unique<Camera>();
-  camera->SetTranslate({0.0f, 0.0f, -5.0f});
-  cameraMap_["Main"] = std::move(camera);
+  camera_ = std::make_unique<Camera>();
+  camera_->SetTranslate({0.0f, 0.0f, -5.0f});
+  cameraMap_["Main"] = std::move(camera_);
 
   // 2. デバッグ用カメラの生成
   auto debugCamera = std::make_unique<Camera>();
@@ -67,14 +67,14 @@ void TitleScene::Initialize() {
       {characterPos_.x, characterPos_.y - 0.532f, characterPos_.z});
   roadObject_->SetCamera(activeCamera_);
 
-  object3d = std::make_unique<Object3d>();
+  object3d_ = std::make_unique<Object3d>();
   ModelManager::GetInstance()->LoadModel("resources/player/", "player.obj");
-  object3d->Initialize();
+  object3d_->Initialize();
   // object_->SetModel("player.obj");
-  object3d->SetModel("player.obj");
-  object3d->SetTexture("resources/player/player.png");
-  object3d->SetTranslate(characterPos_);
-  object3d->SetCamera(activeCamera_);
+  object3d_->SetModel("player.obj");
+  object3d_->SetTexture("resources/player/player.png");
+  object3d_->SetTranslate(characterPos_);
+  object3d_->SetCamera(activeCamera_);
 
   // 2D PBD 布（画面全体・四隅固定タイトル幕）オブジェクトの初期化
   cloth2D_ = std::make_unique<PbdCloth2D>();
@@ -132,7 +132,7 @@ void TitleScene::Update() {
   });
 
   // 全インスタンスをテンプレート経由でHierarchyへ登録
-  EditorManager::GetInstance()->RegisterInstance("TitlePlayer", "Player", "Scene Objects", object3d.get(), [this]() {
+  EditorManager::GetInstance()->RegisterInstance("TitlePlayer", "Player", "Scene Objects", object3d_.get(), [this]() {
     ImGui::DragFloat3("Character Base Pos", &characterPos_.x, 0.1f);
   });
   EditorManager::GetInstance()->RegisterInstance("TitleRoad", "Road", "Scene Objects", roadObject_.get(), [this]() {
@@ -145,8 +145,8 @@ void TitleScene::Update() {
     if (activeCamera_) {
       activeCamera_->Update();
     }
-    if (object3d) {
-      object3d->UpdateMatrixForCamera(activeCamera_);
+    if (object3d_) {
+      object3d_->UpdateMatrixForCamera(activeCamera_);
     }
     if (roadObject_) {
       roadObject_->UpdateMatrixForCamera(activeCamera_);
@@ -207,9 +207,9 @@ void TitleScene::Update() {
     roadObject_->Update();
   }
 
-  object3d->SetCamera(activeCamera_);
-  object3d->SetTranslate(characterPos_);
-  object3d->Update();
+  object3d_->SetCamera(activeCamera_);
+  object3d_->SetTranslate(characterPos_);
+  object3d_->Update();
   currentPhase_->Update(this);
 }
 void TitleScene::Draw() {
@@ -217,7 +217,7 @@ void TitleScene::Draw() {
   if (roadObject_) {
     roadObject_->Draw();
   }
-  object3d->Draw();
+  object3d_->Draw();
   if (cloth2D_) {
     cloth2D_->Draw();
   }

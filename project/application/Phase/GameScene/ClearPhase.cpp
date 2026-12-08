@@ -40,7 +40,7 @@ void ClearPhase::Initialize(Scene* scene)
 
     // ステージBGMを停止
     if (gameScene) {
-        Audio::VoiceHandle bgmHandle = gameScene->getBGMPlayHundle();
+        Audio::VoiceHandle bgmHandle = gameScene->GetBGMPlayHundle();
         if (bgmHandle != 0 && Audio::GetInstance()->IsPlaying(bgmHandle)) {
             Audio::GetInstance()->StopAudio(bgmHandle);
         }

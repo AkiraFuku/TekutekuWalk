@@ -109,6 +109,6 @@ public:
     static Vector3 ClosestPointOnTriangle(const Vector3& point, const Triangle& triangle);
 
 private:
-    static const std::vector<Triangle>* s_triangles_;
-    static const std::vector<Collider*>* s_colliders_;
+    static const std::vector<Triangle>* sTriangles_;
+    static const std::vector<Collider*>* sColliders_;
 };

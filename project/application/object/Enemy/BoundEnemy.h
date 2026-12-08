@@ -31,7 +31,7 @@ public:
 
     static void LoadGlobalConfig(const std::string& filePath = "resources/config/enemy_types.json");
     static void SaveGlobalConfig(const std::string& filePath = "resources/config/enemy_types.json");
-    static BoundConfig& GetGlobalConfig() { return s_config; }
+    static BoundConfig& GetGlobalConfig() { return sConfig; }
 
     BoundEnemy();
     ~BoundEnemy()override;
@@ -42,7 +42,7 @@ public:
     Vector3 GetCameraFocusPosition() const override;
 
 private:
-    static inline BoundConfig s_config;
+    static inline BoundConfig sConfig;
 };
 
 class EnemyBehaviorBounce : public IEnemyBehavior {

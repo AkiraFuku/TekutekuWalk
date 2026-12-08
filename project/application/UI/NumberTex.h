@@ -1,4 +1,4 @@
 #pragma once
 #include <vector>
 #include <string>
-std::vector<std::string>& numberTextureRegistration();
+std::vector<std::string>& NumberTextureRegistration();

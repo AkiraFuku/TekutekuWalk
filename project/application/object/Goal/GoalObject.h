@@ -21,7 +21,7 @@ public:
 
     static void LoadGlobalConfig(const std::string& filePath = "resources/config/game_objects.json");
     static void SaveGlobalConfig(const std::string& filePath = "resources/config/game_objects.json");
-    static GoalConfig& GetGlobalConfig() { return s_config; }
+    static GoalConfig& GetGlobalConfig() { return sConfig; }
     static void ImGuiDrawDebugInfo();
 
     GoalObject();
@@ -50,7 +50,7 @@ public:
         return radius_;
     }
     CollisionCategory GetCategory() const override {
-        return CollisionCategory::Goal;
+        return CollisionCategory::kGoal;
     }
     Object3d* GetObject3d() const {
         return object_.get();
@@ -58,10 +58,10 @@ public:
 private:
     std::unique_ptr<Object3d> object_;
     std::unique_ptr<RailMover> railMover_;
-    float worldY=0.0f;
-    const float rotateSpeed=5.0f;
+    float worldY_=0.0f;
+    const float rotateSpeed_=5.0f;
     float radius_ = 0.5f;   // 当たり判定の大きさ（見た目の星モデルに合わせたサイズ）
     bool isCleared_ = false; // クリアフラグ
 
-    static inline GoalConfig s_config;
+    static inline GoalConfig sConfig;
 };

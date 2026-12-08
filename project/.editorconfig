@@ -2,9 +2,9 @@
 charset = utf-8
 indent_style = space
 spelling_error_severity = error
-spelling_chackable_types =identifiers,comments
-spelling_langueges = en-us
+spelling_checkable_types = identifiers,comments
+spelling_languages = en-us
 
-spelling_use_defalt_exclusion_dictionary=true
+spelling_use_default_exclusion_dictionary = true
 
 spelling_exclusion_path = ./exclusion.dlc

@@ -182,7 +182,7 @@
     <ClCompile Include="application\Phase\GameScene\ClearPhase.cpp">
       <Filter>application\Phase\GameScene</Filter>
     </ClCompile>
-    <ClCompile Include="application\Phase\GameScene\defeatPhase.cpp">
+    <ClCompile Include="application\Phase\GameScene\DefeatPhase.cpp">
       <Filter>application\Phase\GameScene</Filter>
     </ClCompile>
     <ClCompile Include="application\object\Enemy\BoundEnemy.cpp">
@@ -521,7 +521,7 @@
     <ClInclude Include="application\Phase\GameScene\ClearPhase.h">
       <Filter>application\Phase\GameScene</Filter>
     </ClInclude>
-    <ClInclude Include="application\Phase\GameScene\defeatPhase.h">
+    <ClInclude Include="application\Phase\GameScene\DefeatPhase.h">
       <Filter>application\Phase\GameScene</Filter>
     </ClInclude>
     <ClInclude Include="application\object\Enemy\BoundEnemy.h">

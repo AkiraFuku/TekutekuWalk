@@ -19,7 +19,7 @@ public:
 
     static void LoadGlobalConfig(const std::string& filePath = "resources/config/enemy_types.json");
     static void SaveGlobalConfig(const std::string& filePath = "resources/config/enemy_types.json");
-    static HoverConfig& GetGlobalConfig() { return s_config; }
+    static HoverConfig& GetGlobalConfig() { return sConfig; }
 
     HoverEnemy();
     ~HoverEnemy() override;
@@ -38,5 +38,5 @@ private:
     float patrolTimer_ = 0.0f;
     float patrolSwitchInterval_ = 3.0f; // 折り返し間隔（秒）
 
-    static inline HoverConfig s_config;
+    static inline HoverConfig sConfig;
 };

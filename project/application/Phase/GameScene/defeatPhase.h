@@ -81,7 +81,7 @@ private:
     float currentBlinkSpeed_ = 4.0f; // 点滅角速度
     Vector2 baseSize_ = Vector2(0.0f, 0.0f);
 
-    Audio::SoundHandle defeatSE = 0;
+    Audio::SoundHandle defeatSE_ = 0;
     Audio::VoiceHandle play_ = 0;
     Audio::SoundHandle decisionSE_ = 0;
 

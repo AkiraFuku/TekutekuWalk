@@ -37,7 +37,7 @@ public:
 
     static void LoadGlobalConfig(const std::string& filePath = "resources/config/game_objects.json");
     static void SaveGlobalConfig(const std::string& filePath = "resources/config/game_objects.json");
-    static ProjectileConfig& GetGlobalConfig() { return s_config; }
+    static ProjectileConfig& GetGlobalConfig() { return sConfig; }
 
     Projectile();
     virtual ~Projectile();
@@ -86,5 +86,5 @@ protected:
 
 private:
     ProjectileOwner owner_ = ProjectileOwner::Unknown; // 持ち主を保持
-    static inline ProjectileConfig s_config;
+    static inline ProjectileConfig sConfig;
 };

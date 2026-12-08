@@ -246,7 +246,7 @@ void DXCommon::BeginSceneViewportDraw(size_t index)
     commandList_->ResourceBarrier(1, &barrier_);
 
     commandList_->OMSetRenderTargets(1, &rt.rtvHandle, FALSE, &depthTexture_.dsvHandle);
-    float clearColor[] = { 0.16f, 0.22f, 0.30f, 1.0f };
+    float clearColor[] = { rt.clearColor.x, rt.clearColor.y, rt.clearColor.z, rt.clearColor.w };
     commandList_->ClearRenderTargetView(rt.rtvHandle, clearColor, 0, nullptr);
     commandList_->ClearDepthStencilView(depthTexture_.dsvHandle, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 

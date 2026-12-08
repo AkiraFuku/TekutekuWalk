@@ -8,17 +8,36 @@
 
 namespace F9Engine {
 
+namespace {
+bool gActiveSpritesDestroyed = false;
+
+struct ActiveSpritesGuard {
+    std::vector<Sprite*> sprites;
+    ~ActiveSpritesGuard() {
+        gActiveSpritesDestroyed = true;
+    }
+};
+
+ActiveSpritesGuard& GetActiveSpritesGuard() {
+    static ActiveSpritesGuard guard;
+    return guard;
+}
+} // namespace
 
 std::vector<Sprite*>& Sprite::GetActiveSprites() {
-    static std::vector<Sprite*> activeSprites;
-    return activeSprites;
+    return GetActiveSpritesGuard().sprites;
 }
 
 Sprite::Sprite() {
-    GetActiveSprites().push_back(this);
+    if (!gActiveSpritesDestroyed) {
+        GetActiveSprites().push_back(this);
+    }
 }
 
 Sprite::~Sprite() {
+    if (gActiveSpritesDestroyed) {
+        return;
+    }
     auto& list = GetActiveSprites();
     list.erase(std::remove(list.begin(), list.end(), this), list.end());
 }
