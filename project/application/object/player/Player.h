@@ -200,6 +200,12 @@ public:
     if (weaponObject_) {
       weaponObject_->SetCamera(camera);
     }
+    if (rightFootArmorObj_) {
+      rightFootArmorObj_->SetCamera(camera);
+    }
+    if (leftFootArmorObj_) {
+      leftFootArmorObj_->SetCamera(camera);
+    }
     if (disposableWeaponObject_) {
       disposableWeaponObject_->SetCamera(camera);
     }
@@ -328,6 +334,9 @@ public:
   float GetDashStepRecoveryRatio() const {
     return isDashStepActive_ ? dashStepProgress_ : 1.0f;
   }
+  void ApplyCustomEquipment();
+  Vector3 GetMainWeaponMuzzleWorldPosition() const;
+
   void UpdateSubPartAnimation();
 
   /// <summary>
@@ -512,6 +521,8 @@ private:
   std::unique_ptr<InputHandler> inputHandler_;
   std::unique_ptr<Object3d> object_;
   std::unique_ptr<Object3d> weaponObject_;
+  std::unique_ptr<Object3d> rightFootArmorObj_;
+  std::unique_ptr<Object3d> leftFootArmorObj_;
   std::unique_ptr<Object3d> disposableWeaponObject_;
   std::unique_ptr<Object3d> discardedWeaponObject_;
   std::unique_ptr<Animation> animation;
@@ -541,6 +552,7 @@ private:
   // コヨーテタイム & 先行入力用タイマー
   float coyoteTimer_ = 0.0f;
   float jumpBufferTimer_ = 0.0f;
+  int airJumpCount_ = 0;
   float jumpStartY_ = 0.0f;           // ジャンプ開始時のY座標（ホバー高度上限計算用）
   Gauge<float> hoverEnergy_{1.0f};    // ホバーゲージ残量 (0.0～1.0)
   bool isHovering_ = false;           // ホバージャンプ中フラグ

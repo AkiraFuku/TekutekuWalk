@@ -1,5 +1,6 @@
 #include "PlayerAction.h"
 #include "Player.h"
+#include "PlayerCustomizeManager.h"
 #include "Projectile.h"
 #include "RailPath.h"
 #include "Scene.h"
@@ -36,7 +37,8 @@ void RapidFireAction::Execute(Player* player) {
     GameScene* gameScene = dynamic_cast<GameScene*>(scene);
     if (!gameScene) return;
 
-    const auto& rfConfig = player->GetConfig().rapidFire;
+    // 装備中の右手メイン武器スペックを参照
+    const auto& wSpec = PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
 
     // クールダウンタイマー＆射撃姿勢タイマーをセット
     player->ResetShootCooldown();
@@ -47,24 +49,35 @@ void RapidFireAction::Execute(Player* player) {
         player->TriggerSquashStretch(-0.04f, 0.05f);
     }
 
-    // 銃口の微小な上下バラつき（機関砲のガタつき）＋実弾の重力落下を見越したわずかな仰角
-    shotCount_++;
-    float spreadPattern = std::sin(static_cast<float>(shotCount_) * 2.7f) * rfConfig.bulletSpreadY + 0.015f;
-
-    Vector2 finalDir = { static_cast<float>(player->GetMoveDirection()), spreadPattern };
-    finalDir = Normalize(finalDir);
-
-    // プレイヤー立方体（半径0.5m）の前面にある銃口位置（約0.65m前方）から発射
+    // アームキャノン先端の正方形面中心から発射
+    Vector3 muzzleWorldPos = player->GetMainWeaponMuzzleWorldPosition();
     float startProgress = player->GetRailProgress();
     if (const RailPath* rail = player->GetRailPath()) {
-        float muzzleDist = player->GetCurrentDistance() + static_cast<float>(player->GetMoveDirection()) * 0.65f;
+        float muzzleDist = player->GetCurrentDistance() + static_cast<float>(player->GetMoveDirection()) * (0.35f + wSpec.scale.z * 0.5f);
         startProgress = rail->GetTFromDistance(muzzleDist);
     }
 
-    Projectile::ProjectileSpawnParam param;
-    param.position = { startProgress, player->GetWorldY() };
-    param.direction = finalDir;
-    param.speed = rfConfig.bulletSpeed;
+    shotCount_++;
+    const int pellets = (std::max)(1, wSpec.pelletCount);
+    for (int i = 0; i < pellets; ++i) {
+        float spreadAngle = 0.0f;
+        if (pellets > 1) {
+            // 散弾：拡散角内で均等に扇状拡散
+            float t = static_cast<float>(i) / static_cast<float>(pellets - 1) - 0.5f;
+            spreadAngle = t * wSpec.spreadAngleRad + 0.01f;
+        } else {
+            // 単発：銃口の微小な上下バラつき＋重力落下を見越したわずかな仰角
+            spreadAngle = std::sin(static_cast<float>(shotCount_) * 2.7f) * wSpec.spreadAngleRad + 0.015f;
+        }
 
-    gameScene->AddProjectile(param, Projectile::ProjectileOwner::Player);
+        Vector2 finalDir = { static_cast<float>(player->GetMoveDirection()), std::tan(spreadAngle) };
+        finalDir = Normalize(finalDir);
+
+        Projectile::ProjectileSpawnParam param;
+        param.position = { startProgress, muzzleWorldPos.y };
+        param.direction = finalDir;
+        param.speed = wSpec.bulletSpeed;
+
+        gameScene->AddProjectile(param, Projectile::ProjectileOwner::Player);
+    }
 }

@@ -5,6 +5,7 @@
 #include "Player.h"
 #include "PlayerAction.h"
 #include "PlayerState.h"
+#include "PlayerCustomizeManager.h"
 #include "GameScene.h"
 #include "GpuParticleManager.h"
 #include <cmath>
@@ -597,8 +598,9 @@ void BehaviorHover::Initialize(Player *player) {
   effectTimer_ = 0.0f;
   player->SetHovering(true);
   player->SetGravityScale(0.0f);
+  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
   Vector3 vel = player->GetVelocity();
-  vel.y = player->GetConfig().hover.ascendSpeed;
+  vel.y = player->GetConfig().hover.ascendSpeed * legSpec.hoverAscendMult;
   player->SetVelocity(vel);
 
   Vector3 emitPos = player->GetWorldPosition() + Vector3{0.0f, -0.45f, 0.0f};
@@ -610,9 +612,11 @@ void BehaviorHover::Update(Player *player) {
   const float dt = player->GetDeltaTime();
   player->ConsumeHoverEnergy(dt);
 
+  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
   const auto &hoverCfg = player->GetConfig().hover;
   const float gainedHeight = player->GetWorldY() - player->GetJumpStartY();
-  const bool reachedMaxHeight = (gainedHeight >= hoverCfg.maxTotalHeight);
+  const bool reachedMaxHeight =
+      (gainedHeight >= hoverCfg.maxTotalHeight * legSpec.hoverAscendMult);
 
   if (!isJumpHeldThisFrame_ || player->GetHoverEnergyRatio() <= 0.0f ||
       player->IsGround()) {
@@ -635,7 +639,7 @@ void BehaviorHover::Update(Player *player) {
   }
 
   Vector3 vel = player->GetVelocity();
-  vel.y = reachedMaxHeight ? 0.0f : hoverCfg.ascendSpeed;
+  vel.y = reachedMaxHeight ? 0.0f : (hoverCfg.ascendSpeed * legSpec.hoverAscendMult);
   player->SetVelocity(vel);
   isJumpHeldThisFrame_ = false;
 }

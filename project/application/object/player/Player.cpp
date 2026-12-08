@@ -12,6 +12,7 @@
 #include "Object3D.h"
 #include "Physics.h"
 #include "PlayerBehavior.h"
+#include "PlayerCustomizeManager.h"
 #include "PlayerState.h"
 #include "PrimitiveDrawer.h"
 #include "Projectile.h"
@@ -379,15 +380,22 @@ void Player::Initialize() {
   // 汎用サブパーツシステムで手足を自動検出＆バインド
   BindDefaultSubParts(object_.get());
 
-  // 右手武器モデル（仮の立方体モデル）の生成・初期化
+  // 右手武器モデル・両足パーツモデルの生成・初期化
   ModelManager::GetInstance()->CreateBoxModel("PlayerMachineGunBox");
+  ModelManager::GetInstance()->CreateBoxModel("PlayerLegArmorBox");
   weaponObject_ = std::make_unique<Object3d>();
   weaponObject_->Initialize();
-  weaponObject_->SetModel("PlayerMachineGunBox");
-  weaponObject_->SetTexture("resources/white.png");
   weaponObject_->SetEnableLighting(true);
-  weaponObject_->SetModelColor({0.25f, 0.28f, 0.32f, 1.0f});
-  weaponObject_->SetScale({0.18f, 0.20f, 0.55f});
+
+  rightFootArmorObj_ = std::make_unique<Object3d>();
+  rightFootArmorObj_->Initialize();
+  rightFootArmorObj_->SetEnableLighting(true);
+
+  leftFootArmorObj_ = std::make_unique<Object3d>();
+  leftFootArmorObj_->Initialize();
+  leftFootArmorObj_->SetEnableLighting(true);
+
+  ApplyCustomEquipment();
 
   // 左手用・使い捨て武器モデル＆投げ捨て演出用モデルの初期化
   disposableWeaponObject_ = std::make_unique<Object3d>();
@@ -513,6 +521,7 @@ void Player::Update() {
 
   // マシンガン熱量冷却・オーバーヒート解除
   if (shootHeat_ > 0.0f) {
+    const auto &wSpec = PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
     if (isShootOverheated_) {
       shootHeat_ -= config_.rapidFire.overheatCoolRate * deltaTime_;
       if (shootHeat_ <= 0.0f) {
@@ -520,7 +529,7 @@ void Player::Update() {
         isShootOverheated_ = false;
       }
     } else if (shootSlowdownTimer_ <= 0.0f) {
-      shootHeat_ -= config_.rapidFire.heatCoolRate * deltaTime_;
+      shootHeat_ -= wSpec.heatCoolRate * deltaTime_;
       if (shootHeat_ < 0.0f) {
         shootHeat_ = 0.0f;
       }
@@ -564,6 +573,7 @@ void Player::Update() {
   if (isGrounded_) {
     wallKickLockTimer_ = 0.0f;
     wallKickHorizontalVel_ = 0.0f;
+    airJumpCount_ = 0;
     ResetHoverEnergy();
     if (jumpBufferTimer_ > 0.0f) {
       TryExecuteBufferedJump();
@@ -641,6 +651,12 @@ void Player::Draw() {
   if (weaponObject_) {
     weaponObject_->Draw();
   }
+  if (rightFootArmorObj_) {
+    rightFootArmorObj_->Draw();
+  }
+  if (leftFootArmorObj_) {
+    leftFootArmorObj_->Draw();
+  }
   if (disposableWeaponObject_ && HasDisposableWeapon()) {
     disposableWeaponObject_->Draw();
   }
@@ -708,8 +724,10 @@ void Player::Move(float ratio) {
   if (IsLandingStaggered() || IsShootingStance()) {
     isDashing_ = false;
   }
-  float speed =
-      isDashing_ ? config_.movement.dashSpeed : config_.movement.walkSpeed;
+  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
+  float speed = isDashing_
+                    ? (config_.movement.dashSpeed * legSpec.dashSpeedMult)
+                    : (config_.movement.walkSpeed * legSpec.walkSpeedMult);
   if (IsLandingStaggered()) {
     speed *= config_.movement.landingSpeedMultiplier;
   }
@@ -742,12 +760,13 @@ bool Player::TryExecuteWallJump() {
     return false;
   }
 
+  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
   int kickDir = -wallContactDir_;
   SetFacingDirection(kickDir);
   jumpStartY_ = worldY_;
-  velocity_.y = config_.wallJump.kickUpSpeed;
+  velocity_.y = config_.wallJump.kickUpSpeed * legSpec.wallKickMult;
   wallKickHorizontalVel_ =
-      static_cast<float>(kickDir) * config_.wallJump.kickHorizontalSpeed;
+      static_cast<float>(kickDir) * config_.wallJump.kickHorizontalSpeed * legSpec.wallKickMult;
   wallKickLockTimer_ = config_.wallJump.controlLockDuration;
 
   isTouchingWall_ = false;
@@ -779,10 +798,33 @@ bool Player::TryExecuteBufferedJump() {
     return false;
   }
 
+  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
+
   // 接地中、または崖を踏み外した直後（コヨーテタイム中）ならジャンプ許可
-  bool canJump = isGrounded_ || (coyoteTimer_ > 0.0f && !isJumping_);
-  if (!canJump) {
+  bool canGroundJump = isGrounded_ || (coyoteTimer_ > 0.0f && !isJumping_);
+  bool canAirJump = (!canGroundJump && airJumpCount_ < legSpec.extraAirJumps);
+  if (!canGroundJump && !canAirJump) {
     return false;
+  }
+
+  if (canAirJump) {
+    // 2段ジャンプ実行！
+    airJumpCount_++;
+    jumpStartY_ = worldY_;
+    velocity_.y = config_.movement.jumpAcceleration * legSpec.jumpMult * 0.92f;
+    isJumping_ = true;
+    jumpBufferTimer_ = 0.0f;
+    TriggerSquashStretch(config_.juice.jumpStretchIntensity,
+                         config_.juice.jumpStretchDuration);
+    GpuParticleManager::GetInstance()->Emit("PlayerDash", GetWorldPosition(),
+                                            {0.0f, -1.0f, 0.0f});
+    if (auto *state = stateHolder_.Get()) {
+      if (auto factory = state->GetFactory()) {
+        state->ChangeBehavior(this,
+                              factory->CreateBehavior(BehaviorType::Jump));
+      }
+    }
+    return true;
   }
 
   // すり抜け足場の上で「下入力＋ジャンプ」を行った場合は下層へすり抜け降下
@@ -819,7 +861,7 @@ bool Player::TryExecuteBufferedJump() {
   } else {
     // 通常ジャンプ実行！
     jumpStartY_ = worldY_;
-    velocity_.y = config_.movement.jumpAcceleration;
+    velocity_.y = config_.movement.jumpAcceleration * legSpec.jumpMult;
     isGrounded_ = false;
     isJumping_ = true;
     coyoteTimer_ = 0.0f;     // コヨーテタイムを消費
@@ -842,8 +884,10 @@ bool Player::TryExecuteBufferedJump() {
 void Player::Attack() {}
 
 void Player::ConsumeHoverEnergy(float deltaTime) {
-  if (config_.hover.maxDuration > 0.0f) {
-    hoverEnergy_.Consume(deltaTime / config_.hover.maxDuration);
+  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
+  float maxDur = config_.hover.maxDuration * legSpec.hoverDurationMult;
+  if (maxDur > 0.0f) {
+    hoverEnergy_.Consume(deltaTime / maxDur);
   } else {
     hoverEnergy_.SetRate(0.0f);
   }
@@ -856,7 +900,8 @@ bool Player::IsHoverConditionMet() const {
   if (hoverEnergy_.IsEmpty()) {
     return false;
   }
-  if ((worldY_ - jumpStartY_) >= config_.hover.maxTotalHeight) {
+  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
+  if ((worldY_ - jumpStartY_) >= config_.hover.maxTotalHeight * legSpec.hoverAscendMult) {
     return false;
   }
   if (velocity_.y > config_.hover.triggerMaxVelY) {
@@ -938,18 +983,40 @@ void Player::UpdateRailPath() {
   object_->SetRotate({animLeanPitch_ + lockOnLookPitch_, displayAngle_, animRollZ_});
   object_->Update();
 
-  // 右手武器モデルの追従更新
+  // 右手武器（アームキャノン）モデルの置き換え追従更新
+  Vector3 forward = {std::sin(displayAngle_), 0.0f, std::cos(displayAngle_)};
+  Vector3 rightVec = {std::cos(displayAngle_), 0.0f, -std::sin(displayAngle_)};
+  auto rotateLocalOffset = [&](const Vector3 &local) -> Vector3 {
+    return rightVec * local.x + Vector3{0.0f, local.y, 0.0f} + forward * local.z;
+  };
+
   if (weaponObject_) {
-    Vector3 rightHandPos = object_->GetSubPartWorldPosition("RightHand");
-    Vector3 forward = {std::sin(displayAngle_), 0.0f, std::cos(displayAngle_)};
-    // 右手の向きに合わせて銃身を前方へオフセット
-    float forwardOffset = IsShootingStance() ? 0.26f : 0.16f;
-    float verticalOffset = IsShootingStance() ? 0.02f : -0.05f;
-    weaponObject_->SetTranslate(rightHandPos + forward * forwardOffset +
-                                Vector3{0.0f, verticalOffset, 0.0f});
+    const auto &wSpec = PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
+    Vector3 rightHandPos = object_->GetSubPartWorldPosition("RightHand") +
+                           rotateLocalOffset(rightHandAnim_.translate);
+    const Vector3 &offset = IsShootingStance() ? wSpec.handOffsetShooting : wSpec.handOffsetIdle;
+    weaponObject_->SetTranslate(rightHandPos + rotateLocalOffset(offset));
     weaponObject_->SetRotate(
         {rightHandAnim_.rotate.x + lockOnLookPitch_, displayAngle_, rightHandAnim_.rotate.z});
     weaponObject_->Update();
+  }
+
+  // 両足パーツの置き換え追従更新
+  if (rightFootArmorObj_ && leftFootArmorObj_) {
+    const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
+    Vector3 rFootPos = object_->GetSubPartWorldPosition("RightFoot") +
+                       rotateLocalOffset(rightFootAnim_.translate + legSpec.footOffset);
+    rightFootArmorObj_->SetTranslate(rFootPos);
+    rightFootArmorObj_->SetRotate(
+        {rightFootAnim_.rotate.x, displayAngle_, rightFootAnim_.rotate.z});
+    rightFootArmorObj_->Update();
+
+    Vector3 lFootPos = object_->GetSubPartWorldPosition("LeftFoot") +
+                       rotateLocalOffset(leftFootAnim_.translate + legSpec.footOffset);
+    leftFootArmorObj_->SetTranslate(lFootPos);
+    leftFootArmorObj_->SetRotate(
+        {leftFootAnim_.rotate.x, displayAngle_, leftFootAnim_.rotate.z});
+    leftFootArmorObj_->Update();
   }
 
   // 左手・使い捨て武器モデルの追従更新
@@ -2187,12 +2254,52 @@ EulerTransform LerpSubPartTransform(const EulerTransform &current,
 }
 } // namespace
 
+Vector3 Player::GetMainWeaponMuzzleWorldPosition() const {
+  const auto &wSpec = PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
+  if (weaponObject_) {
+    Vector3 rot = weaponObject_->GetRotate();
+    float cosPitch = std::cos(rot.x);
+    Vector3 muzzleDir = {
+        std::sin(rot.y) * cosPitch,
+        -std::sin(rot.x),
+        std::cos(rot.y) * cosPitch
+    };
+    return weaponObject_->GetTranslate() + muzzleDir * (wSpec.scale.z * 0.5f);
+  }
+  return GetWorldPosition();
+}
+
+void Player::ApplyCustomEquipment() {
+  const auto &wSpec = PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
+  if (weaponObject_) {
+    weaponObject_->SetModel(wSpec.modelName);
+    weaponObject_->SetTexture(wSpec.texturePath);
+    weaponObject_->SetModelColor(wSpec.color);
+    weaponObject_->SetScale(wSpec.scale);
+  }
+
+  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
+  if (rightFootArmorObj_) {
+    rightFootArmorObj_->SetModel(legSpec.modelName);
+    rightFootArmorObj_->SetTexture(legSpec.texturePath);
+    rightFootArmorObj_->SetModelColor(legSpec.color);
+    rightFootArmorObj_->SetScale(legSpec.scale);
+  }
+  if (leftFootArmorObj_) {
+    leftFootArmorObj_->SetModel(legSpec.modelName);
+    leftFootArmorObj_->SetTexture(legSpec.texturePath);
+    leftFootArmorObj_->SetModelColor(legSpec.color);
+    leftFootArmorObj_->SetScale(legSpec.scale);
+  }
+}
+
 void Player::ResetShootCooldown() {
-  shootCooldownTimer_ = config_.rapidFire.fireInterval;
+  const auto &wSpec = PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
+  shootCooldownTimer_ = wSpec.fireInterval;
   shootSlowdownTimer_ = 0.14f;
   shootRecoilTimer_ = 0.08f;
 
-  shootHeat_ += config_.rapidFire.heatPerShot;
+  shootHeat_ += wSpec.heatPerShot;
   if (shootHeat_ >= config_.rapidFire.maxHeat) {
     shootHeat_ = config_.rapidFire.maxHeat;
     isShootOverheated_ = true;
@@ -2421,10 +2528,18 @@ void Player::UpdateSubPartAnimation() {
   rightFootAnim_ = LerpSubPartTransform(rightFootAnim_, targetRightFoot, footT);
   leftFootAnim_ = LerpSubPartTransform(leftFootAnim_, targetLeftFoot, footT);
 
-  object_->SetSubPartTransform("RightHand", rightHandAnim_);
+  // カスタムパーツへ置き換えるため、元の右手・両足サブパーツはスケール0で非表示化
+  EulerTransform hiddenRightHand = rightHandAnim_;
+  hiddenRightHand.scale = {0.0f, 0.0f, 0.0f};
+  EulerTransform hiddenRightFoot = rightFootAnim_;
+  hiddenRightFoot.scale = {0.0f, 0.0f, 0.0f};
+  EulerTransform hiddenLeftFoot = leftFootAnim_;
+  hiddenLeftFoot.scale = {0.0f, 0.0f, 0.0f};
+
+  object_->SetSubPartTransform("RightHand", hiddenRightHand);
   object_->SetSubPartTransform("LeftHand", leftHandAnim_);
-  object_->SetSubPartTransform("RightFoot", rightFootAnim_);
-  object_->SetSubPartTransform("LeftFoot", leftFootAnim_);
+  object_->SetSubPartTransform("RightFoot", hiddenRightFoot);
+  object_->SetSubPartTransform("LeftFoot", hiddenLeftFoot);
 }
 
 void Player::BindDefaultSubParts(Object3d *obj) {

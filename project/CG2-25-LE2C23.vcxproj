@@ -123,6 +123,7 @@
     </ClCompile>
     <ClCompile Include="engine\scene\SceneFactory.cpp" />
     <ClCompile Include="application\object\player\Player.cpp" />
+    <ClCompile Include="application\object\player\PlayerCustomizeManager.cpp" />
     <ClCompile Include="application\object\player\Behavior\PlayerState.cpp" />
     <ClCompile Include="application\object\player\Behavior\PlayerAction.cpp" />
     <ClCompile Include="application\object\player\Behavior\PlayerBehavior.cpp" />
@@ -247,6 +248,7 @@
     <ClInclude Include="engine\scene\SceneFactory.h" />
     <ClInclude Include="engine\Tool\LightManager.h" />
     <ClInclude Include="application\object\player\Player.h" />
+    <ClInclude Include="application\object\player\PlayerCustomizeManager.h" />
     <ClInclude Include="application\object\player\Command.h" />
     <ClInclude Include="application\object\player\InputHandler.h" />
     <ClInclude Include="application\object\player\Behavior\PlayerState.h" />
