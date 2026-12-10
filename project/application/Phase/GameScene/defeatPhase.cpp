@@ -331,11 +331,10 @@ void DefeatPhase::Update(Scene* scene)
             bool isPressed = input->TriggerKeyDown(DIK_SPACE) ||
                              input->TriggerKeyDown(DIK_RETURN) ||
                              input->TriggerPadDown(0, XINPUT_GAMEPAD_A) ||
-                             input->TriggerPadDown(0, XINPUT_GAMEPAD_START)
+                             input->TriggerPadDown(0, XINPUT_GAMEPAD_START);
 #ifdef USE_IMGUI
-                             || triggerRetry || triggerQuit
+            isPressed = isPressed || triggerRetry || triggerQuit;
 #endif
-                             ;
 
             if (isPressed) {
                 isTransitioning_ = true;

@@ -614,11 +614,10 @@ void ClearScene::Update()
             input->TriggerPadDown(0, XINPUT_GAMEPAD_A) ||
             input->TriggerPadDown(0, XINPUT_GAMEPAD_START)))
             || isGoalDemoShortcut
-            || isAutoReturn
+            || isAutoReturn;
 #ifdef USE_IMGUI
-            || triggerStageSelect || triggerTitle || triggerGoalDemo
+        isPressed = isPressed || triggerStageSelect || triggerTitle || triggerGoalDemo;
 #endif
-            ;
 
         if (isPressed) {
             isTransitioning_ = true;

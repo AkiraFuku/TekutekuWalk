@@ -228,11 +228,10 @@ void GameOverScene::Update()
         bool isPressed = input->TriggerKeyDown(DIK_SPACE) ||
                          input->TriggerKeyDown(DIK_RETURN) ||
                          input->TriggerPadDown(0, XINPUT_GAMEPAD_A) ||
-                         input->TriggerPadDown(0, XINPUT_GAMEPAD_START)
+                         input->TriggerPadDown(0, XINPUT_GAMEPAD_START);
 #ifdef USE_IMGUI
-                         || triggerStageSelect || triggerTitle
+        isPressed = isPressed || triggerStageSelect || triggerTitle;
 #endif
-                         ;
 
         if (isPressed) {
             isTransitioning_ = true;
