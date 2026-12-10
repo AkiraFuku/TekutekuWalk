@@ -69,6 +69,8 @@ LRESULT WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 
 void WinApp::Initialize() {
     HRESULT hr = CoInitializeEx(0, COINIT_MULTITHREADED);
+    assert(SUCCEEDED(hr));
+    (void)hr;
 
     // Shift連打でOSの固定キー機能ダイアログが表示されないよう一時無効化
     startupStickyKeys_.cbSize = sizeof(STICKYKEYS);

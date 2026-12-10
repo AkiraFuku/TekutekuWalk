@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   # マスターブランチのプッシュでも実行する
   push:
-    buranches:
+    branches:
       - master
 env:
     UNWANTED_NAME_PATTERNS: "*.pdb *.ilk *.user *.ncb *.suo *.log *.dmp *.zip imgui.ini desktop.ini dxcompiler.dll dxil.dll"

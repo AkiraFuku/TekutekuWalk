@@ -284,6 +284,11 @@ void PrimitiveDrawer::DrawGrid() {
         float pos = -kGridHalfWidth + static_cast<float>(i) * kGridEvery;
         Vector4 color = (i == kSubdivision / 2) ? Vector4{ 0, 0, 0, 1 }
         : Vector4{ 0.7f, 0.7f, 0.7f, 1 };
+
+        // Z軸に平行な線
+        DrawLine({ pos, 0.0f, -kGridHalfWidth }, { pos, 0.0f, kGridHalfWidth }, color);
+        // X軸に平行な線
+        DrawLine({ -kGridHalfWidth, 0.0f, pos }, { kGridHalfWidth, 0.0f, pos }, color);
     }
 #endif // USE_LINE
 }
