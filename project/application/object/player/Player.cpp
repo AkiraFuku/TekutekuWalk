@@ -613,15 +613,19 @@ void Player::UpdateRailPath() {
   animator_.UpdateLookAngles(currentAngle_, finalPos, lockedTarget,
                              isLookLocked, deltaTime_);
   const float displayAngle = animator_.GetDisplayAngle();
+  const float bodyYaw = displayAngle + animator_.GetTwistYaw();
   const float lockOnLookPitch = animator_.GetLockOnLookPitch();
 
-  object_->SetRotate({animator_.GetLeanPitch() + lockOnLookPitch, displayAngle,
+  Vector3 displayForward = {std::sin(displayAngle), 0.0f, std::cos(displayAngle)};
+  Vector3 visualPos = finalPos + displayForward * animator_.GetForwardOffsetZ();
+  object_->SetTranslate(visualPos);
+  object_->SetRotate({animator_.GetLeanPitch() + lockOnLookPitch, bodyYaw,
                       animator_.GetRollZ()});
   object_->Update();
 
   // 右手武器（アームキャノン）モデルの置き換え追従更新
-  Vector3 forward = {std::sin(displayAngle), 0.0f, std::cos(displayAngle)};
-  Vector3 rightVec = {std::cos(displayAngle), 0.0f, -std::sin(displayAngle)};
+  Vector3 forward = {std::sin(bodyYaw), 0.0f, std::cos(bodyYaw)};
+  Vector3 rightVec = {std::cos(bodyYaw), 0.0f, -std::sin(bodyYaw)};
   std::function<Vector3(const Vector3 &)> rotateLocalOffset =
       [&](const Vector3 &local) -> Vector3 {
     return rightVec * local.x + Vector3{0.0f, local.y, 0.0f} + forward * local.z;
@@ -641,7 +645,7 @@ void Player::UpdateRailPath() {
         IsShootingStance() ? wSpec.handOffsetShooting : wSpec.handOffsetIdle;
     weaponObject_->SetTranslate(rightHandPos + rotateLocalOffset(offset));
     weaponObject_->SetRotate({rightHandAnim.rotate.x + lockOnLookPitch,
-                              displayAngle, rightHandAnim.rotate.z});
+                              bodyYaw, rightHandAnim.rotate.z});
     weaponObject_->Update();
   }
 
@@ -1528,6 +1532,21 @@ void Player::ImGuiDrawDebugInfo() {
   ImGui::SliderFloat("Attack Invincibility After",
                      &config_.attackAction.invincibilityAfter, 0.0f, 1.0f,
                      "%.2f s");
+  ImGui::SliderFloat("Fist Strike Reach Z",
+                     &config_.attackAction.fistStrikeReachZ, 0.3f, 2.5f,
+                     "%.2f m");
+  ImGui::SliderFloat3("Fist Strike Scale",
+                      &config_.attackAction.fistStrikeScale.x, 1.0f, 4.0f,
+                      "%.2f");
+  ImGui::SliderFloat("Attack Lean Pitch",
+                     &config_.attackAction.attackLeanPitch, 0.0f, 1.0f,
+                     "%.2f rad");
+  ImGui::SliderFloat("Attack Twist Yaw",
+                     &config_.attackAction.attackTwistYaw, -1.0f, 1.2f,
+                     "%.2f rad");
+  ImGui::SliderFloat("Attack Body Forward",
+                     &config_.attackAction.attackBodyForwardOffset, 0.0f, 0.6f,
+                     "%.2f m");
 
   ImGui::Separator();
   ImGui::Text("--- Rapid Fire (Machine Gun) Settings ---");

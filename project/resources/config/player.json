@@ -80,7 +80,16 @@
     "rushDuration": 0.22,
     "recoveryDuration": 0.10,
     "rushSpeedMultiplier": 0.0,
-    "invincibilityAfter": 0.2
+    "invincibilityAfter": 0.2,
+    "fistStrikeReachZ": 1.05,
+    "fistStrikeScale": [
+      2.2,
+      2.2,
+      2.5
+    ],
+    "attackLeanPitch": 0.42,
+    "attackTwistYaw": 0.55,
+    "attackBodyForwardOffset": 0.18
   },
   "dashAttack": {
     "windupDuration": 0.03,

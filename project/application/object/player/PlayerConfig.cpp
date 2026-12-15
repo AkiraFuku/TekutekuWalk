@@ -99,6 +99,16 @@ bool LoadPlayerConfig(PlayerConfig &config, const std::string &filePath) {
           JsonConfigHelper::ReadValue(ja, "recoveryDuration", config.attackAction.recoveryDuration);
           JsonConfigHelper::ReadValue(ja, "rushSpeedMultiplier", config.attackAction.rushSpeedMultiplier);
           JsonConfigHelper::ReadValue(ja, "invincibilityAfter", config.attackAction.invincibilityAfter);
+          JsonConfigHelper::ReadValue(ja, "fistStrikeReachZ", config.attackAction.fistStrikeReachZ);
+          if (ja.contains("fistStrikeScale") && ja["fistStrikeScale"].is_array() &&
+              ja["fistStrikeScale"].size() >= 3) {
+            config.attackAction.fistStrikeScale = {ja["fistStrikeScale"][0].get<float>(),
+                                                   ja["fistStrikeScale"][1].get<float>(),
+                                                   ja["fistStrikeScale"][2].get<float>()};
+          }
+          JsonConfigHelper::ReadValue(ja, "attackLeanPitch", config.attackAction.attackLeanPitch);
+          JsonConfigHelper::ReadValue(ja, "attackTwistYaw", config.attackAction.attackTwistYaw);
+          JsonConfigHelper::ReadValue(ja, "attackBodyForwardOffset", config.attackAction.attackBodyForwardOffset);
         });
 
         JsonConfigHelper::ReadSection(j, "dashAttack", [&](const JsonManager::json &jda) {
@@ -201,7 +211,15 @@ bool SavePlayerConfig(const PlayerConfig &config, const std::string &filePath) {
             {"rushDuration", config.attackAction.rushDuration},
             {"recoveryDuration", config.attackAction.recoveryDuration},
             {"rushSpeedMultiplier", config.attackAction.rushSpeedMultiplier},
-            {"invincibilityAfter", config.attackAction.invincibilityAfter}};
+            {"invincibilityAfter", config.attackAction.invincibilityAfter},
+            {"fistStrikeReachZ", config.attackAction.fistStrikeReachZ},
+            {"fistStrikeScale",
+             {config.attackAction.fistStrikeScale.x,
+              config.attackAction.fistStrikeScale.y,
+              config.attackAction.fistStrikeScale.z}},
+            {"attackLeanPitch", config.attackAction.attackLeanPitch},
+            {"attackTwistYaw", config.attackAction.attackTwistYaw},
+            {"attackBodyForwardOffset", config.attackAction.attackBodyForwardOffset}};
 
         j["dashAttack"] = {
             {"windupDuration", config.dashAttack.windupDuration},

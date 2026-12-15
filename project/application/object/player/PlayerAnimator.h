@@ -47,6 +47,8 @@ public:
   float GetBounceOffsetY() const { return animBounceOffsetY_; }
   float GetLeanPitch() const { return animLeanPitch_; }
   float GetRollZ() const { return animRollZ_; }
+  float GetTwistYaw() const { return animTwistYaw_; }
+  float GetForwardOffsetZ() const { return animForwardOffsetZ_; }
   float GetDisplayAngle() const { return displayAngle_; }
   float GetLockOnLookPitch() const { return lockOnLookPitch_; }
 
@@ -80,6 +82,8 @@ private:
   float animBounceOffsetY_ = 0.0f;
   float animLeanPitch_ = 0.0f;
   float animRollZ_ = 0.0f;
+  float animTwistYaw_ = 0.0f;
+  float animForwardOffsetZ_ = 0.0f;
   float animScaleOffsetY_ = 0.0f;
 
   float displayAngle_ = 0.0f;

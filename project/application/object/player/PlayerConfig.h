@@ -100,6 +100,12 @@ struct PlayerConfig {
         0.0f; // 攻撃時の前進移動倍率（0.0 =
               // 体当たりせずその場でヒットボックス発生）
     float invincibilityAfter = 0.20f; // 攻撃終了後無敵余韻 (秒)
+    float fistStrikeReachZ = 1.05f;   // 打撃時のこぶし前方突き出し距離 (m)
+    F9Engine::Vector3 fistStrikeScale = {
+        2.2f, 2.2f, 2.5f}; // 打撃時のみのこぶし巨大化スケール
+    float attackLeanPitch = 0.42f; // 打撃時の本体前傾角度 (rad)
+    float attackTwistYaw = 0.55f;  // 打撃時に左肩を前へ突き出すひねり角度 (rad)
+    float attackBodyForwardOffset = 0.18f; // 打撃時の本体前方乗り出し距離 (m)
   } attackAction;
 
   struct DashAttack {

@@ -103,6 +103,8 @@ void PlayerAnimator::UpdateSubPartAnimation(const SubPartUpdateContext &ctx) {
   float targetBounceY = 0.0f;
   float targetLeanPitch = 0.0f;
   float targetRollZ = 0.0f;
+  float targetTwistYaw = 0.0f;
+  float targetForwardOffsetZ = 0.0f;
   float targetScaleY = 0.0f;
 
   if (ctx.isDashStepActive) {
@@ -170,12 +172,14 @@ void PlayerAnimator::UpdateSubPartAnimation(const SubPartUpdateContext &ctx) {
     walkAnimTimer_ = 0.0f;
   }
 
+  float bodyBlendSpeed = 14.0f;
   float leftArmBlendSpeed = 16.0f;
   float rightArmBlendSpeed = 16.0f;
   const bool shooting = ctx.isShootingStance;
 
   if (isAttackAnimActive_) {
-    leftArmBlendSpeed = 35.0f;
+    bodyBlendSpeed = 36.0f;
+    leftArmBlendSpeed = 48.0f;
     if (!shooting) {
       rightArmBlendSpeed = 30.0f;
     }
@@ -185,23 +189,43 @@ void PlayerAnimator::UpdateSubPartAnimation(const SubPartUpdateContext &ctx) {
     const float windupEnd = atk.windupDuration;
     const float strikeEnd = windupEnd + atk.rushDuration;
 
-    const Vector3 kWindupLeftTrans = {-0.05f, 0.04f, -0.22f};
+    // 本体（頭）の溜め姿勢と、前のめり＆左肩突き出し（ひねり）姿勢
+    const float kWindupLeanPitch = -0.14f;
+    const float kWindupTwistYaw = -0.25f;
+    const float kWindupRollZ = 0.06f;
+    const float kWindupForwardZ = -0.06f;
+
+    const float kStrikeLeanPitch = atk.attackLeanPitch;
+    const float kStrikeTwistYaw = atk.attackTwistYaw;
+    const float kStrikeRollZ = -0.12f;
+    const float kStrikeForwardZ = atk.attackBodyForwardOffset;
+    const float kStrikeBounceY = -0.06f;
+
+    const Vector3 kWindupLeftTrans = {-0.06f, 0.04f, -0.26f};
     const Vector3 kWindupLeftRot = {0.65f, 0.0f, 0.15f};
     const Vector3 kWindupRightTrans = {0.0f, 0.02f, 0.12f};
     const Vector3 kWindupRightRot = {-0.35f, 0.0f, 0.0f};
 
-    const Vector3 kStrikeLeftTrans = {0.06f, 0.04f, 0.48f};
-    const Vector3 kStrikeLeftRot = {-1.35f, 0.0f, -0.10f};
-    const Vector3 kStrikeLeftScale = {1.12f, 1.12f, 1.25f};
+    // 水平正面空間での目標こぶし位置・回転（後段で本体の前傾・ひねりを逆回転補正する）
+    const Vector3 kStrikeLeftDesiredTrans = {0.16f, 0.04f, atk.fistStrikeReachZ};
+    const Vector3 kStrikeLeftDesiredRot = {-1.45f, 0.0f, -0.10f};
+    const Vector3 kStrikeLeftScale = atk.fistStrikeScale;
     const Vector3 kStrikeRightTrans = {0.04f, -0.02f, -0.18f};
     const Vector3 kStrikeRightRot = {0.55f, 0.0f, 0.0f};
+
+    Vector3 desiredLeftTrans = kNeutral.translate;
+    Vector3 desiredLeftRot = kNeutral.rotate;
 
     if (attackAnimTimer_ < windupEnd) {
       float p = std::clamp(attackAnimTimer_ / (std::max)(windupEnd, 0.001f),
                            0.0f, 1.0f);
-      targetLeftHand.translate =
-          LerpVec3(kNeutral.translate, kWindupLeftTrans, p);
-      targetLeftHand.rotate = LerpVec3(kNeutral.rotate, kWindupLeftRot, p);
+      targetLeanPitch = kWindupLeanPitch * p;
+      targetTwistYaw = kWindupTwistYaw * p;
+      targetRollZ = kWindupRollZ * p;
+      targetForwardOffsetZ = kWindupForwardZ * p;
+      desiredLeftTrans = LerpVec3(kNeutral.translate, kWindupLeftTrans, p);
+      desiredLeftRot = LerpVec3(kNeutral.rotate, kWindupLeftRot, p);
+      targetLeftHand.scale = kNeutral.scale;
       if (!shooting) {
         targetRightHand.translate =
             LerpVec3(kNeutral.translate, kWindupRightTrans, p);
@@ -212,10 +236,18 @@ void PlayerAnimator::UpdateSubPartAnimation(const SubPartUpdateContext &ctx) {
           (attackAnimTimer_ - windupEnd) / (std::max)(atk.rushDuration, 0.001f),
           0.0f, 1.0f);
       float punch =
-          1.0f - std::pow(1.0f - std::clamp(p * 2.2f, 0.0f, 1.0f), 3.0f);
-      targetLeftHand.translate =
-          LerpVec3(kWindupLeftTrans, kStrikeLeftTrans, punch);
-      targetLeftHand.rotate = LerpVec3(kWindupLeftRot, kStrikeLeftRot, punch);
+          1.0f - std::pow(1.0f - std::clamp(p * 2.6f, 0.0f, 1.0f), 3.0f);
+      targetLeanPitch =
+          kWindupLeanPitch + (kStrikeLeanPitch - kWindupLeanPitch) * punch;
+      targetTwistYaw =
+          kWindupTwistYaw + (kStrikeTwistYaw - kWindupTwistYaw) * punch;
+      targetRollZ = kWindupRollZ + (kStrikeRollZ - kWindupRollZ) * punch;
+      targetForwardOffsetZ =
+          kWindupForwardZ + (kStrikeForwardZ - kWindupForwardZ) * punch;
+      targetBounceY = kStrikeBounceY * punch;
+      desiredLeftTrans =
+          LerpVec3(kWindupLeftTrans, kStrikeLeftDesiredTrans, punch);
+      desiredLeftRot = LerpVec3(kWindupLeftRot, kStrikeLeftDesiredRot, punch);
       targetLeftHand.scale = LerpVec3(kNeutral.scale, kStrikeLeftScale, punch);
       if (!shooting) {
         targetRightHand.translate =
@@ -227,16 +259,44 @@ void PlayerAnimator::UpdateSubPartAnimation(const SubPartUpdateContext &ctx) {
       float p = std::clamp((attackAnimTimer_ - strikeEnd) /
                                (std::max)(atk.recoveryDuration, 0.001f),
                            0.0f, 1.0f);
-      targetLeftHand.translate =
-          LerpVec3(kStrikeLeftTrans, kNeutral.translate, p);
-      targetLeftHand.rotate = LerpVec3(kStrikeLeftRot, kNeutral.rotate, p);
-      targetLeftHand.scale = LerpVec3(kStrikeLeftScale, kNeutral.scale, p);
+      float recover = p * p * (3.0f - 2.0f * p);
+      targetLeanPitch = kStrikeLeanPitch * (1.0f - recover);
+      targetTwistYaw = kStrikeTwistYaw * (1.0f - recover);
+      targetRollZ = kStrikeRollZ * (1.0f - recover);
+      targetForwardOffsetZ = kStrikeForwardZ * (1.0f - recover);
+      targetBounceY = kStrikeBounceY * (1.0f - recover);
+      desiredLeftTrans =
+          LerpVec3(kStrikeLeftDesiredTrans, kNeutral.translate, recover);
+      desiredLeftRot =
+          LerpVec3(kStrikeLeftDesiredRot, kNeutral.rotate, recover);
+      targetLeftHand.scale =
+          LerpVec3(kStrikeLeftScale, kNeutral.scale, recover);
       if (!shooting) {
         targetRightHand.translate =
-            LerpVec3(kStrikeRightTrans, kNeutral.translate, p);
-        targetRightHand.rotate = LerpVec3(kStrikeRightRot, kNeutral.rotate, p);
+            LerpVec3(kStrikeRightTrans, kNeutral.translate, recover);
+        targetRightHand.rotate =
+            LerpVec3(kStrikeRightRot, kNeutral.rotate, recover);
       }
     }
+
+    // 本体の前傾(Pitch)とひねり(Yaw)の逆回転 R_y(-yaw) * R_x(-pitch) を適用し、
+    // 本体が前かがみになってもこぶしが斜め下ではなく水平正面へ真っ直ぐ飛ぶよう補正
+    const float cY = std::cos(targetTwistYaw);
+    const float sY = std::sin(targetTwistYaw);
+    const float x1 = desiredLeftTrans.x * cY - desiredLeftTrans.z * sY;
+    const float y1 = desiredLeftTrans.y;
+    const float z1 = desiredLeftTrans.x * sY + desiredLeftTrans.z * cY;
+
+    const float cP = std::cos(targetLeanPitch);
+    const float sP = std::sin(targetLeanPitch);
+    targetLeftHand.translate = {
+        x1,
+        y1 * cP + z1 * sP,
+        -y1 * sP + z1 * cP};
+    targetLeftHand.rotate = {
+        desiredLeftRot.x - targetLeanPitch,
+        desiredLeftRot.y - targetTwistYaw,
+        desiredLeftRot.z};
 
     if (ctx.isGrounded && ctx.isIdle) {
       targetRightFoot.translate = {0.04f, 0.0f, 0.12f};
@@ -270,10 +330,12 @@ void PlayerAnimator::UpdateSubPartAnimation(const SubPartUpdateContext &ctx) {
     }
   }
 
-  const float bodyT = 1.0f - std::exp(-14.0f * ctx.deltaTime);
+  const float bodyT = 1.0f - std::exp(-bodyBlendSpeed * ctx.deltaTime);
   animBounceOffsetY_ += (targetBounceY - animBounceOffsetY_) * bodyT;
   animLeanPitch_ += (targetLeanPitch - animLeanPitch_) * bodyT;
   animRollZ_ += (targetRollZ - animRollZ_) * bodyT;
+  animTwistYaw_ += (targetTwistYaw - animTwistYaw_) * bodyT;
+  animForwardOffsetZ_ += (targetForwardOffsetZ - animForwardOffsetZ_) * bodyT;
   animScaleOffsetY_ += (targetScaleY - animScaleOffsetY_) * bodyT;
 
   const float rightArmT = 1.0f - std::exp(-rightArmBlendSpeed * ctx.deltaTime);
