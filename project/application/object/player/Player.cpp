@@ -314,7 +314,7 @@ void Player::Draw() {
   }
 
   object_->Draw();
-  if (weaponObject_) {
+  if (weaponObject_ && isMainWeaponVisible_) {
     weaponObject_->Draw();
   }
   const LegPartSpec &legSpec =
@@ -1995,6 +1995,10 @@ void Player::MoveTowardWorldY(float targetY, float speed, float dt) {
 
 void Player::AcquireDisposableWeapon(DisposableWeaponType type, int ammo) {
   disposableWeapon_.Acquire(type, ammo);
+  // 取得直後にプレイヤーの左手の定位置へトランスフォームを同期する
+  disposableWeapon_.UpdateVisualTransform(
+      object_.get(), animator_.GetLeftHandAnim(), animator_.GetDisplayAngle(),
+      animator_.GetLockOnLookPitch());
 }
 
 void Player::DiscardDisposableWeapon() {

@@ -44,6 +44,7 @@ void PlayerDisposableWeapon::Acquire(PlayerDisposableWeaponType type, int ammo) 
   state_.fireCooldown = 0.0f;
   state_.recoilTimer = 0.0f;
   state_.shotCount = 0;
+  isVisualReady_ = false;
 
   if (weaponObject_ && type == PlayerDisposableWeaponType::MachineGun) {
     weaponObject_->SetModelColor({0.95f, 0.55f, 0.15f, 1.0f});
@@ -80,6 +81,10 @@ void PlayerDisposableWeapon::Discard(const Player &owner,
 
   if (discardedObject_) {
     discardedObject_->SetModelColor({0.95f, 0.55f, 0.15f, 1.0f});
+    discardedObject_->SetTranslate(discarded_.position);
+    discardedObject_->SetRotate(discarded_.rotate);
+    discardedObject_->SetScale(discarded_.baseScale);
+    discardedObject_->Update();
   }
 
   discardAnimTimer_ = 0.28f;
@@ -88,6 +93,7 @@ void PlayerDisposableWeapon::Discard(const Player &owner,
   state_.ammo = 0;
   state_.fireCooldown = 0.0f;
   state_.recoilTimer = 0.0f;
+  isVisualReady_ = false;
 }
 
 void PlayerDisposableWeapon::Use(Player &owner,
@@ -178,6 +184,9 @@ void PlayerDisposableWeapon::UpdateVisualTransform(
         {leftHandAnim.rotate.x + lockOnLookPitch, displayAngle,
          leftHandAnim.rotate.z});
     weaponObject_->Update();
+    isVisualReady_ = true;
+  } else {
+    isVisualReady_ = false;
   }
 
   if (discardedObject_ && discarded_.isActive) {
@@ -194,7 +203,7 @@ void PlayerDisposableWeapon::UpdateVisualTransform(
 }
 
 void PlayerDisposableWeapon::Draw() {
-  if (weaponObject_ && HasWeapon()) {
+  if (weaponObject_ && HasWeapon() && isVisualReady_) {
     weaponObject_->Draw();
   }
   if (discardedObject_ && discarded_.isActive) {

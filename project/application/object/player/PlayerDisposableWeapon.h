@@ -71,4 +71,5 @@ private:
   WeaponState state_;
   DiscardedVisual discarded_;
   float discardAnimTimer_ = 0.0f;
+  bool isVisualReady_ = false;
 };

@@ -47,8 +47,9 @@ void ClearPhase::Initialize(Scene* scene)
     }
 
     if (player && player->GetObject3d()) {
-        // 被弾点滅を解除してクリア演出中確実に表示
+        // 被弾点滅を解除してクリア演出中確実に表示し、メイン武器は非表示にする
         player->ResetHitInvincibility();
+        player->SetMainWeaponVisible(false);
 
         playerStartPos_ = player->GetWorldPosition();
         playerTargetPos_ = playerStartPos_;
@@ -716,9 +717,12 @@ void ClearPhase::Finalize(Scene* scene)
 
     GameScene* gameScene = static_cast<GameScene*>(scene);
     Player* player = gameScene ? gameScene->GetPlayer() : nullptr;
-    if (player && player->GetObject3d()) {
-        player->GetObject3d()->ResetSubParts();
-        player->GetObject3d()->SetScale(playerBaseScale_);
+    if (player) {
+        player->SetMainWeaponVisible(true);
+        if (player->GetObject3d()) {
+            player->GetObject3d()->ResetSubParts();
+            player->GetObject3d()->SetScale(playerBaseScale_);
+        }
     }
     confettiList_.clear();
     irisBlades_.clear();

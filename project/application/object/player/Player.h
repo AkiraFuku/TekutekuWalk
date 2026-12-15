@@ -189,6 +189,8 @@ public:
     return isDashStepActive_ ? dashStepProgress_ : 1.0f;
   }
   void ApplyCustomEquipment();
+  void SetMainWeaponVisible(bool visible) { isMainWeaponVisible_ = visible; }
+  bool IsMainWeaponVisible() const { return isMainWeaponVisible_; }
   Vector3 GetMainWeaponMuzzleWorldPosition() const;
 
   void UpdateSubPartAnimation();
@@ -476,6 +478,7 @@ private:
 
   bool isAlive_ = true;
   bool isActive_ = true;
+  bool isMainWeaponVisible_ = true;
 
   std::vector<CollisionRayInfo> rayList_;
 
