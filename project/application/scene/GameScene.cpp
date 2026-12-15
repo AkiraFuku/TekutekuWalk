@@ -693,6 +693,8 @@ void GameScene::Initialize() {
                 type = Enemy::EnemyType::Shield;
             } else if (data.enemyType == "Cannon") {
                 type = Enemy::EnemyType::Cannon;
+            } else if (data.enemyType == "Melee") {
+                type = Enemy::EnemyType::Melee;
             }
 
             float triggerDist = 25.0f;
@@ -887,6 +889,8 @@ void GameScene::Update() {
                         type = Enemy::EnemyType::Shield;
                     } else if (data.enemyType == "Cannon") {
                         type = Enemy::EnemyType::Cannon;
+                    } else if (data.enemyType == "Melee") {
+                        type = Enemy::EnemyType::Melee;
                     }
                     AddEnemy(data.railPos, type, data.properties);
                 }
@@ -923,13 +927,39 @@ void GameScene::Update() {
         if (player_ && ImGui::Button("Reset to Normal State")) {
             player_->ChangeState(PlayerStateFactory::CreateState(PlayerFormType::Normal));
         }
-        if (ImGui::Button("Spawn Chase Enemy near Player (+12m)")) {
-            if (player_) {
-                float playerProgress = player_->GetRailProgress();
-                float spawnProgress = (std::min)(playerProgress + 0.08f, 0.95f);
-                AddEnemy({ spawnProgress, player_->GetWorldPosition().y }, Enemy::EnemyType::Chase);
+
+        ImGui::Separator();
+        ImGui::Text("--- Add Enemy ---");
+        static int sAddEnemyTypeIdx = 6; // デフォルト: Melee
+        static float sAddEnemyDistOffset = 6.0f;
+        static float sAddEnemyHeightOffset = 0.0f;
+        static const char* kAddEnemyTypeNames[] = {
+            "Normal", "Bound", "Chase", "Hover", "Shield", "Cannon", "Melee"
+        };
+        static const Enemy::EnemyType kAddEnemyTypes[] = {
+            Enemy::EnemyType::Normal,
+            Enemy::EnemyType::Bound,
+            Enemy::EnemyType::Chase,
+            Enemy::EnemyType::Hover,
+            Enemy::EnemyType::Shield,
+            Enemy::EnemyType::Cannon,
+            Enemy::EnemyType::Melee
+        };
+        auto drawAddEnemyControls = [this]() {
+            ImGui::Combo("Enemy Type", &sAddEnemyTypeIdx, kAddEnemyTypeNames, IM_ARRAYSIZE(kAddEnemyTypeNames));
+            ImGui::DragFloat("Distance from Player (m)", &sAddEnemyDistOffset, 0.5f, -30.0f, 30.0f, "%.1f m");
+            ImGui::DragFloat("Height Offset (m)", &sAddEnemyHeightOffset, 0.1f, -5.0f, 10.0f, "%.1f m");
+            if (ImGui::Button("Add Enemy") && player_) {
+                float spawnProgress = player_->GetRailProgress();
+                if (RailPath* rail = GetStageRaill()) {
+                    float targetDist = player_->GetCurrentDistance() + sAddEnemyDistOffset;
+                    spawnProgress = rail->GetTFromDistance(targetDist);
+                }
+                float spawnY = player_->GetWorldPosition().y + sAddEnemyHeightOffset;
+                AddEnemy({ spawnProgress, spawnY }, kAddEnemyTypes[sAddEnemyTypeIdx]);
             }
-        }
+        };
+        drawAddEnemyControls();
 
         if (player_) {
             ImGui::Separator();
@@ -998,6 +1028,40 @@ void GameScene::Update() {
     }
 
     // 待機中のエネミー出現イベントをHierarchyのEnemiesグループに登録
+    EditorManager::GetInstance()->RegisterInspectorItem("AddEnemyTool", "[+ Add Enemy]", "Enemies", [this]() {
+        static int sToolEnemyTypeIdx = 6; // デフォルト: Melee
+        static float sToolDistOffset = 6.0f;
+        static float sToolHeightOffset = 0.0f;
+        static const char* kToolEnemyTypeNames[] = {
+            "Normal", "Bound", "Chase", "Hover", "Shield", "Cannon", "Melee"
+        };
+        static const Enemy::EnemyType kToolEnemyTypes[] = {
+            Enemy::EnemyType::Normal,
+            Enemy::EnemyType::Bound,
+            Enemy::EnemyType::Chase,
+            Enemy::EnemyType::Hover,
+            Enemy::EnemyType::Shield,
+            Enemy::EnemyType::Cannon,
+            Enemy::EnemyType::Melee
+        };
+
+        ImGui::Text("Spawn a new enemy on the stage rail");
+        ImGui::Separator();
+        ImGui::Combo("Enemy Type", &sToolEnemyTypeIdx, kToolEnemyTypeNames, IM_ARRAYSIZE(kToolEnemyTypeNames));
+        ImGui::DragFloat("Distance from Player (m)", &sToolDistOffset, 0.5f, -30.0f, 30.0f, "%.1f m");
+        ImGui::DragFloat("Height Offset (m)", &sToolHeightOffset, 0.1f, -5.0f, 10.0f, "%.1f m");
+
+        if (ImGui::Button("Add Enemy") && player_) {
+            float spawnProgress = player_->GetRailProgress();
+            if (RailPath* rail = GetStageRaill()) {
+                float targetDist = player_->GetCurrentDistance() + sToolDistOffset;
+                spawnProgress = rail->GetTFromDistance(targetDist);
+            }
+            float spawnY = player_->GetWorldPosition().y + sToolHeightOffset;
+            AddEnemy({ spawnProgress, spawnY }, kToolEnemyTypes[sToolEnemyTypeIdx]);
+        }
+    });
+
     for (size_t i = 0; i < enemySpawnTriggers_.size(); ++i) {
         const auto& trigger = enemySpawnTriggers_[i];
         if (trigger.hasSpawned) {
@@ -1010,6 +1074,7 @@ void GameScene::Update() {
         case Enemy::EnemyType::Hover:  typeName = "Hover";  break;
         case Enemy::EnemyType::Shield: typeName = "Shield"; break;
         case Enemy::EnemyType::Cannon: typeName = "Cannon"; break;
+        case Enemy::EnemyType::Melee:  typeName = "Melee";  break;
         default: break;
         }
         std::string spawnerId = std::format("EnemySpawner_{}", i);

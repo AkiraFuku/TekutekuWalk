@@ -5,6 +5,7 @@
 #include "HoverEnemy.h"
 #include "ShieldEnemy.h"
 #include "CannonEnemy.h"
+#include "MeleeEnemy.h"
 
 using namespace F9Engine;
 
@@ -23,6 +24,8 @@ std::unique_ptr<Enemy> EnemyFactory::Create(Enemy::EnemyType type) {
         return std::make_unique<ShieldEnemy>();
     case Enemy::EnemyType::Cannon:
         return std::make_unique<CannonEnemy>();
+    case Enemy::EnemyType::Melee:
+        return std::make_unique<MeleeEnemy>();
     default:
         return std::make_unique<TestEnemy>();
     }

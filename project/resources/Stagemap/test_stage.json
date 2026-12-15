@@ -66,6 +66,23 @@
             }
         },
         {
+            "name": "MeleeEnemy_Test",
+            "type": "EMPTY",
+            "object_type": "ENEMY",
+            "enemy_type": "Melee",
+            "file_name": "taru.obj",
+            "model_dir": "resources",
+            "rail_pos": [0.125, 0.5],
+            "properties": {
+                "spawn_mode": "IMMEDIATE"
+            },
+            "transform": {
+                "translation": [0.0, 0.5, 7.5],
+                "rotation": [0.0, 0.0, 0.0],
+                "scaling": [1.0, 1.0, 1.0]
+            }
+        },
+        {
             "name": "Stair_Step_1",
             "type": "MESH",
             "object_type": "BLOCK",

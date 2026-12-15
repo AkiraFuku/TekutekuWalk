@@ -365,6 +365,7 @@ public:
   void SetGravityScale(float scale) { gravityScale_ = scale; }
 
   void TakeDamage(int knockbackDirection = -1);
+  bool TryReceiveEnemyAttack(int knockbackDirection = -1);
   bool IsKnockback() const { return isKnockback_; }
   void SetTutorialInvincible(bool invincible) { isTutorialInvincible_ = invincible; }
   bool IsTutorialInvincible() const { return isTutorialInvincible_; }

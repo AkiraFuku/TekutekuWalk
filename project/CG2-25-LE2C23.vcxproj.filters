@@ -206,6 +206,9 @@
     <ClCompile Include="application\object\Enemy\CannonEnemy.cpp">
       <Filter>application\object\Enemy</Filter>
     </ClCompile>
+    <ClCompile Include="application\object\Enemy\MeleeEnemy.cpp">
+      <Filter>application\object\Enemy</Filter>
+    </ClCompile>
     <ClCompile Include="application\object\Enemy\EnemyFactory.cpp">
       <Filter>application\object\Enemy</Filter>
     </ClCompile>
@@ -570,6 +573,9 @@
       <Filter>application\object\Enemy</Filter>
     </ClInclude>
     <ClInclude Include="application\object\Enemy\CannonEnemy.h">
+      <Filter>application\object\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="application\object\Enemy\MeleeEnemy.h">
       <Filter>application\object\Enemy</Filter>
     </ClInclude>
     <ClInclude Include="application\object\Enemy\EnemyFactory.h">

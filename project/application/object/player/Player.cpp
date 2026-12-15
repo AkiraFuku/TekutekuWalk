@@ -1336,6 +1336,23 @@ void Player::TakeDamage(int knockbackDirection) {
   }
 }
 
+bool Player::TryReceiveEnemyAttack(int knockbackDirection) {
+  if (!isAlive_ || isInvincible_ || isTutorialInvincible_ || isLockOnRushing_ ||
+      IsAttacking() || IsAttackHitboxActive()) {
+    return false;
+  }
+  if (hitInvincibilityTimer_ > 0.0f || actionInvincibilityTimer_ > 0.0f) {
+    return false;
+  }
+
+  playHundle_ = Audio::GetInstance()->PlayAudio(damageSE_, false, 0.75f);
+  if (scene_) {
+    scene_->RequestCameraShake();
+  }
+  TakeDamage(knockbackDirection);
+  return true;
+}
+
 void Player::HandleAlive() {
   if (hitPoints_.IsEmpty()) {
     isAlive_ = false;

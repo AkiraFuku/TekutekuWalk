@@ -48,5 +48,23 @@
     "bulletLifeTimer": 180,
     "shakePosAmplitude": 0.08,
     "shakeFrequency": 48.0
+  },
+  "melee": {
+    "texture": "resources/taru/taru3.png",
+    "patrolSpeed": 2.2,
+    "ledgeCheckForward": 0.65,
+    "ledgeDropThreshold": 0.8,
+    "detectRadius": 4.5,
+    "telegraphDuration": 0.65,
+    "attackDuration": 0.25,
+    "recoveryDuration": 0.5,
+    "attackCooldown": 1.5,
+    "lungeSpeed": 7.5,
+    "punchReach": 1.45,
+    "attackHitOffset": 1.25,
+    "attackHitHeightOffset": 0.35,
+    "attackHitRadius": 0.85,
+    "shakePosAmplitude": 0.09,
+    "shakeFrequency": 50.0
   }
 }

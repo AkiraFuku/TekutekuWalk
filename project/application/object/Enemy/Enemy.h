@@ -70,6 +70,7 @@ public:
         Hover,
         Shield,
         Cannon,
+        Melee,
     };
 
 
