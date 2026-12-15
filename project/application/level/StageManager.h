@@ -111,12 +111,21 @@ public:
     /// 現在ロード中のファイルパス（ホットリロード用）
     const std::string& GetLoadedPath() const { return loadedPath_; }
 
+    /// <summary>
+    /// 指定された生成地点(worldPos)が地面やブロックに埋まっている場合、
+    /// 安全な床上面(Y + clearanceY)へ自動修正したY座標を返す
+    /// </summary>
+    bool ResolveSpawnHeight(const Vector3& worldPos, float clearanceY, float& outY) const;
+
 private:
     /// LevelObjectData ツリーを再帰的に処理して各マネージャーへ配分する
-    void ProcessObject(const LevelObjectData& data, Camera* camera, SpawnEnemyFunc& spawnEnemy);
+    void ProcessObject(const LevelObjectData& data, Camera* camera, std::vector<LevelObjectData>& pendingEnemies);
 
     /// 全ブロック/地形から三角形リストを再構築する
     void RebuildTriangles();
+
+    /// 全ゲームオブジェクト（プレイヤー・ゴール・敵）の生成地点の埋まりを一括自動修正する
+    void AdjustSpawnPositions(std::vector<LevelObjectData>& pendingEnemies);
 
     /// レール周辺に柵・草・花などの板メッシュと背景チェックキューブを仮置き配置する
     void PopulateDefaultProps(Camera* camera);

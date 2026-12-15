@@ -15,6 +15,8 @@
 #include "WinApp.h"
 #include <numbers>
 #include <cmath>
+#include <filesystem>
+#include <Windows.h>
 
 using namespace F9Engine;
 
@@ -55,7 +57,7 @@ void StageSelectScene::Initialize()
         { ItemType::Stage, "Stage 3", "resources/Stagemap/stage3.json", "上級ステージ 3", "Stage3.png", false },
         { ItemType::Stage, "Stage 4", "resources/Stagemap/stage4.json", "高難易度ステージ 4", "Stage4.png", false },
         { ItemType::Stage, "Stage 5", "resources/Stagemap/stage5.json", "巨大ステージ 5", "Stage5.png", false },
-        { ItemType::Stage, "Test Stage", "resources/Stagemap/test_stage.json", "開発・テスト用ステージ", "Test.png", false },
+        { ItemType::Stage, "Test Stage", "resources/Stagemap/test_stage.json", "開発・テスト用ステージ", "Test.png", true },
         { ItemType::BackToTitle, "Title に戻る", "", "タイトル画面に戻ります", "Back.png", true },
     };
 
@@ -123,6 +125,9 @@ void StageSelectScene::Initialize()
     exitTimer_ = 0.0f;
     isFadeStarted_ = false;
 
+    // ヌルポインタ・ステージJSON・モデル欠損の自動チェック（問題があれば選択不可にする）
+    ValidateSelectableItems();
+
     // フェードイン開始
     Fade::GetInstance()->StartFadeIn(0.5f);
     isTransitioning_ = false;
@@ -150,10 +155,93 @@ void StageSelectScene::MoveSelection(int direction)
     int index = selectedIndex_;
     for (int step = 0; step < itemCount; ++step) {
         index = (index + direction + itemCount) % itemCount;
-        if (itemList_[index].isSelectable) {
+        if (CanSelectItem(index)) {
             selectedIndex_ = index;
             return;
         }
+    }
+}
+
+bool StageSelectScene::CanSelectItem(int index) const
+{
+    if (index < 0 || index >= static_cast<int>(itemList_.size())) {
+        return false;
+    }
+    if (index >= static_cast<int>(cubeObjects_.size()) || !cubeObjects_[index]) {
+        return false;
+    }
+    return itemList_[index].isSelectable;
+}
+
+bool StageSelectScene::ValidateStageItem(const SelectItem& item, std::string& outReason) const
+{
+    if (item.type != ItemType::Stage) {
+        return true;
+    }
+    if (item.filePath.empty() || !std::filesystem::exists(item.filePath)) {
+        outReason = "Stage JSON not found";
+        return false;
+    }
+
+    bool ok = false;
+    auto root = JsonManager::GetInstance()->LoadDirect(item.filePath, &ok);
+    if (!ok || !root.is_object() || !root.contains("objects") || !root["objects"].is_array()) {
+        outReason = "Invalid stage JSON";
+        return false;
+    }
+
+    auto isProceduralModel = [](const std::string& fileName) {
+        return fileName.empty() ||
+               fileName == "box" ||
+               fileName == "terrain_grid" ||
+               fileName == "ring_island" ||
+               fileName == "prop_plane";
+    };
+
+    for (const auto& obj : root["objects"]) {
+        if (!obj.is_object() || obj.value("disabled", false)) {
+            continue;
+        }
+        const std::string objType = obj.value("object_type", "");
+        if (objType == "BLOCK" || objType == "PROP" || objType == "TERRAIN") {
+            const std::string fileName = obj.value("file_name", "");
+            if (!isProceduralModel(fileName)) {
+                const std::string modelDir = obj.value("model_dir", "resources/Stagemap");
+                const std::string fullPath = modelDir.empty() ? fileName : (modelDir + "/" + fileName);
+                if (!std::filesystem::exists(fullPath)) {
+                    outReason = "Missing model: " + fullPath;
+                    return false;
+                }
+            }
+        }
+    }
+
+    return true;
+}
+
+void StageSelectScene::ValidateSelectableItems()
+{
+    for (size_t i = 0; i < itemList_.size(); ++i) {
+        if (i >= cubeObjects_.size() || !cubeObjects_[i]) {
+            itemList_[i].isSelectable = false;
+            itemList_[i].description += " [Invalid: nullptr object]";
+            OutputDebugStringA(("[StageSelectScene] Disabled item (nullptr cube): " + itemList_[i].name + "\n").c_str());
+            continue;
+        }
+
+        if (itemList_[i].isSelectable) {
+            std::string reason;
+            if (!ValidateStageItem(itemList_[i], reason)) {
+                itemList_[i].isSelectable = false;
+                itemList_[i].description += " [Invalid: " + reason + "]";
+                OutputDebugStringA(("[StageSelectScene] Auto-disabled stage '" + itemList_[i].name + "': " + reason + "\n").c_str());
+            }
+        }
+    }
+
+    // 初期選択が選択不可の場合は、最初の選択可能な項目へ自動移動
+    if (!CanSelectItem(selectedIndex_)) {
+        MoveSelection(1);
     }
 }
 
@@ -195,7 +283,7 @@ void StageSelectScene::Update()
 
         ImGui::Separator();
         if (ImGui::Button("Decide / Start", ImVec2(120, 30))) {
-            if (!isDecided_ && count > 0 && itemList_[selectedIndex_].isSelectable) {
+            if (!isDecided_ && CanSelectItem(selectedIndex_)) {
                 isDecided_ = true;
                 decisionBlinkTimer_ = 0.0f;
                 exitTimer_ = 0.0f;
@@ -257,7 +345,7 @@ void StageSelectScene::Update()
 
         // 決定 (Enter / Space / Aボタン) ※選択可能な項目のみ
         if ((input->TriggerKeyDown(DIK_RETURN) || input->TriggerKeyDown(DIK_SPACE) || input->TriggerPadDown(0, XINPUT_GAMEPAD_A)) &&
-            itemList_[selectedIndex_].isSelectable) {
+            CanSelectItem(selectedIndex_)) {
             isDecided_ = true;
             decisionBlinkTimer_ = 0.0f;
             exitTimer_ = 0.0f;

@@ -31,5 +31,22 @@
     "attackDuration": 1.8,
     "attackJumpAcceleration": 11.0,
     "attackCooldown": 2.0
+  },
+  "cannon": {
+    "texture": "resources/taru/taru3.png",
+    "patrolSpeed": 2.0,
+    "ledgeCheckForward": 0.65,
+    "ledgeDropThreshold": 0.8,
+    "detectRadius": 14.0,
+    "telegraphDuration": 0.6,
+    "recoilDuration": 0.35,
+    "fireCooldown": 2.2,
+    "bulletSpeed": 0.24,
+    "muzzleOffset": 0.85,
+    "muzzleHeightOffset": 0.62,
+    "bulletRadius": 0.30,
+    "bulletLifeTimer": 180,
+    "shakePosAmplitude": 0.08,
+    "shakeFrequency": 48.0
   }
 }

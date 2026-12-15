@@ -1,5 +1,7 @@
 #include "ModelManager.h"
 #include "TextureManager.h"
+#include <filesystem>
+#include <Windows.h>
 
 namespace F9Engine {
 
@@ -18,13 +20,19 @@ void ModelManager::LoadModel(const std::string& directoryPath,const std::string&
 {
     //読み込み済か確認
     if (models.contains(filePath))return;
+
+    // ファイルが存在しない場合はクラッシュを防ぎ安全にスキップする
+    std::string fullPath = directoryPath.empty() ? filePath : (directoryPath + "/" + filePath);
+    if (!std::filesystem::exists(fullPath)) {
+        OutputDebugStringA(("[ModelManager] Model file not found (skipped): " + fullPath + "\n").c_str());
+        return;
+    }
+
     //読み込み.初期化
-   std::shared_ptr<Model> model = std::make_shared<Model>();
+    std::shared_ptr<Model> model = std::make_shared<Model>();
     model->Initialize(directoryPath, filePath);
     //格納
     models.insert(std::make_pair(filePath, std::move(model)));
-
-
 }
 
 std::shared_ptr<Model> ModelManager::findModel(const std::string& filePath)

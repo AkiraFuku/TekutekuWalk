@@ -53,6 +53,14 @@ private:
     /// </summary>
     void MoveSelection(int direction);
 
+    /// <summary>
+    /// ステージ項目（JSON・参照モデル・必須オブジェクト）を自動検証し、
+    /// nullptr や欠損がある項目を選択不可（isSelectable = false）にする
+    /// </summary>
+    bool ValidateStageItem(const SelectItem& item, std::string& outReason) const;
+    void ValidateSelectableItems();
+    bool CanSelectItem(int index) const;
+
     // 選択項目リスト
     std::vector<SelectItem> itemList_;
     int selectedIndex_ = 0;

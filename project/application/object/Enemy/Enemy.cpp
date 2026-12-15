@@ -25,6 +25,7 @@
 #include "EditorManager.h"
 #include <format>
 #include <cmath>
+#include <algorithm>
 
 using namespace F9Engine;
 
@@ -196,7 +197,8 @@ void Enemy::Update() {
     stateHolder_.Update(this);
   }
 
-  // 3. 物理計算とレール座標の更新
+  // 3. ステージめり込み自動修正と物理・レール座標の更新
+  ResolveStagePenetration();
   UpdatePhysics();
 
   if (auto *col = GetCollider()) {
@@ -209,6 +211,7 @@ void Enemy::UpdateTransform() {
   if (IsRayHit()) {
     worldY_ = GetRayHitPoint().y + config_.movement.heightOffset;
   }
+  ResolveStagePenetration();
   UpdatePhysics();
   if (auto *col = GetCollider()) {
     col->Update();
@@ -366,9 +369,10 @@ void Enemy::SetRailPosition(const Vector2 &position) {
       RayCastUpdate();
       if (IsRayHit()) {
         worldY_ = GetRayHitPoint().y + config_.movement.heightOffset;
-        UpdatePhysics(); // 重力補正後の高度で再度トランスフォーム更新
-        object_->Update();
       }
+      ResolveStagePenetration();
+      UpdatePhysics(); // 重力・めり込み補正後の位置で再度トランスフォーム更新
+      object_->Update();
     }
   }
 }
@@ -806,6 +810,106 @@ void Enemy::UpdateGravity() {
       worldY_ = rayHitParam_.minY + config_.movement.heightOffset;
       velocity_.y = 0.0f;
       isGrounded_ = true;
+    }
+  }
+}
+
+void Enemy::ResolveStagePenetration() {
+  if (!scene_ || !railMover_ || isDeathFinished_) {
+    return;
+  }
+  const std::vector<Triangle> &triangles = scene_->GetTriangle();
+  if (triangles.empty()) {
+    return;
+  }
+
+  Vector3 railDir = railMover_->GetCurrentDirection();
+  Vector3 horizDir = {railDir.x, 0.0f, railDir.z};
+  Vector3 forwardDir = (Length(horizDir) > 0.001f) ? Normalize(horizDir)
+                                                   : Vector3{0.0f, 0.0f, 1.0f};
+
+  // コライダー半径の球体でステージ三角形とのめり込みを反復解消
+  const float r = (std::max)(0.1f, config_.collider.radius * 0.96f);
+  const int kMaxIterations = 3;
+
+  for (int iter = 0; iter < kMaxIterations; ++iter) {
+    bool resolvedAny = false;
+    Vector3 railPos = railMover_->GetCurrentPosition();
+    Vector3 center = {railPos.x, worldY_, railPos.z};
+
+    for (const Triangle &tri : triangles) {
+      // すり抜け足場(Oneway)は側面押し出し対象外
+      if (tri.isOneway) {
+        continue;
+      }
+
+      // 簡易AABBカリングで無関係な三角形を高速スキップ
+      float minX = (std::min)({tri.vertices[0].x, tri.vertices[1].x, tri.vertices[2].x});
+      float maxX = (std::max)({tri.vertices[0].x, tri.vertices[1].x, tri.vertices[2].x});
+      if (center.x + r < minX || center.x - r > maxX) continue;
+
+      float minY = (std::min)({tri.vertices[0].y, tri.vertices[1].y, tri.vertices[2].y});
+      float maxY = (std::max)({tri.vertices[0].y, tri.vertices[1].y, tri.vertices[2].y});
+      if (center.y + r < minY || center.y - r > maxY) continue;
+
+      float minZ = (std::min)({tri.vertices[0].z, tri.vertices[1].z, tri.vertices[2].z});
+      float maxZ = (std::max)({tri.vertices[0].z, tri.vertices[1].z, tri.vertices[2].z});
+      if (center.z + r < minZ || center.z - r > maxZ) continue;
+
+      Vector3 closest = Physics::ClosestPointOnTriangle(center, tri);
+      Vector3 diff = center - closest;
+      float distSq = Dot(diff, diff);
+      if (distSq >= r * r) {
+        continue;
+      }
+
+      Vector3 pushDir = {0.0f, 1.0f, 0.0f};
+      float penetration = r;
+      if (distSq > 1e-8f) {
+        float dist = std::sqrt(distSq);
+        pushDir = diff / dist;
+        penetration = r - dist;
+      } else {
+        Vector3 v01 = tri.vertices[1] - tri.vertices[0];
+        Vector3 v12 = tri.vertices[2] - tri.vertices[1];
+        Vector3 triN = Cross(v01, v12);
+        if (Length(triN) > 1e-5f) {
+          pushDir = Normalize(triN);
+        }
+      }
+
+      // 接地中の足元床との微小な接触（ガタつき）は無視
+      if (isGrounded_ && pushDir.y >= 0.7f && penetration < 0.03f) {
+        continue;
+      }
+
+      // 1. 垂直方向（床・天井）の自動押し出し
+      if (std::abs(pushDir.y) > 0.35f) {
+        worldY_ += pushDir.y * penetration;
+        if (pushDir.y > 0.35f && velocity_.y < 0.0f) {
+          velocity_.y = 0.0f;
+          isGrounded_ = true;
+        } else if (pushDir.y < -0.35f && velocity_.y > 0.0f) {
+          velocity_.y = 0.0f;
+        }
+        center.y = worldY_;
+        resolvedAny = true;
+      }
+
+      // 2. 水平方向（壁・ブロック側面・角）のレール方向への自動押し出し
+      Vector3 horizPush = {pushDir.x * penetration, 0.0f, pushDir.z * penetration};
+      float railPush = Dot(horizPush, forwardDir);
+      if (std::abs(railPush) > 1e-5f) {
+        railMover_->Advance(railPush);
+        railPos = railMover_->GetCurrentPosition();
+        center.x = railPos.x;
+        center.z = railPos.z;
+        resolvedAny = true;
+      }
+    }
+
+    if (!resolvedAny) {
+      break;
     }
   }
 }

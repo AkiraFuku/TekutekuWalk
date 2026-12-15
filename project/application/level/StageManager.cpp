@@ -5,6 +5,9 @@
 #include "PrimitiveDrawer.h"
 #include "PrefabManager.h"
 #include "InstancedBlockRenderer.h"
+#include "Physics.h"
+#include <algorithm>
+#include <format>
 #include <Windows.h>   // OutputDebugStringA
 
 using namespace F9Engine;
@@ -49,9 +52,10 @@ void StageManager::Load(const std::string& jsonPath, Camera* camera, SpawnEnemyF
     // JSONを読み込む
     LevelData levelData = LevelLoader::Load(jsonPath);
 
-    // 全オブジェクトを再帰的に処理
+    // 全オブジェクトを再帰的に処理（敵は三角形構築＆埋まり補正の後にスポーンするため一時収集）
+    std::vector<LevelObjectData> pendingEnemies;
     for (const auto& obj : levelData.objects) {
-        ProcessObject(obj, camera, spawnEnemy);
+        ProcessObject(obj, camera, pendingEnemies);
     }
 
     // ステージレールがあれば道テクスチャを適用＆奥側背景ポリゴンメッシュを生成
@@ -67,13 +71,23 @@ void StageManager::Load(const std::string& jsonPath, Camera* camera, SpawnEnemyF
     // 三角形リストの初期構築
     RebuildTriangles();
 
+    // プレイヤー・ゴール・全エネミーの生成地点が地面やブロックに埋まっていれば自動修正
+    AdjustSpawnPositions(pendingEnemies);
+
+    // 補正済みの生成地点で敵スポーンコールバックを実行
+    if (spawnEnemy) {
+        for (const auto& enemyData : pendingEnemies) {
+            spawnEnemy(enemyData);
+        }
+    }
+
     OutputDebugStringA(("[StageManager] Stage loaded: " + jsonPath + "\n").c_str());
 }
 
 // ─────────────────────────────────────────────────────────────────────
 // 個別オブジェクト処理（再帰）
 // ─────────────────────────────────────────────────────────────────────
-void StageManager::ProcessObject(const LevelObjectData& data, Camera* camera, SpawnEnemyFunc& spawnEnemy)
+void StageManager::ProcessObject(const LevelObjectData& data, Camera* camera, std::vector<LevelObjectData>& pendingEnemies)
 {
     // disabled オブジェクトはスキップ
     if (data.disabled) return;
@@ -154,9 +168,7 @@ void StageManager::ProcessObject(const LevelObjectData& data, Camera* camera, Sp
 
     // ─── 敵 ───────────────────────────────────────────────────────
     case LevelObjectType::kEnemy:
-        if (spawnEnemy) {
-            spawnEnemy(data);
-        }
+        pendingEnemies.push_back(data);
         break;
 
     // ─── イベントトリガー ─────────────────────────────────────────
@@ -291,7 +303,150 @@ void StageManager::ProcessObject(const LevelObjectData& data, Camera* camera, Sp
 
     // 子オブジェクトの再帰処理
     for (const auto& child : data.children) {
-        ProcessObject(child, camera, spawnEnemy);
+        ProcessObject(child, camera, pendingEnemies);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// 生成地点の埋まり自動修正（プレイヤー・ゴール・全エネミー）
+// ─────────────────────────────────────────────────────────────────────
+bool StageManager::ResolveSpawnHeight(const Vector3& worldPos, float clearanceY, float& outY) const
+{
+    outY = worldPos.y;
+    if (allTriangles_.empty()) {
+        return false;
+    }
+
+    float currentY = worldPos.y;
+    bool adjusted = false;
+
+    // 1. ブロック・床の内部に埋まっているか上向きレイ（BackFace判定）で反復チェック
+    constexpr int kMaxEscapeIterations = 3;
+    for (int iter = 0; iter < kMaxEscapeIterations; ++iter) {
+        Ray upRay;
+        upRay.origin = { worldPos.x, currentY - clearanceY + 0.05f, worldPos.z };
+        upRay.diff = { 0.0f, 1.0f, 0.0f };
+
+        std::vector<RaycastHit> hits =
+            Physics::RaycastAll(upRay, allTriangles_, 10.0f, CollisionLayer::All);
+        if (hits.empty()) {
+            break;
+        }
+
+        std::sort(hits.begin(), hits.end(),
+                  [](const RaycastHit& a, const RaycastHit& b) {
+                      return a.distance < b.distance;
+                  });
+
+        bool escapedThisIter = false;
+        for (const RaycastHit& hit : hits) {
+            if (hit.triangle.isOneway) {
+                continue;
+            }
+            // 先に表側(FrontFace)に当たった場合は通常の天井の下にいるだけなので終了
+            if (hit.faceResult == RayTriangleCollisionResult::FrontFace) {
+                break;
+            }
+            // 裏側(BackFace)かつ元の幾何法線が上向き（床・ブロック上面）なら埋まり確定
+            if (hit.faceResult == RayTriangleCollisionResult::BackFace) {
+                Vector3 v01 = Subtract(hit.triangle.vertices[1], hit.triangle.vertices[0]);
+                Vector3 v12 = Subtract(hit.triangle.vertices[2], hit.triangle.vertices[1]);
+                Vector3 crossN = Cross(v01, v12);
+                if (Length(crossN) > 1e-5f) {
+                    Vector3 geoNormal = Normalize(crossN);
+                    if (geoNormal.y >= 0.5f) {
+                        currentY = hit.point.y + clearanceY;
+                        adjusted = true;
+                        escapedThisIter = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (!escapedThisIter) {
+            break;
+        }
+    }
+
+    // 2. 直下の床面より足元がわずかに沈んでいる場合も床上面 + clearanceY へ引き上げ
+    Ray downRay;
+    downRay.origin = { worldPos.x, currentY + 0.25f, worldPos.z };
+    downRay.diff = { 0.0f, -1.0f, 0.0f };
+
+    std::vector<RaycastHit> downHits =
+        Physics::RaycastAll(downRay, allTriangles_, clearanceY + 0.5f, CollisionLayer::All);
+    if (!downHits.empty()) {
+        std::sort(downHits.begin(), downHits.end(),
+                  [](const RaycastHit& a, const RaycastHit& b) {
+                      return a.distance < b.distance;
+                  });
+        for (const RaycastHit& hit : downHits) {
+            if (hit.normal.y >= 0.5f) {
+                float minSafeY = hit.point.y + clearanceY;
+                if (currentY < minSafeY) {
+                    currentY = minSafeY;
+                    adjusted = true;
+                }
+                break;
+            }
+        }
+    }
+
+    outY = currentY;
+    return adjusted;
+}
+
+void StageManager::AdjustSpawnPositions(std::vector<LevelObjectData>& pendingEnemies)
+{
+    if (allTriangles_.empty()) {
+        return;
+    }
+
+    auto resolveWorldForRail = [this](const Vector2& railPos, const Vector3& fallbackWorld) -> Vector3 {
+        if (stageRail_) {
+            Vector3 rp = stageRail_->GetPosition(railPos.x);
+            return { rp.x, railPos.y, rp.z };
+        }
+        return fallbackWorld;
+    };
+
+    // 1. プレイヤー生成地点の埋まり自動修正
+    {
+        Vector3 probePos = resolveWorldForRail(playerSpawnRailPos_, playerSpawnPos_);
+        float fixedY = probePos.y;
+        if (ResolveSpawnHeight(probePos, 0.5f, fixedY)) {
+            OutputDebugStringA(std::format(
+                "[StageManager] Auto-adjusted PlayerSpawn Y: {:.3f} -> {:.3f}\n",
+                probePos.y, fixedY).c_str());
+            playerSpawnPos_.y = fixedY;
+            playerSpawnRailPos_.y = fixedY;
+        }
+    }
+
+    // 2. ゴール生成地点の埋まり自動修正
+    {
+        Vector3 probePos = resolveWorldForRail(goalRailPos_, goalPos_);
+        float fixedY = probePos.y;
+        if (ResolveSpawnHeight(probePos, 0.5f, fixedY)) {
+            OutputDebugStringA(std::format(
+                "[StageManager] Auto-adjusted Goal Y: {:.3f} -> {:.3f}\n",
+                probePos.y, fixedY).c_str());
+            goalPos_.y = fixedY;
+            goalRailPos_.y = fixedY;
+        }
+    }
+
+    // 3. 全エネミー生成地点の埋まり自動修正
+    for (auto& enemyData : pendingEnemies) {
+        Vector3 probePos = resolveWorldForRail(enemyData.railPos, enemyData.transform.translation);
+        float fixedY = probePos.y;
+        if (ResolveSpawnHeight(probePos, 0.5f, fixedY)) {
+            OutputDebugStringA(std::format(
+                "[StageManager] Auto-adjusted Enemy '{}' ({}) Y: {:.3f} -> {:.3f}\n",
+                enemyData.name, enemyData.enemyType, probePos.y, fixedY).c_str());
+            enemyData.railPos.y = fixedY;
+            enemyData.transform.translation.y = fixedY;
+        }
     }
 }
 

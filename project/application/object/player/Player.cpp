@@ -227,6 +227,7 @@ void Player::Update() {
   RayCastUpdate();
   UpdateGravity();
   ResolveTrianglePenetration();
+  EscapeFromStageBurial();
 
   // 次フレームのスイープ用に確定した安全位置を記録
   if (railMover_) {
@@ -284,7 +285,9 @@ void Player::Update() {
 }
 
 void Player::UpdateTransform() {
+  EscapeFromStageBurial();
   RayCastUpdate();
+  ResolveTrianglePenetration();
   UpdateRailPath();
   if (Collider *col = GetCollider()) {
     col->Update();
@@ -342,14 +345,16 @@ void Player::SetRailPosition(const Vector2 &position) {
     // 3. 即座にトランスフォーム（位置・回転）を更新
     UpdateRailPath();
 
-    // 4. 地面へのレイキャスト判定と高度補正（シーンが設定済みの場合）
+    // 4. 地面へのレイキャスト判定と埋まり・高度補正（シーンが設定済みの場合）
     if (scene_) {
+      EscapeFromStageBurial();
       RayCastUpdate();
       if (IsRayHit()) {
         worldY_ = GetRayHitPoint().y + config_.collider.heightOffset;
-        UpdateRailPath(); // 重力補正後の高度で再度トランスフォーム更新
-        object_->Update();
       }
+      ResolveTrianglePenetration();
+      UpdateRailPath(); // 重力・めり込み補正後の位置で再度トランスフォーム更新
+      object_->Update();
     }
   }
 }
@@ -1690,6 +1695,27 @@ void Player::OnCollision(GameObject *other) {
         TakeDamage(knockDir);
       }
     }
+  } else if (other->GetCategory() == CollisionCategory::kEnemyProjectile) {
+    // ロックオン急接近中や無敵時間中は敵弾のダメージを受けない
+    if (isLockOnRushing_ || hitInvincibilityTimer_ > 0.0f ||
+        actionInvincibilityTimer_ > 0.0f) {
+      return;
+    }
+
+    int knockDir = (GetMoveDirection() == 1) ? -1 : 1;
+    if (auto *proj = dynamic_cast<Projectile *>(other)) {
+      if (proj->GetRailMover()) {
+        float playerDist = GetCurrentDistance();
+        float bulletDist = proj->GetRailMover()->GetCurrentDistance();
+        knockDir = (playerDist < bulletDist) ? -1 : 1;
+      }
+    }
+
+    playHundle_ = Audio::GetInstance()->PlayAudio(damageSE_, false, 0.75f);
+    if (scene_) {
+      scene_->RequestCameraShake();
+    }
+    TakeDamage(knockDir);
   }
 }
 
@@ -2112,6 +2138,67 @@ void Player::ResolveTrianglePenetration() {
 
     if (!resolvedAny) {
       break;
+    }
+  }
+}
+
+void Player::EscapeFromStageBurial() {
+  if (!scene_ || !railMover_) {
+    return;
+  }
+  const std::vector<Triangle> &triangles = scene_->GetTriangle();
+  if (triangles.empty()) {
+    return;
+  }
+
+  Vector3 railPos = railMover_->GetCurrentPosition();
+  float footProbeY = worldY_ - config_.collider.heightOffset + 0.05f;
+
+  // 足元の少し上から真上へレイを飛ばし、ブロック内部に埋まっているか判定する
+  Ray upRay;
+  upRay.origin = {railPos.x, footProbeY, railPos.z};
+  upRay.diff = {0.0f, 1.0f, 0.0f};
+
+  const float maxEscapeHeight = config_.collider.heightOffset + 2.5f;
+  std::vector<RaycastHit> hits =
+      Physics::RaycastAll(upRay, triangles, maxEscapeHeight, CollisionLayer::All);
+  if (hits.empty()) {
+    return;
+  }
+
+  std::sort(hits.begin(), hits.end(),
+            [](const RaycastHit &a, const RaycastHit &b) {
+              return a.distance < b.distance;
+            });
+
+  for (const RaycastHit &hit : hits) {
+    if (hit.triangle.isOneway) {
+      continue;
+    }
+
+    // 最初に表側(FrontFace)に当たった場合は通常の天井の下にいるため埋まりではない
+    if (hit.faceResult == RayTriangleCollisionResult::FrontFace) {
+      break;
+    }
+
+    // 裏側(BackFace)に当たり、三角形本来の幾何法線が上向き（床・ブロック上面）なら
+    // ブロック内部に埋まっていると確定 → 上面へ自動で押し上げる
+    if (hit.faceResult == RayTriangleCollisionResult::BackFace) {
+      Vector3 v01 = Subtract(hit.triangle.vertices[1], hit.triangle.vertices[0]);
+      Vector3 v12 = Subtract(hit.triangle.vertices[2], hit.triangle.vertices[1]);
+      Vector3 crossN = Cross(v01, v12);
+      if (Length(crossN) > 1e-5f) {
+        Vector3 geoNormal = Normalize(crossN);
+        if (geoNormal.y >= config_.movement.maxSlopeCos) {
+          worldY_ = hit.point.y + config_.collider.heightOffset;
+          if (velocity_.y < 0.0f) {
+            velocity_.y = 0.0f;
+          }
+          isGrounded_ = true;
+          isJumping_ = false;
+          break;
+        }
+      }
     }
   }
 }

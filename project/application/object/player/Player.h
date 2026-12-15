@@ -282,6 +282,7 @@ public:
   void CheckGroundCollision();
   void UpdateGravity();
   void ResolveTrianglePenetration();
+  void EscapeFromStageBurial();
   void
   RayCastUpdate() override; // 互換性のため残し、中でUpdateRayCollisionsを呼ぶ
   const CollisionRayInfo *GetRayInfo(const std::string &name) const;

@@ -326,7 +326,10 @@ Model::ModelData Model::LoadModelFile(const std::string& directoryPath, const st
         aiProcess_FlipUVs      |         // UV上下反転（DirectX座標系対応）
         aiProcess_GenSmoothNormals       // 法線がない場合は自動生成
     );
-    assert(scene->HasMeshes());
+    if (!scene || !scene->HasMeshes()) {
+        OutputDebugStringA(("[Model] Failed to load model (scene is nullptr or has no meshes): " + filePath + "\n").c_str());
+        return modelData;
+    }
     for (uint32_t meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex)
     {
         aiMesh* mesh = scene->mMeshes[meshIndex];

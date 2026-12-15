@@ -24,6 +24,15 @@ public:
         Vector2 position;  // 生成位置 (RailProgress t, WorldY)
         Vector2 direction; // 飛んでいく方向ベクトル
         float speed;       // 弾の速さ
+
+        // 砲台弾などの個別カスタマイズ用（false の場合はグローバル設定 sConfig を使用）
+        bool useCustomParams = false;
+        Vector3 scale = { 0.32f, 0.32f, 0.32f };
+        float radius = 0.32f;
+        int lifeTimer = 180;
+        float gravity = 0.0f;
+        float drag = 1.0f;
+        Vector4 color = { 1.0f, 0.32f, 0.1f, 1.0f };
     };
 
     struct ProjectileConfig {
@@ -76,6 +85,9 @@ protected:
     float velocityY_ = 0.0f;  // 追加：Y方向の移動速度
     float speed_ = 0.0f;
     float radius_ = 0.20f;
+    Vector3 baseScale_ = { 0.16f, 0.16f, 0.55f };
+    float gravity_ = -0.012f;
+    float drag_ = 0.985f;
     bool isDead_ = false;
     int lifeTimer_ = 28; // 有効射程寿命
     float timeScale_ = 1.0f;

@@ -111,13 +111,27 @@ void Projectile::Initialize(const RailPath* path, const ProjectileSpawnParam& pa
     // 2. 高度方向の速度（Y方向の入力に基づき設定）
     velocityY_ = param.speed * param.direction.y;
 
-    radius_ = sConfig.radius;
-    lifeTimer_ = sConfig.lifeTimer;
+    if (param.useCustomParams) {
+        radius_ = param.radius;
+        lifeTimer_ = param.lifeTimer;
+        baseScale_ = param.scale;
+        gravity_ = param.gravity;
+        drag_ = param.drag;
+    } else {
+        radius_ = sConfig.radius;
+        lifeTimer_ = sConfig.lifeTimer;
+        baseScale_ = sConfig.scale;
+        gravity_ = sConfig.gravity;
+        drag_ = sConfig.drag;
+    }
 
     // モデルの初期化
     object_->Initialize();
     object_->SetModel(sConfig.modelPath);
-    object_->SetScale(sConfig.scale);
+    object_->SetScale(baseScale_);
+    if (param.useCustomParams) {
+        object_->SetModelColor(param.color);
+    }
 
     // レール設定
     railMover_->SetPath(path);
@@ -152,8 +166,8 @@ void Projectile::Update() {
     Vector3 prevPos = GetWorldPosition();
 
     // 1. 空気抵抗によるわずかな減速と、重力による弾道落下（Bullet Drop）
-    speed_ *= std::pow(sConfig.drag, timeScale_);
-    velocityY_ += sConfig.gravity * timeScale_;
+    speed_ *= std::pow(drag_, timeScale_);
+    velocityY_ += gravity_ * timeScale_;
 
     // 2. レール上の位置と高度を更新
     railMover_->Advance(speed_ * timeScale_);
@@ -204,12 +218,12 @@ void Projectile::Update() {
     if (lifeTimer_ <= kFadeFrames) {
         float fadeRatio = static_cast<float>((std::max)(lifeTimer_, 0)) / static_cast<float>(kFadeFrames);
         object_->SetScale({
-            sConfig.scale.x * fadeRatio,
-            sConfig.scale.y * fadeRatio,
-            sConfig.scale.z
+            baseScale_.x * fadeRatio,
+            baseScale_.y * fadeRatio,
+            baseScale_.z
         });
     } else {
-        object_->SetScale(sConfig.scale);
+        object_->SetScale(baseScale_);
     }
 
     object_->SetTranslate(finalPos);

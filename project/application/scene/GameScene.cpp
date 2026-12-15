@@ -691,6 +691,8 @@ void GameScene::Initialize() {
                 type = Enemy::EnemyType::Hover;
             } else if (data.enemyType == "Shield") {
                 type = Enemy::EnemyType::Shield;
+            } else if (data.enemyType == "Cannon") {
+                type = Enemy::EnemyType::Cannon;
             }
 
             float triggerDist = 25.0f;
@@ -880,6 +882,8 @@ void GameScene::Update() {
                         type = Enemy::EnemyType::Hover;
                     } else if (data.enemyType == "Shield") {
                         type = Enemy::EnemyType::Shield;
+                    } else if (data.enemyType == "Cannon") {
+                        type = Enemy::EnemyType::Cannon;
                     }
                     AddEnemy(data.railPos, type, data.properties);
                 }
@@ -1002,6 +1006,7 @@ void GameScene::Update() {
         case Enemy::EnemyType::Chase:  typeName = "Chase";  break;
         case Enemy::EnemyType::Hover:  typeName = "Hover";  break;
         case Enemy::EnemyType::Shield: typeName = "Shield"; break;
+        case Enemy::EnemyType::Cannon: typeName = "Cannon"; break;
         default: break;
         }
         std::string spawnerId = std::format("EnemySpawner_{}", i);

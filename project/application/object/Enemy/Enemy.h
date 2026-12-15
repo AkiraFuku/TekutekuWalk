@@ -67,6 +67,7 @@ public:
         Chase,
         Hover,
         Shield,
+        Cannon,
     };
 
 
@@ -164,6 +165,7 @@ public:
     //レイキャスト判定処理
     void RayCastUpdate()override;
     void UpdateGravity(); // 重力の更新処理
+    void ResolveStagePenetration(); // ステージ三角形へのめり込みを自動で押し出して修正
     // enemy状態取得
     IEnemyState* GetState() const {
         return stateHolder_.Get();
