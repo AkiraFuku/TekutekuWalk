@@ -5,154 +5,16 @@
 #include "GameObject.h"
 #include "Gauge.h"
 #include "Object3d.h"
+#include "PlayerAnimator.h"
+#include "PlayerConfig.h"
+#include "PlayerDisposableWeapon.h"
+#include "PlayerLockOn.h"
 #include "RailMover.h"
 #include "Transform.h"
 #include <memory>
 #include <string>
 
 using namespace F9Engine;
-
-/// <summary>
-/// プレイヤーの設定パラメータ・アセットパスを保持するデータ構造体
-/// </summary>
-struct PlayerConfig {
-  struct Paths {
-    std::string modelDir = "resources/player/";
-    std::string modelFile = "player.obj";
-    std::string texture = "resources/player/player.png";
-    std::string hitSE = "resources/Audio/SE/Hit.mp3";
-    std::string damageSE = "resources/Audio/SE/Damage.mp3";
-  } paths;
-
-  struct Movement {
-    float walkSpeed = 7.5f;               // 通常歩き速度 (m/s)
-    float dashSpeed = 15.0f;              // ダッシュ走り速度 (m/s)
-    float gravity = -50.0f;               // 重力加速度 (m/s^2)
-    float jumpAcceleration = 17.0f;       // ジャンプ初速度 (従来24.0の半分の高さ)
-    float coyoteDuration = 0.12f;         // 崖落ち後ジャンプ猶予時間 (秒)
-    float jumpBufferDuration = 0.15f;     // 着地前ジャンプ先行入力猶予時間 (秒)
-    float maxSlopeCos = 0.65f;            // 登れる最大傾斜（cos約49度）
-    float maxStepHeight = 0.35f;          // 乗り越えられる段差の最大高さ (m)
-    float groundSnapDistance = 0.35f;     // 地面吸着距離 (m)
-    float landingStaggerDuration = 0.12f; // 着地時の怯み（硬直）時間 (秒)
-    float landingStaggerMinFallSpeed =
-        8.0f; // 着地怯みが発生する最小落下速度 (m/s)
-    float landingSpeedMultiplier =
-        0.25f; // 着地怯み中の移動速度倍率 (0.25 = 75%減速)
-  } movement;
-
-  struct Combat {
-    float hitInvincibilityDuration = 1.5f; // 被弾後の無敵時間 (秒)
-    float knockbackDuration = 0.25f;       // ノックバック持続時間 (秒)
-    float knockbackSpeed = 7.0f;           // ノックバック初速 (m/s)
-    float knockbackJumpForce = 6.0f;       // ノックバック時の跳ね上げ初速 (m/s)
-  } combat;
-
-  struct Juice {
-    float jumpStretchIntensity = 0.25f;   // ジャンプ時縦伸び量 (1.25倍)
-    float jumpStretchDuration = 0.22f;    // ジャンプ伸縮時間 (秒)
-    float landSquashIntensityMax = 0.32f; // 着地時最大縦潰れ量 (0.68倍)
-    float landSquashDuration = 0.25f;     // 着地伸縮時間 (秒)
-  } juice;
-
-  struct ColliderConfig {
-    float radius = 0.50f;       // コライダー基本半径（1m立方体に合わせ0.5m）
-    float modelRadius = 0.50f;  // 壁判定用モデル半径（1m立方体の半幅0.5m）
-    float heightOffset = 0.50f; // 足元オフセット（1m立方体の底面が接地）
-    float wallRayHeight = 0.0f; // 壁検知レイ発射高さ
-    float headOffsetY = 0.0f;   // 互換用
-    float headRadius = 0.50f;   // 互換用
-    float bodyOffsetY = 0.0f;   // 胴体スフィア高さ（立方体中心）
-    float bodyRadius = 0.50f;   // 胴体スフィア半径（0.5m）
-    float attackOffsetY = 0.0f; // 攻撃AABB中心高さ（立方体中心と同じ高さ）
-    float attackOffsetForward =
-        0.95f; // 攻撃AABB前方オフセット（プレイヤー前方へ突き出す距離）
-    float attackRadius = 0.50f; // 互換用
-    Vector3 attackHalfSize = {
-        0.55f, 0.55f,
-        0.70f}; // 攻撃AABBの半径サイズ (横幅/2, 高さ/2, 前方リーチ長/2)
-  } collider;
-
-  struct Slide {
-    float duration = 0.38f;           // スライディング持続時間 (秒)
-    float initialSpeed = 22.0f;       // スライディング初速 (m/s)
-    float invincibilityAfter = 0.15f; // 終了後無敵余韻 (秒)
-  } slide;
-
-  struct BackStep {
-    float duration = 0.28f;           // バックステップ持続時間 (秒)
-    float initialSpeed = 16.5f;       // バックステップ初速 (m/s)
-    float jumpForce = 6.5f;           // 軽く後ろへ跳び退くY初速 (m/s)
-    float invincibilityAfter = 0.15f; // 終了後無敵余韻 (秒)
-  } backStep;
-
-  struct Hover {
-    float maxDuration = 2.0f;          // ホバー最大合計持続時間 (秒)
-    float ascendSpeed = 4.5f;          // 緩やかな上昇速度 (m/s)
-    float maxTotalHeight = 5.76f;      // ジャンプと合わせた最大上昇高度 (m)
-    float holdTriggerDuration = 0.15f; // ホバー発動に必要な長押し時間 (秒)
-    float triggerMaxVelY = 3.0f;       // ホバー移行を許可する最大Y速度 (m/s)
-  } hover;
-
-  struct Guard {
-    float maxDuration = 3.0f;         // ガード最大継続時間 (秒)
-    float bashDuration = 0.28f;       // バッシュ突進時間 (秒)
-    float bashSpeed = 24.0f;          // バッシュ突進速度 (m/s)
-    float invincibilityAfter = 0.20f; // ガード解除後無敵余韻 (秒)
-  } guard;
-
-  struct AttackAction {
-    float duration = 0.36f;         // 攻撃全体の持続時間 (秒)
-    float windupDuration = 0.04f;   // 近接攻撃の構え（予備動作）時間 (秒)
-    float rushDuration = 0.22f;     // 打撃AABBヒットボックス持続時間 (秒)
-    float recoveryDuration = 0.10f; // 打撃後のフォロースルー硬直時間 (秒)
-    float rushSpeedMultiplier =
-        0.0f; // 攻撃時の前進移動倍率（0.0 =
-              // 体当たりせずその場でヒットボックス発生）
-    float invincibilityAfter = 0.20f; // 攻撃終了後無敵余韻 (秒)
-  } attackAction;
-
-  struct DashAttack {
-    float windupDuration = 0.03f;     // ダッシュ攻撃の予備動作時間 (秒)
-    float rushDuration = 0.24f;       // 突進打撃AABBヒットボックス持続時間 (秒)
-    float recoveryDuration = 0.10f;   // フォロースルー硬直時間 (秒)
-    float rushSpeed = 24.0f;          // ダッシュ攻撃時の突進速度 (m/s)
-    float invincibilityAfter = 0.20f; // 終了後無敵余韻 (秒)
-  } dashAttack;
-
-  struct RapidFire {
-    float fireInterval = 0.09f;     // 連射間隔 (秒: 0.09 ≒ 秒間11発)
-    float bulletSpeed = 0.72f;      // 実弾機関砲の高初速
-    float bulletSpreadY = 0.025f;   // 連射時の上下ブレ幅
-    float maxHeat = 1.0f;           // オーバーヒート最大熱量
-    float heatPerShot = 0.08f;      // 1発あたりの発熱量
-    float heatCoolRate = 0.35f;     // 通常時の冷却速度 (/秒)
-    float overheatCoolRate = 0.45f; // オーバーヒート時のクールダウン速度 (/秒)
-  } rapidFire;
-
-  struct DropThrough {
-    float duration = 0.30f;     // すり抜け足場床判定無視時間 (秒)
-    float downVelocity = -6.0f; // すり抜け降下初速 (m/s)
-  } dropThrough;
-
-  struct WallJump {
-    float wallCheckMargin = 0.14f;     // 壁接触とみなすモデル半径からの余裕距離 (m)
-    float wallSlideMaxFallSpeed = 3.5f; // 壁ずり落ち時の最大落下速度 (m/s)
-    float kickUpSpeed = 16.5f;         // 壁けり上方向初速 (m/s)
-    float kickHorizontalSpeed = 13.0f; // 壁けり水平推進速度 (m/s)
-    float controlLockDuration = 0.18f; // 壁けり直後の入力ロック時間 (秒)
-  } wallJump;
-
-  struct LockOn {
-    float maxRange = 30.0f;            // ロックオン索敵最大距離 (m)
-    float cameraNdcMargin = 0.95f;     // カメラ内判定のNDCマージン (1.0=画面端)
-    float rushSpeed = 30.0f;           // ロックオン急接近突進速度 (m/s)
-    float rushMaxDuration = 0.45f;     // ロックオン急接近の最大継続時間 (秒)
-    float rushMaxRange = 8.5f;         // ロックオン近接が接近・チェインできる最大距離 (m)
-    float triggerDistance = 1.35f;     // 急接近から近接打撃へ移行する距離 (m)
-    float cursorBaseSize = 42.0f;      // ロックオンカーソル基本サイズ (px)
-  } lockOn;
-};
 
 class InputHandler;
 namespace F9Engine { class Input; }
@@ -206,12 +68,7 @@ public:
     if (leftFootArmorObj_) {
       leftFootArmorObj_->SetCamera(camera);
     }
-    if (disposableWeaponObject_) {
-      disposableWeaponObject_->SetCamera(camera);
-    }
-    if (discardedWeaponObject_) {
-      discardedWeaponObject_->SetCamera(camera);
-    }
+    disposableWeapon_.SetCamera(camera);
   }
   void SetRailPosition(const Vector2 &position);
 
@@ -253,6 +110,7 @@ public:
   void SetRail(RailPath *rail);
   void ChangeState(std::unique_ptr<IPlayerState> newState);
   void ChangeBehavior(std::unique_ptr<IPlayerBehavior> newBehavior);
+  bool TransitionBehavior(BehaviorType type);
 
   void Move(float ratio);
   void MoveAtSpeed(float speedMetersPerSec);
@@ -265,8 +123,8 @@ public:
   bool IsWallSliding() const { return isWallSliding_; }
   bool TryExecuteWallJump();
 
-  // ロックオン＆カーソルUI制御
-  Enemy *GetLockedTarget() const { return lockedTarget_; }
+  // ロックオン＆カーソルUI制御（PlayerLockOn へ委譲）
+  Enemy *GetLockedTarget() const { return lockOn_.GetLockedTarget(); }
   bool IsWorldPosInCamera(const Vector3 &worldPos, float ndcMargin) const;
   void UpdateLockOnTarget();
   void UpdateLockOnCursor();
@@ -274,9 +132,9 @@ public:
   void CancelLockOn();
   void TriggerAutoLockOn(float duration = 1.2f);
   bool IsLockOnActive() const {
-    return isManualLockOnEnabled_ || (autoLockOnTimer_ > 0.0f) || isDashAttackActive_ || isLockOnRushing_;
+    return lockOn_.IsActive(isDashAttackActive_, isLockOnRushing_);
   }
-  bool IsManualLockOnEnabled() const { return isManualLockOnEnabled_; }
+  bool IsManualLockOnEnabled() const { return lockOn_.IsManualEnabled(); }
   void SetLockOnRushing(bool rushing) {
     isLockOnRushing_ = rushing;
     if (!rushing) {
@@ -293,25 +151,21 @@ public:
   void DrawUI();
   void MoveTowardWorldY(float targetY, float speed, float dt);
 
-  // 使い捨て武器システム
-  enum class DisposableWeaponType {
-    None = 0,
-    MachineGun, // メインマシンガンベースの使い捨てマシンガン
-  };
+  // 使い捨て武器システム（PlayerDisposableWeapon へ委譲）
+  using DisposableWeaponType = PlayerDisposableWeaponType;
 
   void AcquireDisposableWeapon(DisposableWeaponType type, int ammo = 30);
   void DiscardDisposableWeapon();
   void UseDisposableWeapon();
   void UpdateDisposableWeapon();
-  bool HasDisposableWeapon() const {
-    return disposableWeapon_.type != DisposableWeaponType::None &&
-           disposableWeapon_.ammo > 0;
-  }
+  bool HasDisposableWeapon() const { return disposableWeapon_.HasWeapon(); }
   DisposableWeaponType GetDisposableWeaponType() const {
-    return disposableWeapon_.type;
+    return disposableWeapon_.GetType();
   }
-  int GetDisposableWeaponAmmo() const { return disposableWeapon_.ammo; }
-  int GetDisposableWeaponMaxAmmo() const { return disposableWeapon_.maxAmmo; }
+  int GetDisposableWeaponAmmo() const { return disposableWeapon_.GetAmmo(); }
+  int GetDisposableWeaponMaxAmmo() const {
+    return disposableWeapon_.GetMaxAmmo();
+  }
   void DrawDisposableWeaponDebugUI();
 
   // スクワッシュ＆ストレッチ（伸縮演出）のトリガーと更新
@@ -449,7 +303,7 @@ public:
     if (totalDuration <= 0.0f) {
       return 1.0f;
     }
-    return std::clamp(attackAnimTimer_ / totalDuration, 0.0f, 1.0f);
+    return std::clamp(animator_.GetAttackAnimTimer() / totalDuration, 0.0f, 1.0f);
   }
   void OnAttackHit(GameObject *target);
   void ResetMeleeHit() { hasHitCurrentMeleeAttack_ = false; }
@@ -472,6 +326,10 @@ public:
 
   void SetScene(Scene *scene);
   Scene *GetScene() const { return scene_; }
+
+  template <typename TScene> TScene *GetSceneAs() const {
+    return dynamic_cast<TScene *>(scene_);
+  }
 
   float GetWorldY() const { return worldY_; }
 
@@ -526,11 +384,13 @@ private:
   std::unique_ptr<Object3d> weaponObject_;
   std::unique_ptr<Object3d> rightFootArmorObj_;
   std::unique_ptr<Object3d> leftFootArmorObj_;
-  std::unique_ptr<Object3d> disposableWeaponObject_;
-  std::unique_ptr<Object3d> discardedWeaponObject_;
   std::unique_ptr<Animation> animation;
 
   PlayerConfig config_;
+  PlayerLockOn lockOn_;
+  PlayerDisposableWeapon disposableWeapon_;
+  PlayerAnimator animator_;
+
   const float kWalkSpeed_ = 7.0f;  // 通常歩き速度 (m/s) ★演出速度と完全一致
   const float kDashSpeed_ = 13.0f; // ダッシュ走り速度 (m/s)
   const float kMoveSpeed_ = 12.0f; // 互換用
@@ -540,17 +400,8 @@ private:
   bool isMoving_ = false;
   int frameMoveDir_ = 0; // 現フレームの実移動方向（1: 前進, -1: 後退, 0: 静止）
 
-  // スクワッシュ＆ストレッチ（Squash & Stretch）演出パラメータ
-  struct SquashStretchState {
-    float timer = 0.0f;
-    float duration = 0.0f;
-    float intensityY = 0.0f; // 正: 縦伸び(ジャンプ), 負: 縦潰れ(着地)
-    bool isActive = false;
-  };
-  SquashStretchState squashStretch_;
   bool wasGrounded_ = true;       // 前フレームの接地フラグ（着地瞬間検知用）
   float landingFallSpeed_ = 0.0f; // 着地直前の落下速度
-  Vector3 baseScale_ = {1.0f, 1.0f, 1.0f}; // 基本スケール
 
   // コヨーテタイム & 先行入力用タイマー
   float coyoteTimer_ = 0.0f;
@@ -564,8 +415,6 @@ private:
   bool isLockOnRushing_ = false;
   Enemy *touchedEnemyDuringRush_ = nullptr;
   bool wasDashing_ = false;
-  bool isManualLockOnEnabled_ = false;
-  float autoLockOnTimer_ = 0.0f;   // ダッシュ派生攻撃中フラグ
   float dashEffectTimer_ = 0.0f;      // ダッシュエフェクト発生間隔タイマー
   float shootCooldownTimer_ = 0.0f;   // 連射クールダウンタイマー
   float shootSlowdownTimer_ = 0.0f;   // 連射反動中の腰だめ歩行タイマー
@@ -573,8 +422,6 @@ private:
   float shootHeat_ = 0.0f;            // マシンガン熱量 (0.0～maxHeat)
   bool isShootOverheated_ = false;    // オーバーヒート中フラグ
   float landingRecoveryTimer_ = 0.0f; // 着地時の怯み（硬直）タイマー
-  float squashGroundedOffsetY_ =
-      0.0f; // 1m立方体の底面を地面に固定するスクワッシュY補正
 
   void HandleInput();
   void HandleDamage();
@@ -600,13 +447,7 @@ private:
   float prevSafeWorldY_ = 0.0f;        // 前フレームの確定Y座標（斜めスイープ判定用）
   bool hasPrevSafeDistance_ = false;   // 前フレーム距離が記録済みか
 
-  // 地面レイキャスト判定パラメータ
-  struct GroundRayParam {
-    float groundY = 0.0f;
-    float rayOffset = 1.0f;
-    const float minY = -10.0f;     // 地面の最低Y座標
-    const float kRayOffset = 2.0f; // レイの始点を上に持ち上げるオフセット
-  };
+  // 地面レイキャスト判定パラメータ（GameObject.h の共通定義を使用）
   GroundRayParam rayHitParam_;
 
   std::unique_ptr<RailMover> railMover_;
@@ -642,24 +483,8 @@ private:
   Audio::SoundHandle damageSE_ = 0;
   Audio::VoiceHandle playHundle_ = 0;
 
-  // サブパーツ（手足）アニメーション状態
-  float walkAnimTimer_ = 0.0f;
-  float idleAnimTimer_ = 0.0f;
-  float animBounceOffsetY_ = 0.0f;
-  float animLeanPitch_ = 0.0f;
-  float animRollZ_ = 0.0f;
-  float animScaleOffsetY_ = 0.0f;
-  float displayAngle_ = 0.0f;
-  float lockOnLookPitch_ = 0.0f;
-  bool isDisplayAngleInitialized_ = false;
-  bool isAttackAnimActive_ = false;
   bool isDashStepActive_ = false;
   float dashStepProgress_ = 0.0f;
-  float attackAnimTimer_ = 0.0f;
-  EulerTransform rightHandAnim_ = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
-  EulerTransform leftHandAnim_ = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
-  EulerTransform rightFootAnim_ = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
-  EulerTransform leftFootAnim_ = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
 
   // 壁けり（Wall Jump / Wall Slide）状態
   bool isTouchingWall_ = false;
@@ -668,38 +493,4 @@ private:
   float wallKickHorizontalVel_ = 0.0f;
   float wallKickLockTimer_ = 0.0f;
   float wallSlideEffectTimer_ = 0.0f;
-
-  // ロックオン＆カーソルエフェクト状態
-  Enemy *lockedTarget_ = nullptr;
-  float lockOnAcquireAnimTimer_ = 0.0f;
-  float lockOnPulseTimer_ = 0.0f;
-  float lockOnParticleTimer_ = 0.0f;
-  std::unique_ptr<Sprite> lockOnCursorBrackets_[4]; // 四隅ブラケット用スプライト
-  std::unique_ptr<Sprite> lockOnMouseParts_[4];     // 0:枠, 1:本体下部, 2:左ボタン, 3:右ボタン
-  bool isLockOnTargetVisible_ = false;
-  bool isLockOnMouseIconVisible_ = false;
-
-  // 使い捨て武器状態＆捨てモーション演出
-  struct DisposableWeaponState {
-    DisposableWeaponType type = DisposableWeaponType::None;
-    int ammo = 0;
-    int maxAmmo = 30;
-    float fireCooldown = 0.0f;
-    float recoilTimer = 0.0f;
-    int shotCount = 0;
-  };
-  DisposableWeaponState disposableWeapon_;
-  float discardAnimTimer_ = 0.0f;
-
-  struct DiscardedWeaponVisual {
-    bool isActive = false;
-    Vector3 position = {0.0f, 0.0f, 0.0f};
-    Vector3 velocity = {0.0f, 0.0f, 0.0f};
-    Vector3 rotate = {0.0f, 0.0f, 0.0f};
-    Vector3 angularVel = {0.0f, 0.0f, 0.0f};
-    Vector3 baseScale = {0.17f, 0.19f, 0.52f};
-    float timer = 0.0f;
-    float duration = 0.75f;
-  };
-  DiscardedWeaponVisual discardedWeapon_;
 };

@@ -37,73 +37,49 @@ void Enemy::SetRobot(std::unique_ptr<Robot> robot) {
 }
 
 void Enemy::LoadConfig(const std::string &filePath) {
-  auto jsonMgr = JsonManager::GetInstance();
-  if (!jsonMgr->Load("EnemyConfig", filePath)) {
-    Logger::Log("[Enemy] Could not open " + filePath +
-                ". Using default config.\n");
-    return;
-  }
+  JsonConfigHelper::LoadConfig(
+      "EnemyConfig", filePath, "Enemy", [this](const JsonManager::json &j) {
+        JsonConfigHelper::ReadSection(j, "paths", [&](const JsonManager::json &jp) {
+          JsonConfigHelper::ReadValue(jp, "modelDir", config_.paths.modelDir);
+          JsonConfigHelper::ReadValue(jp, "modelFile", config_.paths.modelFile);
+          JsonConfigHelper::ReadValue(jp, "texture", config_.paths.texture);
+        });
 
-  const auto &j = jsonMgr->Get("EnemyConfig");
+        JsonConfigHelper::ReadSection(j, "transform", [&](const JsonManager::json &jt) {
+          if (jt.contains("scale") && jt["scale"].is_array() &&
+              jt["scale"].size() >= 3) {
+            config_.transform.scale = {jt["scale"][0].get<float>(),
+                                       jt["scale"][1].get<float>(),
+                                       jt["scale"][2].get<float>()};
+          }
+          if (jt.contains("rotate") && jt["rotate"].is_array() &&
+              jt["rotate"].size() >= 3) {
+            config_.transform.rotate = {jt["rotate"][0].get<float>(),
+                                        jt["rotate"][1].get<float>(),
+                                        jt["rotate"][2].get<float>()};
+          }
+        });
 
-  // Paths
-  if (j.contains("paths")) {
-    const auto &jp = j["paths"];
-    config_.paths.modelDir = jp.value("modelDir", config_.paths.modelDir);
-    config_.paths.modelFile = jp.value("modelFile", config_.paths.modelFile);
-    config_.paths.texture = jp.value("texture", config_.paths.texture);
-  }
+        JsonConfigHelper::ReadSection(j, "movement", [&](const JsonManager::json &jm) {
+          JsonConfigHelper::ReadValue(jm, "moveSpeed", config_.movement.moveSpeed);
+          JsonConfigHelper::ReadValue(jm, "gravity", config_.movement.gravity);
+          JsonConfigHelper::ReadValue(jm, "gravityScale", config_.movement.gravityScale);
+          JsonConfigHelper::ReadValue(jm, "turnCooldown", config_.movement.turnCooldown);
+          JsonConfigHelper::ReadValue(jm, "heightOffset", config_.movement.heightOffset);
+        });
 
-  // Transform
-  if (j.contains("transform")) {
-    const auto &jt = j["transform"];
-    if (jt.contains("scale") && jt["scale"].is_array() &&
-        jt["scale"].size() >= 3) {
-      config_.transform.scale = {jt["scale"][0].get<float>(),
-                                 jt["scale"][1].get<float>(),
-                                 jt["scale"][2].get<float>()};
-    }
-    if (jt.contains("rotate") && jt["rotate"].is_array() &&
-        jt["rotate"].size() >= 3) {
-      config_.transform.rotate = {jt["rotate"][0].get<float>(),
-                                  jt["rotate"][1].get<float>(),
-                                  jt["rotate"][2].get<float>()};
-    }
-  }
+        JsonConfigHelper::ReadSection(j, "combat", [&](const JsonManager::json &jc) {
+          JsonConfigHelper::ReadValue(jc, "maxHP", config_.combat.maxHP);
+          JsonConfigHelper::ReadValue(jc, "hitInvincibilityDuration", config_.combat.hitInvincibilityDuration);
+          JsonConfigHelper::ReadValue(jc, "knockbackDuration", config_.combat.knockbackDuration);
+          JsonConfigHelper::ReadValue(jc, "knockbackSpeed", config_.combat.knockbackSpeed);
+          JsonConfigHelper::ReadValue(jc, "knockbackJumpForce", config_.combat.knockbackJumpForce);
+        });
 
-  // Movement
-  if (j.contains("movement")) {
-    const auto &jm = j["movement"];
-    config_.movement.moveSpeed =
-        jm.value("moveSpeed", config_.movement.moveSpeed);
-    config_.movement.gravity = jm.value("gravity", config_.movement.gravity);
-    config_.movement.gravityScale =
-        jm.value("gravityScale", config_.movement.gravityScale);
-    config_.movement.turnCooldown =
-        jm.value("turnCooldown", config_.movement.turnCooldown);
-    config_.movement.heightOffset =
-        jm.value("heightOffset", config_.movement.heightOffset);
-  }
-
-  // Combat
-  if (j.contains("combat")) {
-    const auto &jc = j["combat"];
-    config_.combat.maxHP = jc.value("maxHP", config_.combat.maxHP);
-    config_.combat.hitInvincibilityDuration = jc.value(
-        "hitInvincibilityDuration", config_.combat.hitInvincibilityDuration);
-    config_.combat.knockbackDuration =
-        jc.value("knockbackDuration", config_.combat.knockbackDuration);
-    config_.combat.knockbackSpeed =
-        jc.value("knockbackSpeed", config_.combat.knockbackSpeed);
-    config_.combat.knockbackJumpForce =
-        jc.value("knockbackJumpForce", config_.combat.knockbackJumpForce);
-  }
-
-  // Collider
-  if (j.contains("collider")) {
-    const auto &jc = j["collider"];
-    config_.collider.radius = jc.value("radius", config_.collider.radius);
-  }
+        JsonConfigHelper::ReadSection(j, "collider", [&](const JsonManager::json &jc) {
+          JsonConfigHelper::ReadValue(jc, "radius", config_.collider.radius);
+        });
+      });
 }
 
 void Enemy::SaveConfig(const std::string &filePath) {
@@ -529,36 +505,10 @@ void Enemy::OnCollision(GameObject *other) {
 
     // プレイヤーの前方攻撃ヒットボックス（AABB /
     // Sphere）と敵コライダーが実際に交差しているかを厳密に判定
-    bool isHitByAttack = false;
-    if (player->IsAttackHitboxActive() && player->GetAttackCollider() &&
-        GetCollider()) {
-      auto atkAABBs = player->GetAttackCollider()->GetWorldAABBs();
-      auto atkSpheres = player->GetAttackCollider()->GetWorldSpheres();
-      auto enemySpheres = GetCollider()->GetWorldSpheres();
-
-      for (const auto &box : atkAABBs) {
-        for (const auto &es : enemySpheres) {
-          if (Physics::Intersect(box, es)) {
-            isHitByAttack = true;
-            break;
-          }
-        }
-        if (isHitByAttack)
-          break;
-      }
-      if (!isHitByAttack) {
-        for (const auto &as : atkSpheres) {
-          for (const auto &es : enemySpheres) {
-            if (Physics::Intersect(as, es)) {
-              isHitByAttack = true;
-              break;
-            }
-          }
-          if (isHitByAttack)
-            break;
-        }
-      }
-    }
+    bool isHitByAttack =
+        player->IsAttackHitboxActive() && player->GetAttackCollider() &&
+        GetCollider() &&
+        player->GetAttackCollider()->Intersects(*GetCollider());
 
     if (isHitByAttack) {
       if (!player->TryConsumeMeleeHit(this)) {

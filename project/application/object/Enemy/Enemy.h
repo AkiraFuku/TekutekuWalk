@@ -324,13 +324,7 @@ private:
 
     Scene* scene_ = nullptr; // Enemyが所属するシーンへのポインタ
 
-    // 地面レイキャスト判定パラメータ
-    struct GroundRayParam {
-        float groundY = 0.0f;
-        float rayOffset = 1.0f;
-        const float minY = -10.0f;     // 地面の最低Y座標
-        const float kRayOffset = 2.0f; // レイの始点を上に持ち上げるオフセット
-    };
+    // 地面レイキャスト判定パラメータ（GameObject.h の共通定義を使用）
     GroundRayParam rayHitParam_;
     EnemyType enemyType_ = EnemyType::Normal;
     Vector3 initialRotationOffset_ = { 0.0f, 0.0f, 0.0f };

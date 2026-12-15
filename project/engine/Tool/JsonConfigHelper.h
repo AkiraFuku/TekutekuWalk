@@ -12,6 +12,26 @@ namespace F9Engine {
 namespace JsonConfigHelper {
 
 /// <summary>
+/// JSON オブジェクトから指定キーの値を型安全に読み込む（未存在時はデフォルト値を維持）
+/// </summary>
+template <typename T>
+void ReadValue(const JsonManager::json& obj, const char* key, T& outValue) {
+    if (obj.contains(key)) {
+        outValue = obj.value(key, outValue);
+    }
+}
+
+/// <summary>
+/// JSON オブジェクトから指定セクションが存在する場合のみコールバックを実行する
+/// </summary>
+template <typename Func>
+void ReadSection(const JsonManager::json& root, const char* sectionKey, Func&& onSection) {
+    if (root.contains(sectionKey)) {
+        onSection(root[sectionKey]);
+    }
+}
+
+/// <summary>
 /// 指定キー・パスから JSON を読み込み、成功時にコールバックを実行する
 /// </summary>
 template <typename Func>
@@ -19,7 +39,7 @@ bool LoadConfig(const std::string& cacheKey,
                 const std::string& filePath,
                 const std::string& logTag,
                 Func&& onLoad) {
-    auto* jsonMgr = JsonManager::GetInstance();
+    JsonManager* jsonMgr = JsonManager::GetInstance();
     if (!jsonMgr->Load(cacheKey, filePath)) {
         Logger::Log("[" + logTag + "] Could not open " + filePath +
                     ". Using default config.\n");

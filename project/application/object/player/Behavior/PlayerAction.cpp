@@ -38,7 +38,7 @@ void RapidFireAction::Execute(Player* player) {
     if (!gameScene) return;
 
     // 装備中の右手メイン武器スペックを参照
-    const auto& wSpec = PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
+    const MainWeaponSpec& wSpec = PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
 
     // クールダウンタイマー＆射撃姿勢タイマーをセット
     player->ResetShootCooldown();

@@ -26,7 +26,7 @@ void IPlayerState::Finalize(Player* player) {
 }
 
 void IPlayerState::HandleInput(Player* player, ICommand* command) {
-    if (auto* behavior = behaviorHolder_.Get()) {
+    if (IPlayerBehavior* behavior = behaviorHolder_.Get()) {
         behavior->HandleInput(player, command);
     }
 }

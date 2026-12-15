@@ -78,3 +78,26 @@ public:
 private:
     int inputDir_ = 0;
 };
+
+// 型安全なコマンドダウンキャスト用トレイト＆テンプレート
+template <typename TCommand>
+struct CommandTraits;
+
+template <> struct CommandTraits<MoveCommand>         { static constexpr CommandType kType = CommandType::Move; };
+template <> struct CommandTraits<JumpCommand>         { static constexpr CommandType kType = CommandType::Jump; };
+template <> struct CommandTraits<JumpHoldCommand>     { static constexpr CommandType kType = CommandType::JumpHold; };
+template <> struct CommandTraits<AttackCommand>       { static constexpr CommandType kType = CommandType::Attack; };
+template <> struct CommandTraits<AttackHoldCommand>   { static constexpr CommandType kType = CommandType::AttackHold; };
+template <> struct CommandTraits<DropWeaponCommand>   { static constexpr CommandType kType = CommandType::DropWeapon; };
+template <> struct CommandTraits<LockOnToggleCommand> { static constexpr CommandType kType = CommandType::LockOnToggle; };
+template <> struct CommandTraits<ShootCommand>        { static constexpr CommandType kType = CommandType::Shoot; };
+template <> struct CommandTraits<DashCommand>         { static constexpr CommandType kType = CommandType::Dash; };
+template <> struct CommandTraits<SlideCommand>        { static constexpr CommandType kType = CommandType::Slide; };
+
+template <typename TCommand>
+const TCommand* CommandCast(const ICommand* command) {
+    if (!command || command->GetType() != CommandTraits<TCommand>::kType) {
+        return nullptr;
+    }
+    return static_cast<const TCommand*>(command);
+}

@@ -10,6 +10,9 @@
     <Filter Include="application\Collision">
       <UniqueIdentifier>{1ed6e48c-34e8-4119-aaa1-8fae2fcc87c3}</UniqueIdentifier>
     </Filter>
+    <Filter Include="engine\collision">
+      <UniqueIdentifier>{b8c2a53e-47d1-4a92-9f4e-31a8c0e5d711}</UniqueIdentifier>
+    </Filter>
     <Filter Include="application\level">
       <UniqueIdentifier>{5aad223e-addd-4b02-b83e-5c51fcee2491}</UniqueIdentifier>
     </Filter>
@@ -436,6 +439,18 @@
     <ClCompile Include="application\object\player\Player.cpp">
       <Filter>application\object\player</Filter>
     </ClCompile>
+    <ClCompile Include="application\object\player\PlayerConfig.cpp">
+      <Filter>application\object\player</Filter>
+    </ClCompile>
+    <ClCompile Include="application\object\player\PlayerLockOn.cpp">
+      <Filter>application\object\player</Filter>
+    </ClCompile>
+    <ClCompile Include="application\object\player\PlayerDisposableWeapon.cpp">
+      <Filter>application\object\player</Filter>
+    </ClCompile>
+    <ClCompile Include="application\object\player\PlayerAnimator.cpp">
+      <Filter>application\object\player</Filter>
+    </ClCompile>
     <ClCompile Include="application\object\player\Behavior\PlayerState.cpp">
       <Filter>application\object\player\Behavior</Filter>
     </ClCompile>
@@ -513,8 +528,14 @@
     <ClCompile Include="application\level\InstancedBlockRenderer.cpp">
       <Filter>application\level</Filter>
     </ClCompile>
-    <ClCompile Include="application\Collision\Physics.cpp">
-      <Filter>application\Collision</Filter>
+    <ClCompile Include="engine\collision\ColliderComponent.cpp">
+      <Filter>engine\collision</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\collision\CollisionSystem.cpp">
+      <Filter>engine\collision</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\collision\Physics.cpp">
+      <Filter>engine\collision</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -787,6 +808,30 @@
     </ClInclude>
     <ClInclude Include="application\object\player\Player.h">
       <Filter>application\object\player</Filter>
+    </ClInclude>
+    <ClInclude Include="application\object\player\PlayerConfig.h">
+      <Filter>application\object\player</Filter>
+    </ClInclude>
+    <ClInclude Include="application\object\player\PlayerLockOn.h">
+      <Filter>application\object\player</Filter>
+    </ClInclude>
+    <ClInclude Include="application\object\player\PlayerDisposableWeapon.h">
+      <Filter>application\object\player</Filter>
+    </ClInclude>
+    <ClInclude Include="application\object\player\PlayerAnimator.h">
+      <Filter>application\object\player</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\collision\CollisionTypes.h">
+      <Filter>engine\collision</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\collision\ColliderComponent.h">
+      <Filter>engine\collision</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\collision\CollisionSystem.h">
+      <Filter>engine\collision</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\collision\Physics.h">
+      <Filter>engine\collision</Filter>
     </ClInclude>
     <ClInclude Include="application\object\player\Command.h">
       <Filter>application\object\player</Filter>

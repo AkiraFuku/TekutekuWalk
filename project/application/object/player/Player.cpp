@@ -24,6 +24,7 @@
 #include "collider.h"
 #include "imgui.h"
 #include "EditorManager.h"
+#include <functional>
 #include <numbers>
 
 using namespace F9Engine;
@@ -33,319 +34,15 @@ Player::Player() = default;
 Player::~Player() = default;
 
 void Player::LoadConfig(const std::string &filePath) {
-  auto jsonMgr = JsonManager::GetInstance();
-  if (!jsonMgr->Load("PlayerConfig", filePath)) {
-    Logger::Log("[Player] Could not open " + filePath +
-                ". Using default config.\n");
-    return;
-  }
-
-  const auto &j = jsonMgr->Get("PlayerConfig");
-
-  // Paths
-  if (j.contains("paths")) {
-    const auto &jp = j["paths"];
-    config_.paths.modelDir = jp.value("modelDir", config_.paths.modelDir);
-    config_.paths.modelFile = jp.value("modelFile", config_.paths.modelFile);
-    config_.paths.texture = jp.value("texture", config_.paths.texture);
-    config_.paths.hitSE = jp.value("hitSE", config_.paths.hitSE);
-    config_.paths.damageSE = jp.value("damageSE", config_.paths.damageSE);
-  }
-
-  // Movement
-  if (j.contains("movement")) {
-    const auto &jm = j["movement"];
-    config_.movement.walkSpeed =
-        jm.value("walkSpeed", config_.movement.walkSpeed);
-    config_.movement.dashSpeed =
-        jm.value("dashSpeed", config_.movement.dashSpeed);
-    config_.movement.gravity = jm.value("gravity", config_.movement.gravity);
-    config_.movement.jumpAcceleration =
-        jm.value("jumpAcceleration", config_.movement.jumpAcceleration);
-    config_.movement.coyoteDuration =
-        jm.value("coyoteDuration", config_.movement.coyoteDuration);
-    config_.movement.jumpBufferDuration =
-        jm.value("jumpBufferDuration", config_.movement.jumpBufferDuration);
-    config_.movement.maxSlopeCos =
-        jm.value("maxSlopeCos", config_.movement.maxSlopeCos);
-    config_.movement.maxStepHeight =
-        jm.value("maxStepHeight", config_.movement.maxStepHeight);
-    config_.movement.groundSnapDistance =
-        jm.value("groundSnapDistance", config_.movement.groundSnapDistance);
-    config_.movement.landingStaggerDuration = jm.value(
-        "landingStaggerDuration", config_.movement.landingStaggerDuration);
-    config_.movement.landingStaggerMinFallSpeed =
-        jm.value("landingStaggerMinFallSpeed",
-                 config_.movement.landingStaggerMinFallSpeed);
-    config_.movement.landingSpeedMultiplier = jm.value(
-        "landingSpeedMultiplier", config_.movement.landingSpeedMultiplier);
-  }
-
-  // Combat
-  if (j.contains("combat")) {
-    const auto &jc = j["combat"];
-    config_.combat.hitInvincibilityDuration = jc.value(
-        "hitInvincibilityDuration", config_.combat.hitInvincibilityDuration);
-    config_.combat.knockbackDuration =
-        jc.value("knockbackDuration", config_.combat.knockbackDuration);
-    config_.combat.knockbackSpeed =
-        jc.value("knockbackSpeed", config_.combat.knockbackSpeed);
-    config_.combat.knockbackJumpForce =
-        jc.value("knockbackJumpForce", config_.combat.knockbackJumpForce);
-  }
-
-  // Juice
-  if (j.contains("juice")) {
-    const auto &jj = j["juice"];
-    config_.juice.jumpStretchIntensity =
-        jj.value("jumpStretchIntensity", config_.juice.jumpStretchIntensity);
-    config_.juice.jumpStretchDuration =
-        jj.value("jumpStretchDuration", config_.juice.jumpStretchDuration);
-    config_.juice.landSquashIntensityMax = jj.value(
-        "landSquashIntensityMax", config_.juice.landSquashIntensityMax);
-    config_.juice.landSquashDuration =
-        jj.value("landSquashDuration", config_.juice.landSquashDuration);
-  }
-
-  // Collider
-  if (j.contains("collider")) {
-    const auto &jc = j["collider"];
-    config_.collider.radius = jc.value("radius", config_.collider.radius);
-    config_.collider.modelRadius =
-        jc.value("modelRadius", config_.collider.modelRadius);
-    config_.collider.heightOffset =
-        jc.value("heightOffset", config_.collider.heightOffset);
-    config_.collider.wallRayHeight =
-        jc.value("wallRayHeight", config_.collider.wallRayHeight);
-
-    if (jc.contains("head")) {
-      config_.collider.headOffsetY =
-          jc["head"].value("offsetY", config_.collider.headOffsetY);
-      config_.collider.headRadius =
-          jc["head"].value("radius", config_.collider.headRadius);
-    }
-    if (jc.contains("body")) {
-      config_.collider.bodyOffsetY =
-          jc["body"].value("offsetY", config_.collider.bodyOffsetY);
-      config_.collider.bodyRadius =
-          jc["body"].value("radius", config_.collider.bodyRadius);
-    }
-    if (jc.contains("attack")) {
-      const auto &ja = jc["attack"];
-      config_.collider.attackOffsetY =
-          ja.value("offsetY", config_.collider.attackOffsetY);
-      config_.collider.attackOffsetForward =
-          ja.value("offsetForward", config_.collider.attackOffsetForward);
-      config_.collider.attackRadius =
-          ja.value("radius", config_.collider.attackRadius);
-      if (ja.contains("halfSize") && ja["halfSize"].is_array() &&
-          ja["halfSize"].size() >= 3) {
-        config_.collider.attackHalfSize = {ja["halfSize"][0].get<float>(),
-                                           ja["halfSize"][1].get<float>(),
-                                           ja["halfSize"][2].get<float>()};
-      }
-    }
-  }
-
-  // Slide
-  if (j.contains("slide")) {
-    const auto &js = j["slide"];
-    config_.slide.duration = js.value("duration", config_.slide.duration);
-    config_.slide.initialSpeed =
-        js.value("initialSpeed", config_.slide.initialSpeed);
-    config_.slide.invincibilityAfter =
-        js.value("invincibilityAfter", config_.slide.invincibilityAfter);
-  }
-
-  // Hover
-  if (j.contains("hover")) {
-    const auto &jh = j["hover"];
-    config_.hover.maxDuration =
-        jh.value("maxDuration", config_.hover.maxDuration);
-    config_.hover.ascendSpeed =
-        jh.value("ascendSpeed", config_.hover.ascendSpeed);
-    config_.hover.maxTotalHeight =
-        jh.value("maxTotalHeight", config_.hover.maxTotalHeight);
-    config_.hover.holdTriggerDuration =
-        jh.value("holdTriggerDuration", config_.hover.holdTriggerDuration);
-    config_.hover.triggerMaxVelY =
-        jh.value("triggerMaxVelY", config_.hover.triggerMaxVelY);
-  }
-
-  // Guard
-  if (j.contains("guard")) {
-    const auto &jg = j["guard"];
-    config_.guard.maxDuration =
-        jg.value("maxDuration", config_.guard.maxDuration);
-    config_.guard.bashDuration =
-        jg.value("bashDuration", config_.guard.bashDuration);
-    config_.guard.bashSpeed = jg.value("bashSpeed", config_.guard.bashSpeed);
-    config_.guard.invincibilityAfter =
-        jg.value("invincibilityAfter", config_.guard.invincibilityAfter);
-  }
-
-  // AttackAction
-  if (j.contains("attackAction")) {
-    const auto &ja = j["attackAction"];
-    config_.attackAction.duration =
-        ja.value("duration", config_.attackAction.duration);
-    config_.attackAction.windupDuration =
-        ja.value("windupDuration", config_.attackAction.windupDuration);
-    config_.attackAction.rushDuration =
-        ja.value("rushDuration", config_.attackAction.rushDuration);
-    config_.attackAction.recoveryDuration =
-        ja.value("recoveryDuration", config_.attackAction.recoveryDuration);
-    config_.attackAction.rushSpeedMultiplier = ja.value(
-        "rushSpeedMultiplier", config_.attackAction.rushSpeedMultiplier);
-    config_.attackAction.invincibilityAfter =
-        ja.value("invincibilityAfter", config_.attackAction.invincibilityAfter);
-  }
-
-  // DashAttack
-  if (j.contains("dashAttack")) {
-    const auto &jda = j["dashAttack"];
-    config_.dashAttack.windupDuration =
-        jda.value("windupDuration", config_.dashAttack.windupDuration);
-    config_.dashAttack.rushDuration =
-        jda.value("rushDuration", config_.dashAttack.rushDuration);
-    config_.dashAttack.recoveryDuration =
-        jda.value("recoveryDuration", config_.dashAttack.recoveryDuration);
-    config_.dashAttack.rushSpeed =
-        jda.value("rushSpeed", config_.dashAttack.rushSpeed);
-    config_.dashAttack.invincibilityAfter =
-        jda.value("invincibilityAfter", config_.dashAttack.invincibilityAfter);
-  }
-
-  // RapidFire
-  if (j.contains("rapidFire")) {
-    const auto &jrf = j["rapidFire"];
-    config_.rapidFire.fireInterval =
-        jrf.value("fireInterval", config_.rapidFire.fireInterval);
-    config_.rapidFire.bulletSpeed =
-        jrf.value("bulletSpeed", config_.rapidFire.bulletSpeed);
-    config_.rapidFire.bulletSpreadY =
-        jrf.value("bulletSpreadY", config_.rapidFire.bulletSpreadY);
-    config_.rapidFire.maxHeat =
-        jrf.value("maxHeat", config_.rapidFire.maxHeat);
-    config_.rapidFire.heatPerShot =
-        jrf.value("heatPerShot", config_.rapidFire.heatPerShot);
-    config_.rapidFire.heatCoolRate =
-        jrf.value("heatCoolRate", config_.rapidFire.heatCoolRate);
-    config_.rapidFire.overheatCoolRate =
-        jrf.value("overheatCoolRate", config_.rapidFire.overheatCoolRate);
-  }
-
-  // DropThrough
-  if (j.contains("dropThrough")) {
-    const auto &jd = j["dropThrough"];
-    config_.dropThrough.duration =
-        jd.value("duration", config_.dropThrough.duration);
-    config_.dropThrough.downVelocity =
-        jd.value("downVelocity", config_.dropThrough.downVelocity);
-  }
+  LoadPlayerConfig(config_, filePath);
 }
 
 void Player::SaveConfig(const std::string &filePath) {
-  nlohmann::json j;
-
-  j["paths"] = {{"modelDir", config_.paths.modelDir},
-                {"modelFile", config_.paths.modelFile},
-                {"texture", config_.paths.texture},
-                {"hitSE", config_.paths.hitSE},
-                {"damageSE", config_.paths.damageSE}};
-
-  j["movement"] = {
-      {"walkSpeed", config_.movement.walkSpeed},
-      {"dashSpeed", config_.movement.dashSpeed},
-      {"gravity", config_.movement.gravity},
-      {"jumpAcceleration", config_.movement.jumpAcceleration},
-      {"coyoteDuration", config_.movement.coyoteDuration},
-      {"jumpBufferDuration", config_.movement.jumpBufferDuration},
-      {"maxSlopeCos", config_.movement.maxSlopeCos},
-      {"maxStepHeight", config_.movement.maxStepHeight},
-      {"groundSnapDistance", config_.movement.groundSnapDistance},
-      {"landingStaggerDuration", config_.movement.landingStaggerDuration},
-      {"landingStaggerMinFallSpeed",
-       config_.movement.landingStaggerMinFallSpeed},
-      {"landingSpeedMultiplier", config_.movement.landingSpeedMultiplier}};
-
-  j["combat"] = {
-      {"hitInvincibilityDuration", config_.combat.hitInvincibilityDuration},
-      {"knockbackDuration", config_.combat.knockbackDuration},
-      {"knockbackSpeed", config_.combat.knockbackSpeed},
-      {"knockbackJumpForce", config_.combat.knockbackJumpForce}};
-
-  j["juice"] = {
-      {"jumpStretchIntensity", config_.juice.jumpStretchIntensity},
-      {"jumpStretchDuration", config_.juice.jumpStretchDuration},
-      {"landSquashIntensityMax", config_.juice.landSquashIntensityMax},
-      {"landSquashDuration", config_.juice.landSquashDuration}};
-
-  j["collider"] = {
-      {"radius", config_.collider.radius},
-      {"modelRadius", config_.collider.modelRadius},
-      {"heightOffset", config_.collider.heightOffset},
-      {"wallRayHeight", config_.collider.wallRayHeight},
-      {"head",
-       {{"offsetY", config_.collider.headOffsetY},
-        {"radius", config_.collider.headRadius}}},
-      {"body",
-       {{"offsetY", config_.collider.bodyOffsetY},
-        {"radius", config_.collider.bodyRadius}}},
-      {"attack",
-       {{"offsetY", config_.collider.attackOffsetY},
-        {"offsetForward", config_.collider.attackOffsetForward},
-        {"radius", config_.collider.attackRadius},
-        {"halfSize",
-         {config_.collider.attackHalfSize.x, config_.collider.attackHalfSize.y,
-          config_.collider.attackHalfSize.z}}}}};
-
-  j["slide"] = {{"duration", config_.slide.duration},
-                {"initialSpeed", config_.slide.initialSpeed},
-                {"invincibilityAfter", config_.slide.invincibilityAfter}};
-
-  j["hover"] = {{"maxDuration", config_.hover.maxDuration},
-                {"ascendSpeed", config_.hover.ascendSpeed},
-                {"maxTotalHeight", config_.hover.maxTotalHeight},
-                {"holdTriggerDuration", config_.hover.holdTriggerDuration},
-                {"triggerMaxVelY", config_.hover.triggerMaxVelY}};
-
-  j["guard"] = {{"maxDuration", config_.guard.maxDuration},
-                {"bashDuration", config_.guard.bashDuration},
-                {"bashSpeed", config_.guard.bashSpeed},
-                {"invincibilityAfter", config_.guard.invincibilityAfter}};
-
-  j["attackAction"] = {
-      {"duration", config_.attackAction.duration},
-      {"windupDuration", config_.attackAction.windupDuration},
-      {"rushDuration", config_.attackAction.rushDuration},
-      {"recoveryDuration", config_.attackAction.recoveryDuration},
-      {"rushSpeedMultiplier", config_.attackAction.rushSpeedMultiplier},
-      {"invincibilityAfter", config_.attackAction.invincibilityAfter}};
-
-  j["dashAttack"] = {
-      {"windupDuration", config_.dashAttack.windupDuration},
-      {"rushDuration", config_.dashAttack.rushDuration},
-      {"recoveryDuration", config_.dashAttack.recoveryDuration},
-      {"rushSpeed", config_.dashAttack.rushSpeed},
-      {"invincibilityAfter", config_.dashAttack.invincibilityAfter}};
-
-  j["rapidFire"] = {{"fireInterval", config_.rapidFire.fireInterval},
-                    {"bulletSpeed", config_.rapidFire.bulletSpeed},
-                    {"bulletSpreadY", config_.rapidFire.bulletSpreadY},
-                    {"maxHeat", config_.rapidFire.maxHeat},
-                    {"heatPerShot", config_.rapidFire.heatPerShot},
-                    {"heatCoolRate", config_.rapidFire.heatCoolRate},
-                    {"overheatCoolRate", config_.rapidFire.overheatCoolRate}};
-
-  j["dropThrough"] = {{"duration", config_.dropThrough.duration},
-                      {"downVelocity", config_.dropThrough.downVelocity}};
-
-  JsonManager::GetInstance()->Save(filePath, j);
+  SavePlayerConfig(config_, filePath);
 }
 
 void Player::ApplyColliderConfig() {
-  if (auto *col = GetCollider()) {
+  if (Collider *col = GetCollider()) {
     col->Initialize(this, config_.collider.radius);
     col->SetOffset({0.0f, 0.0f, 0.0f});
     col->ClearSpheres();
@@ -398,26 +95,7 @@ void Player::Initialize() {
   ApplyCustomEquipment();
 
   // 左手用・使い捨て武器モデル＆投げ捨て演出用モデルの初期化
-  disposableWeaponObject_ = std::make_unique<Object3d>();
-  disposableWeaponObject_->Initialize();
-  disposableWeaponObject_->SetModel("PlayerMachineGunBox");
-  disposableWeaponObject_->SetTexture("resources/white.png");
-  disposableWeaponObject_->SetEnableLighting(true);
-  disposableWeaponObject_->SetModelColor({0.95f, 0.55f, 0.15f, 1.0f});
-  disposableWeaponObject_->SetScale({0.17f, 0.19f, 0.52f});
-
-  discardedWeaponObject_ = std::make_unique<Object3d>();
-  discardedWeaponObject_->Initialize();
-  discardedWeaponObject_->SetModel("PlayerMachineGunBox");
-  discardedWeaponObject_->SetTexture("resources/white.png");
-  discardedWeaponObject_->SetEnableLighting(true);
-  discardedWeaponObject_->SetModelColor({0.95f, 0.55f, 0.15f, 1.0f});
-  discardedWeaponObject_->SetScale({0.17f, 0.19f, 0.52f});
-  /*   animation = std::make_unique<Animation>();
-
-     animation->Initialize(config_.paths.modelDir, config_.paths.modelFile);
-     animation->SetCurrentTime(0.0f);
-     object_->SetAnimations(animation.get());*/
+  disposableWeapon_.Initialize();
 
   railMover_ = std::make_unique<RailMover>();
 
@@ -427,7 +105,7 @@ void Player::Initialize() {
   InitializeRays();
 
   // コライダーの初期化
-  auto collider = std::make_unique<Collider>();
+  std::unique_ptr<Collider> collider = std::make_unique<Collider>();
   SetCollider(std::move(collider));
   attackCollider_ = std::make_unique<Collider>();
 
@@ -441,21 +119,8 @@ void Player::Initialize() {
   hitSE_ = Audio::GetInstance()->LoadAudio(config_.paths.hitSE);
   damageSE_ = Audio::GetInstance()->LoadAudio(config_.paths.damageSE);
 
-  // ロックオンカーソル（4辺ブラケットスプライト）の初期化
-  for (int i = 0; i < 4; ++i) {
-    lockOnCursorBrackets_[i] = std::make_unique<Sprite>();
-    lockOnCursorBrackets_[i]->Initialize("resources/white.png");
-    lockOnCursorBrackets_[i]->SetAnchorPoint({0.5f, 0.5f});
-    lockOnCursorBrackets_[i]->SetSize({18.0f, 3.5f});
-    lockOnCursorBrackets_[i]->SetColor({0.2f, 0.95f, 1.0f, 0.95f});
-  }
-
-  // ロックオン攻撃可能時のマウス左ボタンマーク用スプライト初期化
-  for (int i = 0; i < 4; ++i) {
-    lockOnMouseParts_[i] = std::make_unique<Sprite>();
-    lockOnMouseParts_[i]->Initialize("resources/white.png");
-    lockOnMouseParts_[i]->SetAnchorPoint({0.5f, 0.5f});
-  }
+  // ロックオンカーソル＆マウスアイコンUIの初期化
+  lockOn_.Initialize();
 }
 void Player::Update() {
   //   if (!isActive_) return;
@@ -521,7 +186,8 @@ void Player::Update() {
 
   // マシンガン熱量冷却・オーバーヒート解除
   if (shootHeat_ > 0.0f) {
-    const auto &wSpec = PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
+    const MainWeaponSpec &wSpec =
+        PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
     if (isShootOverheated_) {
       shootHeat_ -= config_.rapidFire.overheatCoolRate * deltaTime_;
       if (shootHeat_ <= 0.0f) {
@@ -620,7 +286,7 @@ void Player::Update() {
 void Player::UpdateTransform() {
   RayCastUpdate();
   UpdateRailPath();
-  if (auto *col = GetCollider()) {
+  if (Collider *col = GetCollider()) {
     col->Update();
   }
   if (attackCollider_) {
@@ -629,8 +295,8 @@ void Player::UpdateTransform() {
 }
 
 void Player::Draw() {
-  auto drawDebugColliders = [this]() {
-    if (auto *col = GetCollider()) {
+  std::function<void()> drawDebugColliders = [this]() {
+    if (Collider *col = GetCollider()) {
       col->Draw();
     }
     if (attackCollider_ && IsAttackHitboxActive()) {
@@ -651,7 +317,8 @@ void Player::Draw() {
   if (weaponObject_) {
     weaponObject_->Draw();
   }
-  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
+  const LegPartSpec &legSpec =
+      PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
   if (legSpec.useCustomModel) {
     if (rightFootArmorObj_) {
       rightFootArmorObj_->Draw();
@@ -660,12 +327,7 @@ void Player::Draw() {
       leftFootArmorObj_->Draw();
     }
   }
-  if (disposableWeaponObject_ && HasDisposableWeapon()) {
-    disposableWeaponObject_->Draw();
-  }
-  if (discardedWeaponObject_ && discardedWeapon_.isActive) {
-    discardedWeaponObject_->Draw();
-  }
+  disposableWeapon_.Draw();
   drawDebugColliders();
 }
 
@@ -727,7 +389,8 @@ void Player::Move(float ratio) {
   if (IsLandingStaggered() || IsShootingStance()) {
     isDashing_ = false;
   }
-  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
+  const LegPartSpec &legSpec =
+      PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
   float speed = isDashing_
                     ? (config_.movement.dashSpeed * legSpec.dashSpeedMult)
                     : (config_.movement.walkSpeed * legSpec.walkSpeedMult);
@@ -763,7 +426,8 @@ bool Player::TryExecuteWallJump() {
     return false;
   }
 
-  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
+  const LegPartSpec &legSpec =
+      PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
   int kickDir = -wallContactDir_;
   SetFacingDirection(kickDir);
   jumpStartY_ = worldY_;
@@ -788,11 +452,7 @@ bool Player::TryExecuteWallJump() {
       GetWorldPosition() + wallDirVec * (config_.collider.modelRadius * 0.8f);
   GpuParticleManager::GetInstance()->Emit("PlayerDash", emitPos, wallDirVec);
 
-  if (auto *state = stateHolder_.Get()) {
-    if (auto factory = state->GetFactory()) {
-      state->ChangeBehavior(this, factory->CreateBehavior(BehaviorType::Jump));
-    }
-  }
+  TransitionBehavior(BehaviorType::Jump);
   return true;
 }
 
@@ -801,7 +461,8 @@ bool Player::TryExecuteBufferedJump() {
     return false;
   }
 
-  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
+  const LegPartSpec &legSpec =
+      PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
 
   // 接地中、または崖を踏み外した直後（コヨーテタイム中）ならジャンプ許可
   bool canGroundJump = isGrounded_ || (coyoteTimer_ > 0.0f && !isJumping_);
@@ -821,12 +482,7 @@ bool Player::TryExecuteBufferedJump() {
                          config_.juice.jumpStretchDuration);
     GpuParticleManager::GetInstance()->Emit("PlayerDash", GetWorldPosition(),
                                             {0.0f, -1.0f, 0.0f});
-    if (auto *state = stateHolder_.Get()) {
-      if (auto factory = state->GetFactory()) {
-        state->ChangeBehavior(this,
-                              factory->CreateBehavior(BehaviorType::Jump));
-      }
-    }
+    TransitionBehavior(BehaviorType::Jump);
     return true;
   }
 
@@ -874,12 +530,7 @@ bool Player::TryExecuteBufferedJump() {
         config_.juice.jumpStretchDuration); // ジャンプ縦伸び発動！
 
     // ジャンプビヘイビアへ遷移
-    if (auto *state = stateHolder_.Get()) {
-      if (auto factory = state->GetFactory()) {
-        state->ChangeBehavior(this,
-                              factory->CreateBehavior(BehaviorType::Jump));
-      }
-    }
+    TransitionBehavior(BehaviorType::Jump);
     return true;
   }
 }
@@ -887,7 +538,8 @@ bool Player::TryExecuteBufferedJump() {
 void Player::Attack() {}
 
 void Player::ConsumeHoverEnergy(float deltaTime) {
-  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
+  const LegPartSpec &legSpec =
+      PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
   float maxDur = config_.hover.maxDuration * legSpec.hoverDurationMult;
   if (maxDur > 0.0f) {
     hoverEnergy_.Consume(deltaTime / maxDur);
@@ -903,7 +555,8 @@ bool Player::IsHoverConditionMet() const {
   if (hoverEnergy_.IsEmpty()) {
     return false;
   }
-  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
+  const LegPartSpec &legSpec =
+      PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
   if ((worldY_ - jumpStartY_) >= config_.hover.maxTotalHeight * legSpec.hoverAscendMult) {
     return false;
   }
@@ -925,22 +578,24 @@ void Player::UpdateRailPath() {
   Vector3 railPos = railMover_->GetCurrentPosition();
   Vector3 railDir = railMover_->GetCurrentDirection();
 
-  Vector3 finalPos = {railPos.x, worldY_ + squashGroundedOffsetY_ + animBounceOffsetY_, railPos.z};
+  Vector3 finalPos = {
+      railPos.x,
+      worldY_ + animator_.GetSquashGroundedOffsetY() + animator_.GetBounceOffsetY(),
+      railPos.z};
   finalPos = Add(finalPos, wallPushOffset_);
   object_->SetTranslate(finalPos);
 
-  // ロックオン中（ステップ・攻撃・ノックバック中以外）は、内部の向き(GetMoveDirection)もロックオン先と一致させる
-  // これにより「後ろに下がって離れた直後の攻撃・ステップ」が顔の向きと逆方向になるのを防ぐ
+  Enemy *lockedTarget = lockOn_.GetLockedTarget();
   const bool isActionLocked =
-      isDashStepActive_ || isAttackAnimActive_ || isDashAttackActive_ || isKnockback_;
-  if (!isActionLocked && lockedTarget_ && !lockedTarget_->IsDead()) {
-    Vector3 toTarget = lockedTarget_->GetWorldPosition() - finalPos;
+      isDashStepActive_ || animator_.IsAttackAnimActive() ||
+      isDashAttackActive_ || isKnockback_;
+  if (!isActionLocked && lockedTarget && !lockedTarget->IsDead()) {
+    Vector3 toTarget = lockedTarget->GetWorldPosition() - finalPos;
     float dot = toTarget.x * railDir.x + toTarget.z * railDir.z;
     int lockDir = (dot >= 0.0f) ? 1 : -1;
     SetFacingDirection(lockDir);
   }
 
-  // ノックバック中は向きを変更せず直前の向きを固定
   if (!isKnockback_) {
     float currentFrameAngle = 0.0f;
     if (Length(railDir) > 0.001f) {
@@ -953,106 +608,68 @@ void Player::UpdateRailPath() {
     currentAngle_ = currentFrameAngle;
   }
 
-  // ロックオン中はターゲット方向へ滑らかに顔（正面）と上下視線を向ける
-  // ただしステップ・近接攻撃中は、アクションの向き(currentAngle_)と顔の向きを一致させる
-  if (!isDisplayAngleInitialized_) {
-    displayAngle_ = currentAngle_;
-    isDisplayAngleInitialized_ = true;
-  }
+  const bool isLookLocked =
+      isDashStepActive_ || animator_.IsAttackAnimActive() || isKnockback_;
+  animator_.UpdateLookAngles(currentAngle_, finalPos, lockedTarget,
+                             isLookLocked, deltaTime_);
+  const float displayAngle = animator_.GetDisplayAngle();
+  const float lockOnLookPitch = animator_.GetLockOnLookPitch();
 
-  float targetYaw = currentAngle_;
-  float targetPitch = 0.0f;
-  if (!isDashStepActive_ && !isAttackAnimActive_ &&
-      lockedTarget_ && !lockedTarget_->IsDead() && !isKnockback_) {
-    Vector3 toTarget = lockedTarget_->GetWorldPosition() - finalPos;
-    float horizDist = std::sqrt(toTarget.x * toTarget.x + toTarget.z * toTarget.z);
-    if (horizDist > 0.001f) {
-      targetYaw = std::atan2(toTarget.x, toTarget.z);
-      targetPitch = std::clamp(std::atan2(-toTarget.y, horizDist) * 0.5f, -0.35f, 0.35f);
-    }
-  }
-
-  const float twoPi = 2.0f * std::numbers::pi_v<float>;
-  float angleDiff = std::fmod(targetYaw - displayAngle_, twoPi);
-  if (angleDiff > std::numbers::pi_v<float>) {
-    angleDiff -= twoPi;
-  } else if (angleDiff < -std::numbers::pi_v<float>) {
-    angleDiff += twoPi;
-  }
-  const float lookT = 1.0f - std::exp(-14.0f * deltaTime_);
-  displayAngle_ += angleDiff * lookT;
-  lockOnLookPitch_ += (targetPitch - lockOnLookPitch_) * lookT;
-
-  object_->SetRotate({animLeanPitch_ + lockOnLookPitch_, displayAngle_, animRollZ_});
+  object_->SetRotate({animator_.GetLeanPitch() + lockOnLookPitch, displayAngle,
+                      animator_.GetRollZ()});
   object_->Update();
 
   // 右手武器（アームキャノン）モデルの置き換え追従更新
-  Vector3 forward = {std::sin(displayAngle_), 0.0f, std::cos(displayAngle_)};
-  Vector3 rightVec = {std::cos(displayAngle_), 0.0f, -std::sin(displayAngle_)};
-  auto rotateLocalOffset = [&](const Vector3 &local) -> Vector3 {
+  Vector3 forward = {std::sin(displayAngle), 0.0f, std::cos(displayAngle)};
+  Vector3 rightVec = {std::cos(displayAngle), 0.0f, -std::sin(displayAngle)};
+  std::function<Vector3(const Vector3 &)> rotateLocalOffset =
+      [&](const Vector3 &local) -> Vector3 {
     return rightVec * local.x + Vector3{0.0f, local.y, 0.0f} + forward * local.z;
   };
 
+  const EulerTransform &rightHandAnim = animator_.GetRightHandAnim();
+  const EulerTransform &leftHandAnim = animator_.GetLeftHandAnim();
+  const EulerTransform &rightFootAnim = animator_.GetRightFootAnim();
+  const EulerTransform &leftFootAnim = animator_.GetLeftFootAnim();
+
   if (weaponObject_) {
-    const auto &wSpec = PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
+    const MainWeaponSpec &wSpec =
+        PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
     Vector3 rightHandPos = object_->GetSubPartWorldPosition("RightHand") +
-                           rotateLocalOffset(rightHandAnim_.translate);
-    const Vector3 &offset = IsShootingStance() ? wSpec.handOffsetShooting : wSpec.handOffsetIdle;
+                           rotateLocalOffset(rightHandAnim.translate);
+    const Vector3 &offset =
+        IsShootingStance() ? wSpec.handOffsetShooting : wSpec.handOffsetIdle;
     weaponObject_->SetTranslate(rightHandPos + rotateLocalOffset(offset));
-    weaponObject_->SetRotate(
-        {rightHandAnim_.rotate.x + lockOnLookPitch_, displayAngle_, rightHandAnim_.rotate.z});
+    weaponObject_->SetRotate({rightHandAnim.rotate.x + lockOnLookPitch,
+                              displayAngle, rightHandAnim.rotate.z});
     weaponObject_->Update();
   }
 
   // 両足パーツの置き換え追従更新（カスタム足モデル使用時のみ）
-  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
+  const LegPartSpec &legSpec =
+      PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
   if (legSpec.useCustomModel && rightFootArmorObj_ && leftFootArmorObj_) {
     Vector3 rFootPos = object_->GetSubPartWorldPosition("RightFoot") +
-                       rotateLocalOffset(rightFootAnim_.translate + legSpec.footOffset);
+                       rotateLocalOffset(rightFootAnim.translate + legSpec.footOffset);
     rightFootArmorObj_->SetTranslate(rFootPos);
     rightFootArmorObj_->SetRotate(
-        {rightFootAnim_.rotate.x, displayAngle_, rightFootAnim_.rotate.z});
+        {rightFootAnim.rotate.x, displayAngle, rightFootAnim.rotate.z});
     rightFootArmorObj_->Update();
 
     Vector3 lFootPos = object_->GetSubPartWorldPosition("LeftFoot") +
-                       rotateLocalOffset(leftFootAnim_.translate + legSpec.footOffset);
+                       rotateLocalOffset(leftFootAnim.translate + legSpec.footOffset);
     leftFootArmorObj_->SetTranslate(lFootPos);
     leftFootArmorObj_->SetRotate(
-        {leftFootAnim_.rotate.x, displayAngle_, leftFootAnim_.rotate.z});
+        {leftFootAnim.rotate.x, displayAngle, leftFootAnim.rotate.z});
     leftFootArmorObj_->Update();
   }
 
-  // 左手・使い捨て武器モデルの追従更新
-  if (disposableWeaponObject_ && HasDisposableWeapon()) {
-    Vector3 leftHandPos = object_->GetSubPartWorldPosition("LeftHand");
-    Vector3 forward = {std::sin(displayAngle_), 0.0f, std::cos(displayAngle_)};
-    bool isFiringDisposable = (disposableWeapon_.recoilTimer > 0.0f);
-    float forwardOffset = isFiringDisposable ? 0.26f : 0.16f;
-    float verticalOffset = isFiringDisposable ? 0.02f : -0.04f;
-    disposableWeaponObject_->SetTranslate(leftHandPos + forward * forwardOffset +
-                                          Vector3{0.0f, verticalOffset, 0.0f});
-    disposableWeaponObject_->SetRotate(
-        {leftHandAnim_.rotate.x + lockOnLookPitch_, displayAngle_, leftHandAnim_.rotate.z});
-    disposableWeaponObject_->Update();
-  }
+  // 左手・使い捨て武器＆投げ捨てモデルの追従更新
+  disposableWeapon_.UpdateVisualTransform(object_.get(), leftHandAnim,
+                                          displayAngle, lockOnLookPitch);
 
-  // 投げ捨てた使い捨て武器モデルの更新
-  if (discardedWeaponObject_ && discardedWeapon_.isActive) {
-    float t = std::clamp(discardedWeapon_.timer /
-                             (std::max)(discardedWeapon_.duration, 0.001f),
-                         0.0f, 1.0f);
-    float scaleFactor = (t > 0.6f) ? (1.0f - (t - 0.6f) / 0.4f) : 1.0f;
-    discardedWeaponObject_->SetTranslate(discardedWeapon_.position);
-    discardedWeaponObject_->SetRotate(discardedWeapon_.rotate);
-    discardedWeaponObject_->SetScale(
-        {discardedWeapon_.baseScale.x * scaleFactor,
-         discardedWeapon_.baseScale.y * scaleFactor,
-         discardedWeapon_.baseScale.z * scaleFactor});
-    discardedWeaponObject_->Update();
-  }
-
-  // コライダーの回転（Quaternion）とワールド座標の同期（オフセットや半径の初期設定はApplyColliderConfigで1回のみ実施）
-  if (auto *col = GetCollider()) {
+  // コライダーの回転（Quaternion）とワールド座標の同期
+  if (Collider *col = GetCollider()) {
     col->SetRotation(EulerToQuaternion({0.0f, currentAngle_, 0.0f}));
     col->Update();
   }
@@ -1067,7 +684,7 @@ void Player::UpdateRailPath() {
 }
 
 void Player::CheckGroundCollision() {
-  auto floorRay = GetRayInfo("Floor");
+  const CollisionRayInfo *floorRay = GetRayInfo("Floor");
   bool hitFloor = floorRay && floorRay->isColide;
 
   float playerBottomY = worldY_ - config_.collider.heightOffset;
@@ -1242,7 +859,7 @@ void Player::InitializeRays() {
 }
 
 const CollisionRayInfo *Player::GetRayInfo(const std::string &name) const {
-  for (const auto &rayInfo : rayList_) {
+  for (const CollisionRayInfo &rayInfo : rayList_) {
     if (rayInfo.name == name) {
       return &rayInfo;
     }
@@ -1298,9 +915,9 @@ void Player::UpdateRayCollisions() {
           sweepRay.origin = {prevPos.x, prevSafeWorldY_ + checkOffsets[h],
                              prevPos.z};
           sweepRay.diff = Multiply(sweepLen, sweepDir3);
-          auto sweepHits = Physics::RaycastAll(sweepRay, triangles, 1000.0f,
-                                               CollisionLayer::All);
-          for (const auto &hit : sweepHits) {
+          std::vector<RaycastHit> sweepHits = Physics::RaycastAll(
+              sweepRay, triangles, 1000.0f, CollisionLayer::All);
+          for (const RaycastHit &hit : sweepHits) {
             if (hit.triangle.isOneway) {
               continue;
             }
@@ -1341,7 +958,7 @@ void Player::UpdateRayCollisions() {
 
   // ─── Phase 1: 壁レイ（FrontWall / BackWall / LeftWall / RightWall）の判定
   // ───
-  for (auto &rayInfo : rayList_) {
+  for (CollisionRayInfo &rayInfo : rayList_) {
     if (rayInfo.name == "Floor")
       continue;
 
@@ -1378,9 +995,10 @@ void Player::UpdateRayCollisions() {
       for (int h = 0; h < checkCount; ++h) {
         Ray multiRay = rayInfo.ray;
         multiRay.origin.y = center.y + checkOffsets[h];
-        auto hits = Physics::RaycastAll(multiRay, triangles, 1000.0f,
-                                        CollisionLayer::All);
-        for (const auto &hit : hits) {
+        std::vector<RaycastHit> hits =
+            Physics::RaycastAll(multiRay, triangles, 1000.0f,
+                                CollisionLayer::All);
+        for (const RaycastHit &hit : hits) {
           if (hit.triangle.isOneway) {
             continue; // 壁レイはすり抜け足場を無視
           }
@@ -1434,8 +1052,8 @@ void Player::UpdateRayCollisions() {
   // 以下の上面があり、かつその上の胸高さに壁がなければ段差として登る
   if (isGrounded_ && !isJumping_ && !triangles.empty() && moveDir != 0) {
     bool isSideWallBlocked = false;
-    const auto *lw = GetRayInfo("LeftWall");
-    const auto *rw = GetRayInfo("RightWall");
+    const CollisionRayInfo *lw = GetRayInfo("LeftWall");
+    const CollisionRayInfo *rw = GetRayInfo("RightWall");
     if ((lw && lw->isColide &&
          lw->distance <= (config_.collider.modelRadius + 0.08f)) ||
         (rw && rw->isColide &&
@@ -1511,8 +1129,8 @@ void Player::UpdateRayCollisions() {
   if (!isGrounded_) {
     const float wallCheckDist =
         config_.collider.modelRadius + config_.wallJump.wallCheckMargin;
-    const auto *fw = GetRayInfo("FrontWall");
-    const auto *bw = GetRayInfo("BackWall");
+    const CollisionRayInfo *fw = GetRayInfo("FrontWall");
+    const CollisionRayInfo *bw = GetRayInfo("BackWall");
     bool hitFront = fw && fw->isColide && fw->distance <= wallCheckDist;
     bool hitBack = bw && bw->isColide && bw->distance <= wallCheckDist;
     if (hitFront && hitBack) {
@@ -1533,7 +1151,7 @@ void Player::UpdateRayCollisions() {
       config_.movement.maxStepHeight +
       0.35f; // 頭上の天井や高い壁の上面を拾わない安全な高さ
 
-  for (auto &rayInfo : rayList_) {
+  for (CollisionRayInfo &rayInfo : rayList_) {
     if (rayInfo.name != "Floor")
       continue;
 
@@ -1548,9 +1166,10 @@ void Player::UpdateRayCollisions() {
     rayInfo.ray.diff = {0.0f, -15.0f, 0.0f};
 
     if (!triangles.empty()) {
-      auto hits = Physics::RaycastAll(rayInfo.ray, triangles, 1000.0f,
-                                      CollisionLayer::All);
-      for (const auto &hit : hits) {
+      std::vector<RaycastHit> hits =
+          Physics::RaycastAll(rayInfo.ray, triangles, 1000.0f,
+                              CollisionLayer::All);
+      for (const RaycastHit &hit : hits) {
         if (hit.normal.y <= 0.0f) {
           continue;
         }
@@ -1585,7 +1204,7 @@ void Player::UpdateRayCollisions() {
   }
 
   // 急斜面への前進阻止
-  auto floorRayCheck = GetRayInfo("Floor");
+  const CollisionRayInfo *floorRayCheck = GetRayInfo("Floor");
   if (floorRayCheck && floorRayCheck->isColide &&
       floorRayCheck->hitNormal.y < config_.movement.maxSlopeCos &&
       floorRayCheck->hitNormal.y > 0.0f) {
@@ -1600,7 +1219,7 @@ void Player::UpdateRayCollisions() {
   }
 
   // 地面判定の更新
-  auto floorRay = GetRayInfo("Floor");
+  const CollisionRayInfo *floorRay = GetRayInfo("Floor");
   if (floorRay) {
     SetRayHit(floorRay->isColide);
     SetRayHitDistance(floorRay->distance);
@@ -1625,13 +1244,13 @@ void Player::HandleInput() {
     return;
   }
 
-  auto commands = inputHandler_->HandleInput();
-  for (auto &command : commands) {
+  std::vector<std::unique_ptr<ICommand>> commands = inputHandler_->HandleInput();
+  for (std::unique_ptr<ICommand> &command : commands) {
     if (command && command->GetType() == CommandType::LockOnToggle) {
       ToggleManualLockOn();
       continue;
     }
-    if (auto *state = stateHolder_.Get()) {
+    if (IPlayerState *state = stateHolder_.Get()) {
       state->HandleInput(this, command.get());
     }
   }
@@ -1703,12 +1322,7 @@ void Player::TakeDamage(int knockbackDirection) {
     }
 
     // アタック中などの特殊状態を解除して通常行動に戻す
-    if (auto *state = stateHolder_.Get()) {
-      if (state->GetFactory()) {
-        state->ChangeBehavior(
-            this, state->GetFactory()->CreateBehavior(BehaviorType::Root));
-      }
-    }
+    TransitionBehavior(BehaviorType::Root);
   }
 }
 
@@ -1756,7 +1370,7 @@ void Player::ImGuiDrawDebugInfo() {
 
   ImGui::Text("Base State: %s", stateHolder_.GetName());
 
-  if (auto *behavior = GetBehavior()) {
+  if (IPlayerBehavior *behavior = GetBehavior()) {
     ImGui::Text("Behavior: %s", behavior->GetName());
   } else {
     ImGui::Text("Behavior: None");
@@ -1973,7 +1587,7 @@ void Player::ImGuiDrawDebugInfo() {
 
   ImGui::Separator();
   ImGui::Text("--- Raycast Info ---");
-  for (const auto &rayInfo : rayList_) {
+  for (const CollisionRayInfo &rayInfo : rayList_) {
     if (rayInfo.isColide) {
       ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f), "[%s] Hit! Dist: %.2f",
                          rayInfo.name.c_str(), rayInfo.distance);
@@ -1994,9 +1608,19 @@ void Player::ChangeState(std::unique_ptr<IPlayerState> newState) {
 }
 
 void Player::ChangeBehavior(std::unique_ptr<IPlayerBehavior> newBehavior) {
-  if (auto *state = stateHolder_.Get()) {
+  if (IPlayerState *state = stateHolder_.Get()) {
     state->ChangeBehavior(this, std::move(newBehavior));
   }
+}
+
+bool Player::TransitionBehavior(BehaviorType type) {
+  if (IPlayerState *state = stateHolder_.Get()) {
+    if (IPlayerFactory *factory = state->GetFactory()) {
+      state->ChangeBehavior(this, factory->CreateBehavior(type));
+      return true;
+    }
+  }
+  return false;
 }
 
 void Player::OnCollision(GameObject *other) {
@@ -2068,7 +1692,7 @@ const char *Player::GetStateName() const {
 }
 
 const char *Player::GetBehaviorName() const {
-  const auto *behavior = GetBehavior();
+  const IPlayerBehavior *behavior = GetBehavior();
   return behavior ? behavior->GetName() : "NoBehavior";
 }
 
@@ -2086,7 +1710,7 @@ bool Player::IsAttackHitboxActive() const {
 }
 
 bool Player::IsAttacking() const {
-  if (const auto *behavior = GetBehavior()) {
+  if (const IPlayerBehavior *behavior = GetBehavior()) {
     return behavior->IsAttacking();
   }
   return false;
@@ -2096,36 +1720,11 @@ bool Player::TryConsumeMeleeHit(Enemy *candidate) {
   if (hasHitCurrentMeleeAttack_ || !candidate) {
     return false;
   }
+  Enemy *lockedTarget = lockOn_.GetLockedTarget();
   // ロックオン対象が生存していて攻撃ヒットボックス内にいる場合、他ターゲットにヒット枠を譲らせる
-  if (lockedTarget_ && !lockedTarget_->IsDead() && candidate != lockedTarget_ &&
-      attackCollider_ && lockedTarget_->GetCollider()) {
-    auto atkAABBs = attackCollider_->GetWorldAABBs();
-    auto atkSpheres = attackCollider_->GetWorldSpheres();
-    auto lockSpheres = lockedTarget_->GetCollider()->GetWorldSpheres();
-    bool lockInRange = false;
-    for (const auto &box : atkAABBs) {
-      for (const auto &es : lockSpheres) {
-        if (Physics::Intersect(box, es)) {
-          lockInRange = true;
-          break;
-        }
-      }
-      if (lockInRange)
-        break;
-    }
-    if (!lockInRange) {
-      for (const auto &as : atkSpheres) {
-        for (const auto &es : lockSpheres) {
-          if (Physics::Intersect(as, es)) {
-            lockInRange = true;
-            break;
-          }
-        }
-        if (lockInRange)
-          break;
-      }
-    }
-    if (lockInRange) {
+  if (lockedTarget && !lockedTarget->IsDead() && candidate != lockedTarget &&
+      attackCollider_ && lockedTarget->GetCollider()) {
+    if (attackCollider_->Intersects(*lockedTarget->GetCollider())) {
       return false;
     }
   }
@@ -2143,7 +1742,7 @@ void Player::OnAttackHit(GameObject *target) {
 
   // ロックオン近接がヒットした際、接近範囲(rushMaxRange)内に別の生存中の敵がいればスロー発動＆次の敵へロックオン
   if (isDashAttackActive_ || IsLockOnActive()) {
-    auto *gameScene = dynamic_cast<GameScene *>(scene_);
+    GameScene *gameScene = GetSceneAs<GameScene>();
     if (gameScene && camera_) {
       const Vector3 myPos = GetWorldPosition();
       const float chainRangeSq =
@@ -2151,7 +1750,7 @@ void Player::OnAttackHit(GameObject *target) {
       Enemy *nextTarget = nullptr;
       float bestDistSq = chainRangeSq;
 
-      for (const auto &enemyPtr : gameScene->GetEnemies()) {
+      for (const std::unique_ptr<Enemy> &enemyPtr : gameScene->GetEnemies()) {
         Enemy *enemy = enemyPtr.get();
         if (!enemy || enemy == target || enemy->IsDead()) {
           continue;
@@ -2169,8 +1768,8 @@ void Player::OnAttackHit(GameObject *target) {
       }
 
       if (nextTarget) {
-        lockedTarget_ = nextTarget;
-        lockOnAcquireAnimTimer_ = 0.22f;
+        lockOn_.SetLockedTarget(nextTarget);
+        lockOn_.TriggerAcquireAnim();
         TriggerAutoLockOn(1.5f);
         gameScene->TriggerSlowMotion(0.65f, 0.32f, 0.30f, 0.55f);
       } else {
@@ -2182,87 +1781,17 @@ void Player::OnAttackHit(GameObject *target) {
 }
 
 void Player::TriggerSquashStretch(float intensityY, float duration) {
-  squashStretch_.intensityY = intensityY;
-  squashStretch_.duration = duration;
-  squashStretch_.timer = 0.0f;
-  squashStretch_.isActive = true;
+  animator_.TriggerSquashStretch(intensityY, duration);
 }
 
 void Player::UpdateSquashStretch() {
-  if (!object_)
-    return;
-
-  float currentOffsetY = 0.0f;
-
-  if (squashStretch_.isActive && squashStretch_.duration > 0.0f) {
-    squashStretch_.timer += deltaTime_;
-    float progress = squashStretch_.timer / squashStretch_.duration;
-
-    if (progress >= 1.0f) {
-      squashStretch_.isActive = false;
-      currentOffsetY = 0.0f;
-    } else if (squashStretch_.intensityY < 0.0f) {
-      // 着地・踏み込み時：油圧サスペンションのように素早く沈み込み、重々しく立ち上がる
-      if (progress < 0.22f) {
-        float t = progress / 0.22f;
-        currentOffsetY = squashStretch_.intensityY *
-                         std::sin(t * std::numbers::pi_v<float> * 0.5f);
-      } else {
-        float t = (progress - 0.22f) / 0.78f;
-        float easeOut = (1.0f - t) * (1.0f - t);
-        currentOffsetY = squashStretch_.intensityY * easeOut;
-      }
-    } else {
-      // ジャンプ時：減衰サイン波
-      float damp = expf(-4.2f * progress);
-      float wave = cosf(progress * std::numbers::pi_v<float> * 2.5f) * damp;
-      currentOffsetY = squashStretch_.intensityY * wave;
-    }
-  } else if (!isGrounded_ && velocity_.y < -6.0f) {
-    // 空中高速落下中の風圧ストレッチ（微小な縦伸び予兆）
-    float fallFactor = std::clamp((-velocity_.y - 6.0f) / 15.0f, 0.0f, 1.0f);
-    currentOffsetY = 0.10f * fallFactor;
-  }
-
-  // 歩行・待機時の微小スカッシュ＆ストレッチを加算
-  currentOffsetY += animScaleOffsetY_;
-
-  float targetScaleY = (std::max)(1.0f + currentOffsetY, 0.35f);
-  // メカ筐体らしく、沈み込み時の横膨張を抑える（ゴムのような過度な膨張を防ぐ）
-  float targetScaleXZ = (currentOffsetY < 0.0f)
-                            ? (1.0f - currentOffsetY * 0.18f)
-                            : sqrtf(1.0f / targetScaleY);
-
-  Vector3 finalScale = {baseScale_.x * targetScaleXZ,
-                        baseScale_.y * targetScaleY,
-                        baseScale_.z * targetScaleXZ};
-  object_->SetScale(finalScale);
-
-  // 1m立方体（中心原点）が着地で縮む際、底面が地面から浮かないよう足元基準にY座標を補正
-  if (isGrounded_ && currentOffsetY < 0.0f) {
-    squashGroundedOffsetY_ =
-        (finalScale.y - baseScale_.y) * config_.collider.heightOffset;
-  } else {
-    squashGroundedOffsetY_ = 0.0f;
-  }
+  animator_.UpdateSquashStretch(object_.get(), isGrounded_, velocity_.y,
+                                config_.collider.heightOffset, deltaTime_);
 }
-
-namespace {
-Vector3 LerpVec3(const Vector3 &a, const Vector3 &b, float t) {
-  return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t,
-          a.z + (b.z - a.z) * t};
-}
-
-EulerTransform LerpSubPartTransform(const EulerTransform &current,
-                                    const EulerTransform &target, float t) {
-  return {LerpVec3(current.scale, target.scale, t),
-          LerpVec3(current.rotate, target.rotate, t),
-          LerpVec3(current.translate, target.translate, t)};
-}
-} // namespace
 
 Vector3 Player::GetMainWeaponMuzzleWorldPosition() const {
-  const auto &wSpec = PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
+  const MainWeaponSpec &wSpec =
+      PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
   if (weaponObject_) {
     Vector3 rot = weaponObject_->GetRotate();
     float cosPitch = std::cos(rot.x);
@@ -2277,7 +1806,8 @@ Vector3 Player::GetMainWeaponMuzzleWorldPosition() const {
 }
 
 void Player::ApplyCustomEquipment() {
-  const auto &wSpec = PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
+  const MainWeaponSpec &wSpec =
+      PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
   if (weaponObject_) {
     weaponObject_->SetModel(wSpec.modelName);
     weaponObject_->SetTexture(wSpec.texturePath);
@@ -2285,7 +1815,8 @@ void Player::ApplyCustomEquipment() {
     weaponObject_->SetScale(wSpec.scale);
   }
 
-  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
+  const LegPartSpec &legSpec =
+      PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
   if (rightFootArmorObj_) {
     rightFootArmorObj_->SetModel(legSpec.modelName);
     rightFootArmorObj_->SetTexture(legSpec.texturePath);
@@ -2301,7 +1832,8 @@ void Player::ApplyCustomEquipment() {
 }
 
 void Player::ResetShootCooldown() {
-  const auto &wSpec = PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
+  const MainWeaponSpec &wSpec =
+      PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
   shootCooldownTimer_ = wSpec.fireInterval;
   shootSlowdownTimer_ = 0.14f;
   shootRecoilTimer_ = 0.08f;
@@ -2313,395 +1845,68 @@ void Player::ResetShootCooldown() {
   }
 }
 
-void Player::StartAttackAnimation() {
-  isAttackAnimActive_ = true;
-  attackAnimTimer_ = 0.0f;
-}
+void Player::StartAttackAnimation() { animator_.StartAttackAnimation(); }
 
-void Player::StopAttackAnimation() { isAttackAnimActive_ = false; }
+void Player::StopAttackAnimation() { animator_.StopAttackAnimation(); }
 
 void Player::UpdateSubPartAnimation() {
-  if (!object_) {
-    return;
-  }
-
-  const EulerTransform kNeutral = {
-      {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
-  EulerTransform targetRightHand = kNeutral;
-  EulerTransform targetLeftHand = kNeutral;
-  EulerTransform targetRightFoot = kNeutral;
-  EulerTransform targetLeftFoot = kNeutral;
-
-  // 1. 高速ダッシュ・歩行・ダッシュ・空中・待機モーション
-  float targetBounceY = 0.0f;
-  float targetLeanPitch = 0.0f;
-  float targetRollZ = 0.0f;
-  float targetScaleY = 0.0f;
-
-  if (isDashStepActive_) {
-    // 高速ダッシュ（旧ダッシュアタックの攻撃判定なし）ポーズ：腕を後ろへ引き足を大きく前後に開く
-    targetLeanPitch = 0.22f;
-    targetRightHand.translate = {0.04f, 0.05f, -0.22f};
-    targetRightHand.rotate = {0.85f, 0.0f, -0.15f};
-    targetLeftHand.translate = {-0.04f, 0.05f, -0.22f};
-    targetLeftHand.rotate = {0.85f, 0.0f, 0.15f};
-    targetRightFoot.translate = {0.0f, 0.04f, -0.18f};
-    targetRightFoot.rotate = {0.65f, 0.0f, 0.0f};
-    targetLeftFoot.translate = {0.0f, 0.06f, 0.18f};
-    targetLeftFoot.rotate = {-0.65f, 0.0f, 0.0f};
-  } else if (isGrounded_ &&
-             (moveState_ == MoveState::Walk || moveState_ == MoveState::Dash)) {
-    const bool dashing = (moveState_ == MoveState::Dash);
-    const float freq = dashing ? 16.0f : 10.5f;
-    const float handSwingZ = dashing ? 0.24f : 0.16f;
-    const float handSwingRotX = dashing ? 0.78f : 0.52f;
-    const float footSwingZ = dashing ? 0.22f : 0.15f;
-    const float footSwingRotX = dashing ? 0.72f : 0.50f;
-    const float footLiftY = dashing ? 0.08f : 0.05f;
-
-    walkAnimTimer_ += deltaTime_ * freq;
-    const float s = std::sin(walkAnimTimer_);
-    const float bounce = std::abs(s);
-
-    // 本体の上下バウンス＋前傾＋微小ロール＋スカッシュ＆ストレッチ
-    targetBounceY = bounce * (dashing ? 0.08f : 0.045f);
-    targetLeanPitch = dashing ? 0.16f : 0.07f;
-    targetRollZ = s * 0.035f;
-    targetScaleY = (bounce - 0.5f) * 0.06f;
-
-    // 右手・左足が同位相、左手・右足が逆位相（腕の開きも付与）
-    targetRightHand.translate = {0.02f, bounce * 0.025f, s * handSwingZ};
-    targetRightHand.rotate = {-s * handSwingRotX, 0.0f, -0.10f};
-
-    targetLeftHand.translate = {-0.02f, bounce * 0.025f, -s * handSwingZ};
-    targetLeftHand.rotate = {s * handSwingRotX, 0.0f, 0.10f};
-
-    targetRightFoot.translate = {0.0f, (std::max)(0.0f, -s) * footLiftY,
-                                 -s * footSwingZ};
-    targetRightFoot.rotate = {s * footSwingRotX, 0.0f, 0.0f};
-
-    targetLeftFoot.translate = {0.0f, (std::max)(0.0f, s) * footLiftY,
-                                s * footSwingZ};
-    targetLeftFoot.rotate = {-s * footSwingRotX, 0.0f, 0.0f};
-  } else if (isGrounded_ && moveState_ == MoveState::Idle &&
-             !isAttackAnimActive_ && !IsShootingStance()) {
-    // 待機時：呼吸に合わせた体の微小伸縮と構え揺れ
-    idleAnimTimer_ += deltaTime_ * 2.8f;
-    float breath = std::sin(idleAnimTimer_);
-    targetBounceY = breath * 0.012f;
-    targetScaleY = breath * 0.02f;
-
-    targetRightHand.translate = {0.0f, breath * 0.02f, 0.02f};
-    targetRightHand.rotate = {0.08f, 0.0f, -0.08f};
-    targetLeftHand.translate = {0.0f, breath * 0.02f, -0.02f};
-    targetLeftHand.rotate = {-0.08f, 0.0f, 0.08f};
-  } else if (!isGrounded_) {
-    // 空中時は軽いジャンプ・落下ポーズ
-    targetRightHand.translate = {0.04f, 0.08f, -0.05f};
-    targetRightHand.rotate = {0.25f, 0.0f, -0.20f};
-    targetLeftHand.translate = {-0.04f, 0.08f, 0.05f};
-    targetLeftHand.rotate = {-0.25f, 0.0f, 0.20f};
-    targetRightFoot.translate = {0.0f, 0.03f, -0.08f};
-    targetRightFoot.rotate = {0.25f, 0.0f, 0.0f};
-    targetLeftFoot.translate = {0.0f, 0.05f, 0.08f};
-    targetLeftFoot.rotate = {-0.25f, 0.0f, 0.0f};
-  } else {
-    // 待機時はサイクルをリセットしニュートラルへ戻す
-    walkAnimTimer_ = 0.0f;
-  }
-
-  // 2. 近接攻撃モーション（左手でパンチ／パイルバンカー）
-  float leftArmBlendSpeed = 16.0f;
-  float rightArmBlendSpeed = 16.0f;
-  const bool shooting = IsShootingStance();
-
-  if (isAttackAnimActive_) {
-    leftArmBlendSpeed = 35.0f;
-    if (!shooting) {
-      rightArmBlendSpeed = 30.0f;
-    }
-    attackAnimTimer_ += deltaTime_;
-
-    const auto &atk = config_.attackAction;
-    const float windupEnd = atk.windupDuration;
-    const float strikeEnd = windupEnd + atk.rushDuration;
-
-    const Vector3 kWindupLeftTrans = {-0.05f, 0.04f, -0.22f};
-    const Vector3 kWindupLeftRot = {0.65f, 0.0f, 0.15f};
-    const Vector3 kWindupRightTrans = {0.0f, 0.02f, 0.12f};
-    const Vector3 kWindupRightRot = {-0.35f, 0.0f, 0.0f};
-
-    const Vector3 kStrikeLeftTrans = {0.06f, 0.04f, 0.48f};
-    const Vector3 kStrikeLeftRot = {-1.35f, 0.0f, -0.10f};
-    const Vector3 kStrikeLeftScale = {1.12f, 1.12f, 1.25f};
-    const Vector3 kStrikeRightTrans = {0.04f, -0.02f, -0.18f};
-    const Vector3 kStrikeRightRot = {0.55f, 0.0f, 0.0f};
-
-    if (attackAnimTimer_ < windupEnd) {
-      // Phase 1: 予備動作（左腕を引いてタメを作る）
-      float p = std::clamp(attackAnimTimer_ / (std::max)(windupEnd, 0.001f),
-                           0.0f, 1.0f);
-      targetLeftHand.translate =
-          LerpVec3(kNeutral.translate, kWindupLeftTrans, p);
-      targetLeftHand.rotate = LerpVec3(kNeutral.rotate, kWindupLeftRot, p);
-      if (!shooting) {
-        targetRightHand.translate =
-            LerpVec3(kNeutral.translate, kWindupRightTrans, p);
-        targetRightHand.rotate = LerpVec3(kNeutral.rotate, kWindupRightRot, p);
-      }
-    } else if (attackAnimTimer_ < strikeEnd) {
-      // Phase 2: 踏み込み打撃（左腕を前方へ鋭く突き出す）
-      float p = std::clamp(
-          (attackAnimTimer_ - windupEnd) / (std::max)(atk.rushDuration, 0.001f),
-          0.0f, 1.0f);
-      float punch =
-          1.0f - std::pow(1.0f - std::clamp(p * 2.2f, 0.0f, 1.0f), 3.0f);
-      targetLeftHand.translate =
-          LerpVec3(kWindupLeftTrans, kStrikeLeftTrans, punch);
-      targetLeftHand.rotate = LerpVec3(kWindupLeftRot, kStrikeLeftRot, punch);
-      targetLeftHand.scale = LerpVec3(kNeutral.scale, kStrikeLeftScale, punch);
-      if (!shooting) {
-        targetRightHand.translate =
-            LerpVec3(kWindupRightTrans, kStrikeRightTrans, punch);
-        targetRightHand.rotate =
-            LerpVec3(kWindupRightRot, kStrikeRightRot, punch);
-      }
-    } else {
-      // Phase 3: フォロースルー（構えを戻す）
-      float p = std::clamp((attackAnimTimer_ - strikeEnd) /
-                               (std::max)(atk.recoveryDuration, 0.001f),
-                           0.0f, 1.0f);
-      targetLeftHand.translate =
-          LerpVec3(kStrikeLeftTrans, kNeutral.translate, p);
-      targetLeftHand.rotate = LerpVec3(kStrikeLeftRot, kNeutral.rotate, p);
-      targetLeftHand.scale = LerpVec3(kStrikeLeftScale, kNeutral.scale, p);
-      if (!shooting) {
-        targetRightHand.translate =
-            LerpVec3(kStrikeRightTrans, kNeutral.translate, p);
-        targetRightHand.rotate = LerpVec3(kStrikeRightRot, kNeutral.rotate, p);
-      }
-    }
-
-    // 立ち止まって攻撃しているときは足も踏ん張りスタンスにする
-    if (isGrounded_ && moveState_ == MoveState::Idle) {
-      targetRightFoot.translate = {0.04f, 0.0f, 0.12f};
-      targetRightFoot.rotate = {-0.25f, 0.0f, 0.0f};
-      targetLeftFoot.translate = {-0.04f, 0.0f, -0.10f};
-      targetLeftFoot.rotate = {0.25f, 0.0f, 0.0f};
-    }
-  }
-
-  // 3. マシンガン（アームキャノン）攻撃モーション（通常角度のまま前方へ突き出してリコイル振動）
-  if (shooting) {
-    rightArmBlendSpeed = 35.0f;
-    float recoil = std::clamp(shootRecoilTimer_ / 0.08f, 0.0f, 1.0f);
-    targetRightHand.translate = {0.0f, 0.01f, 0.22f - 0.09f * recoil};
-    targetRightHand.rotate = {-0.06f * recoil, 0.0f, 0.0f};
-  }
-
-  // 3.5. 左手の使い捨て武器構え・リコイル＆投げ捨てモーション
-  if (!isAttackAnimActive_) {
-    if (discardAnimTimer_ > 0.0f) {
-      leftArmBlendSpeed = 30.0f;
-      float p = 1.0f - std::clamp(discardAnimTimer_ / 0.28f, 0.0f, 1.0f);
-      // 手前から後方上へ左腕を振り払う捨てモーション
-      targetLeftHand.translate = {-0.08f - 0.08f * p, 0.06f + 0.14f * p,
-                                  0.14f - 0.34f * p};
-      targetLeftHand.rotate = {-0.9f + 1.85f * p, 0.0f, -0.35f - 0.55f * p};
-    } else if (HasDisposableWeapon()) {
-      bool firingDisp = (disposableWeapon_.recoilTimer > 0.0f);
-      leftArmBlendSpeed = firingDisp ? 35.0f : 18.0f;
-      float recoil = std::clamp(disposableWeapon_.recoilTimer / 0.08f, 0.0f, 1.0f);
-      targetLeftHand.translate = {0.04f, 0.05f + 0.02f * recoil,
-                                  0.20f - 0.07f * recoil};
-      targetLeftHand.rotate = {-1.25f - 0.25f * recoil, 0.0f, 0.0f};
-    }
-  }
-
-  // 4. 指数減衰補間で滑らかに各サブパーツ・本体姿勢へ反映
-  const float bodyT = 1.0f - std::exp(-14.0f * deltaTime_);
-  animBounceOffsetY_ += (targetBounceY - animBounceOffsetY_) * bodyT;
-  animLeanPitch_ += (targetLeanPitch - animLeanPitch_) * bodyT;
-  animRollZ_ += (targetRollZ - animRollZ_) * bodyT;
-  animScaleOffsetY_ += (targetScaleY - animScaleOffsetY_) * bodyT;
-
-  const float rightArmT = 1.0f - std::exp(-rightArmBlendSpeed * deltaTime_);
-  const float leftArmT = 1.0f - std::exp(-leftArmBlendSpeed * deltaTime_);
-  const float footT = 1.0f - std::exp(-16.0f * deltaTime_);
-
-  rightHandAnim_ = LerpSubPartTransform(rightHandAnim_, targetRightHand, rightArmT);
-  leftHandAnim_ = LerpSubPartTransform(leftHandAnim_, targetLeftHand, leftArmT);
-  rightFootAnim_ = LerpSubPartTransform(rightFootAnim_, targetRightFoot, footT);
-  leftFootAnim_ = LerpSubPartTransform(leftFootAnim_, targetLeftFoot, footT);
-
-  // カスタムパーツへ置き換えるため、右手は常時・両足はカスタム足装備時のみスケール0で非表示化
-  const auto &legSpec = PlayerCustomizeManager::GetInstance()->GetCurrentLegPart();
-  EulerTransform hiddenRightHand = rightHandAnim_;
-  hiddenRightHand.scale = {0.0f, 0.0f, 0.0f};
-  EulerTransform appliedRightFoot = rightFootAnim_;
-  EulerTransform appliedLeftFoot = leftFootAnim_;
-  if (legSpec.useCustomModel) {
-    appliedRightFoot.scale = {0.0f, 0.0f, 0.0f};
-    appliedLeftFoot.scale = {0.0f, 0.0f, 0.0f};
-  }
-
-  object_->SetSubPartTransform("RightHand", hiddenRightHand);
-  object_->SetSubPartTransform("LeftHand", leftHandAnim_);
-  object_->SetSubPartTransform("RightFoot", appliedRightFoot);
-  object_->SetSubPartTransform("LeftFoot", appliedLeftFoot);
+  PlayerAnimator::SubPartUpdateContext ctx;
+  ctx.object = object_.get();
+  ctx.attackConfig = &config_.attackAction;
+  ctx.deltaTime = deltaTime_;
+  ctx.isGrounded = isGrounded_;
+  ctx.isWalking = (moveState_ == MoveState::Walk);
+  ctx.isDashing = (moveState_ == MoveState::Dash);
+  ctx.isIdle = (moveState_ == MoveState::Idle);
+  ctx.isDashStepActive = isDashStepActive_;
+  ctx.isShootingStance = IsShootingStance();
+  ctx.shootRecoilTimer = shootRecoilTimer_;
+  ctx.hasDisposableWeapon = disposableWeapon_.HasWeapon();
+  ctx.disposableRecoilTimer = disposableWeapon_.GetRecoilTimer();
+  ctx.discardAnimTimer = disposableWeapon_.GetDiscardAnimTimer();
+  animator_.UpdateSubPartAnimation(ctx);
 }
 
 void Player::BindDefaultSubParts(Object3d *obj) {
-  if (!obj) {
-    return;
-  }
-  obj->AutoDetectSubParts();
-  obj->BindSubPartByNearestPos("RightHand", {  0.505f, -0.162f, -0.024f });
-  obj->BindSubPartByNearestPos("LeftHand",  { -0.505f, -0.162f, -0.024f });
-  obj->BindSubPartByNearestPos("RightFoot", {  0.175f, -0.351f,  0.0f   });
-  obj->BindSubPartByNearestPos("LeftFoot",  { -0.175f, -0.351f,  0.0f   });
-  obj->ResetSubParts();
+  PlayerAnimator::BindDefaultSubParts(obj);
 }
 
 void Player::ApplySubPartWalkAnimation(Object3d *obj, const Vector3 &basePos,
                                        const Vector3 &baseRotate,
                                        float &animTimer, float deltaTime,
                                        bool isDashing, bool isIdle) {
-  if (!obj) {
-    return;
-  }
-
-  const EulerTransform kNeutral = {
-      {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
-  EulerTransform rightHand = kNeutral;
-  EulerTransform leftHand = kNeutral;
-  EulerTransform rightFoot = kNeutral;
-  EulerTransform leftFoot = kNeutral;
-
-  if (isIdle) {
-    // 待機時：呼吸に合わせた体の伸縮と軽い構えポーズ
-    animTimer += deltaTime * 2.8f;
-    float breath = std::sin(animTimer);
-    obj->SetTranslate({basePos.x, basePos.y + breath * 0.015f, basePos.z});
-    obj->SetRotate(baseRotate);
-    obj->SetScale({1.0f - breath * 0.015f, 1.0f + breath * 0.02f,
-                   1.0f - breath * 0.015f});
-
-    rightHand.translate = {0.0f, breath * 0.02f, 0.02f};
-    leftHand.translate = {0.0f, breath * 0.02f, -0.02f};
-    rightHand.rotate = {0.08f, 0.0f, -0.08f};
-    leftHand.rotate = {-0.08f, 0.0f, 0.08f};
-  } else {
-    const float freq = isDashing ? 16.0f : 10.5f;
-    const float handSwingZ = isDashing ? 0.24f : 0.16f;
-    const float handSwingRotX = isDashing ? 0.78f : 0.52f;
-    const float footSwingZ = isDashing ? 0.22f : 0.15f;
-    const float footSwingRotX = isDashing ? 0.72f : 0.50f;
-    const float footLiftY = isDashing ? 0.08f : 0.05f;
-
-    animTimer += deltaTime * freq;
-    const float s = std::sin(animTimer);
-    const float bounce = std::abs(s);
-
-    // 本体の上下バウンス＋前傾姿勢＋スカッシュ＆ストレッチ
-    const float bounceHeight = isDashing ? 0.10f : 0.06f;
-    const float leanPitch = isDashing ? 0.18f : 0.08f;
-    const float stretchY = 1.0f + (bounce - 0.5f) * 0.08f;
-    const float squashXZ = 1.0f - (bounce - 0.5f) * 0.04f;
-
-    obj->SetTranslate(
-        {basePos.x, basePos.y + bounce * bounceHeight, basePos.z});
-    obj->SetRotate(
-        {baseRotate.x + leanPitch, baseRotate.y, baseRotate.z + s * 0.04f});
-    obj->SetScale({squashXZ, stretchY, squashXZ});
-
-    rightHand.translate = {0.02f, bounce * 0.025f, s * handSwingZ};
-    rightHand.rotate = {-s * handSwingRotX, 0.0f, -0.10f};
-
-    leftHand.translate = {-0.02f, bounce * 0.025f, -s * handSwingZ};
-    leftHand.rotate = {s * handSwingRotX, 0.0f, 0.10f};
-
-    rightFoot.translate = {0.0f, (std::max)(0.0f, -s) * footLiftY,
-                           -s * footSwingZ};
-    rightFoot.rotate = {s * footSwingRotX, 0.0f, 0.0f};
-
-    leftFoot.translate = {0.0f, (std::max)(0.0f, s) * footLiftY,
-                          s * footSwingZ};
-    leftFoot.rotate = {-s * footSwingRotX, 0.0f, 0.0f};
-  }
-
-  obj->SetSubPartTransform("RightHand", rightHand);
-  obj->SetSubPartTransform("LeftHand", leftHand);
-  obj->SetSubPartTransform("RightFoot", rightFoot);
-  obj->SetSubPartTransform("LeftFoot", leftFoot);
+  PlayerAnimator::ApplySubPartWalkAnimation(obj, basePos, baseRotate, animTimer,
+                                            deltaTime, isDashing, isIdle);
 }
 
 void Player::ApplySubPartDownPose(Object3d *obj) {
-  if (!obj) {
-    return;
-  }
-
-  EulerTransform rightHand = {
-      {1.0f, 1.0f, 1.0f}, {0.35f, 0.0f, -0.20f}, {0.0f, -0.06f, 0.04f}};
-  EulerTransform leftHand = {
-      {1.0f, 1.0f, 1.0f}, {0.35f, 0.0f, 0.20f}, {0.0f, -0.06f, 0.04f}};
-  EulerTransform rightFoot = {
-      {1.0f, 1.0f, 1.0f}, {-0.25f, 0.0f, 0.0f}, {0.03f, 0.02f, -0.10f}};
-  EulerTransform leftFoot = {
-      {1.0f, 1.0f, 1.0f}, {0.20f, 0.0f, 0.0f}, {-0.03f, 0.02f, 0.08f}};
-
-  obj->SetSubPartTransform("RightHand", rightHand);
-  obj->SetSubPartTransform("LeftHand", leftHand);
-  obj->SetSubPartTransform("RightFoot", rightFoot);
-  obj->SetSubPartTransform("LeftFoot", leftFoot);
+  PlayerAnimator::ApplySubPartDownPose(obj);
 }
 
 bool Player::IsWorldPosInCamera(const Vector3 &worldPos,
                                   float ndcMargin) const {
-  if (!camera_) {
-    return false;
-  }
-  const Matrix4x4 &mat = camera_->GetViewProtectionMatrix();
-  float x = worldPos.x * mat.m[0][0] + worldPos.y * mat.m[1][0] +
-            worldPos.z * mat.m[2][0] + mat.m[3][0];
-  float y = worldPos.x * mat.m[0][1] + worldPos.y * mat.m[1][1] +
-            worldPos.z * mat.m[2][1] + mat.m[3][1];
-  float w = worldPos.x * mat.m[0][3] + worldPos.y * mat.m[1][3] +
-            worldPos.z * mat.m[2][3] + mat.m[3][3];
-  if (w <= 0.001f) {
-    return false;
-  }
-  float ndcX = x / w;
-  float ndcY = y / w;
-  return (std::abs(ndcX) <= ndcMargin) && (std::abs(ndcY) <= ndcMargin);
+  return lockOn_.IsWorldPosInCamera(camera_, worldPos, ndcMargin);
 }
 
 void Player::ToggleManualLockOn() {
-  isManualLockOnEnabled_ = !isManualLockOnEnabled_;
-  if (!isManualLockOnEnabled_ && autoLockOnTimer_ <= 0.0f && !isDashAttackActive_) {
-    lockedTarget_ = nullptr;
-  }
+  lockOn_.ToggleManual(isDashAttackActive_);
 }
 
-void Player::CancelLockOn() {
-  lockedTarget_ = nullptr;
-  autoLockOnTimer_ = 0.0f;
-  isManualLockOnEnabled_ = false;
-}
+void Player::CancelLockOn() { lockOn_.Cancel(); }
 
 void Player::TriggerAutoLockOn(float duration) {
-  autoLockOnTimer_ = (std::max)(autoLockOnTimer_, duration);
+  lockOn_.TriggerAuto(duration);
 }
 
 void Player::TryTriggerNearEnemyDodgeSlow() {
-  auto *gameScene = dynamic_cast<GameScene *>(scene_);
+  GameScene *gameScene = GetSceneAs<GameScene>();
   if (!gameScene || gameScene->IsSlowMotionCooldownActive()) {
     return;
   }
 
   const Vector3 myPos = GetWorldPosition();
   constexpr float kNearEnemyRadiusSq = 4.5f * 4.5f;
-  for (const auto &enemyPtr : gameScene->GetEnemies()) {
+  for (const std::unique_ptr<Enemy> &enemyPtr : gameScene->GetEnemies()) {
     Enemy *enemy = enemyPtr.get();
     if (!enemy || enemy->IsDead()) {
       continue;
@@ -2716,203 +1921,18 @@ void Player::TryTriggerNearEnemyDodgeSlow() {
 }
 
 void Player::UpdateLockOnTarget() {
-  if (autoLockOnTimer_ > 0.0f) {
-    autoLockOnTimer_ = (std::max)(0.0f, autoLockOnTimer_ - deltaTime_);
-  }
-
-  // ロックオン急接近移動中も、現在のターゲットが死亡していたら解除
-  if (isLockOnRushing_ && lockedTarget_ && lockedTarget_->IsDead()) {
-    lockedTarget_ = nullptr;
-  }
-
-  // ロックオンしていた敵が倒されたら手動ロックオンを解除する
-  if (lockedTarget_ && lockedTarget_->IsDead()) {
-    lockedTarget_ = nullptr;
-    isManualLockOnEnabled_ = false;
-  }
-
-  // ダッシュ攻撃中は現在のターゲットを優先維持（死亡なら解除）
-  if (isDashAttackActive_ && lockedTarget_) {
-    return;
-  }
-
-  // 手動・自動ロックオンがどちらも無効ならターゲット解除して終了
-  if (!IsLockOnActive()) {
-    lockedTarget_ = nullptr;
-    return;
-  }
-
-  Enemy *prevTarget = lockedTarget_;
-  lockedTarget_ = nullptr;
-
-  auto *gameScene = dynamic_cast<GameScene *>(scene_);
-  if (!gameScene || !isAlive_ || !camera_) {
-    return;
-  }
-
-  const Vector3 myPos = GetWorldPosition();
-  Vector3 facing = GetDirection() * static_cast<float>(GetMoveDirection());
-  float fLen = std::sqrt(facing.x * facing.x + facing.y * facing.y + facing.z * facing.z);
-  if (fLen > 1e-4f) {
-    facing = facing / fLen;
-  } else {
-    facing = {0.0f, 0.0f, 1.0f};
-  }
-
-  const float maxRangeSq = config_.lockOn.maxRange * config_.lockOn.maxRange;
-  float bestScore = FLT_MAX;
-
-  for (const auto &enemyPtr : gameScene->GetEnemies()) {
-    Enemy *enemy = enemyPtr.get();
-    if (!enemy || enemy->IsDead()) {
-      continue;
-    }
-
-    Vector3 enemyPos = enemy->GetWorldPosition();
-    // カメラ内の敵のみロックオン対象にする
-    if (!IsWorldPosInCamera(enemyPos, config_.lockOn.cameraNdcMargin)) {
-      continue;
-    }
-
-    Vector3 diff = enemyPos - myPos;
-    float distSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
-    if (distSq > maxRangeSq) {
-      continue;
-    }
-
-    float dist = std::sqrt(distSq);
-    float dot = 0.0f;
-    if (dist > 1e-4f) {
-      dot = (diff.x * facing.x + diff.y * facing.y + diff.z * facing.z) / dist;
-    }
-
-    // 向いている方向の敵を優先（後方だとスコアにペナルティ）
-    float score = dist * (dot >= 0.0f ? 0.85f : 1.45f);
-    if (score < bestScore) {
-      bestScore = score;
-      lockedTarget_ = enemy;
-    }
-  }
-
-  // 新しいターゲットにロックオンした瞬間にカーソル収束アニメーションを発火
-  if (lockedTarget_ && lockedTarget_ != prevTarget) {
-    lockOnAcquireAnimTimer_ = 0.22f;
-  }
+  lockOn_.UpdateTarget(GetSceneAs<GameScene>(), camera_, config_.lockOn,
+                       GetWorldPosition(), GetDirection(), GetMoveDirection(),
+                       isAlive_, isDashAttackActive_, isLockOnRushing_,
+                       deltaTime_);
 }
 
 void Player::UpdateLockOnCursor() {
-  isLockOnTargetVisible_ = false;
-  isLockOnMouseIconVisible_ = false;
-  if (!lockedTarget_ || lockedTarget_->IsDead() || !camera_ || !isAlive_) {
-    return;
-  }
-
-  Vector3 targetPos = lockedTarget_->GetWorldPosition();
-  const Matrix4x4 &mat = camera_->GetViewProtectionMatrix();
-  float x = targetPos.x * mat.m[0][0] + targetPos.y * mat.m[1][0] +
-            targetPos.z * mat.m[2][0] + mat.m[3][0];
-  float y = targetPos.x * mat.m[0][1] + targetPos.y * mat.m[1][1] +
-            targetPos.z * mat.m[2][1] + mat.m[3][1];
-  float w = targetPos.x * mat.m[0][3] + targetPos.y * mat.m[1][3] +
-            targetPos.z * mat.m[2][3] + mat.m[3][3];
-
-  if (w <= 0.001f) {
-    return;
-  }
-
-  float ndcX = x / w;
-  float ndcY = y / w;
-  float sx = (ndcX + 1.0f) * 0.5f * static_cast<float>(WinApp::kClientWidth);
-  float sy = (1.0f - ndcY) * 0.5f * static_cast<float>(WinApp::kClientHeight);
-
-  isLockOnTargetVisible_ = true;
-
-  lockOnPulseTimer_ += deltaTime_;
-  if (lockOnAcquireAnimTimer_ > 0.0f) {
-    lockOnAcquireAnimTimer_ = (std::max)(0.0f, lockOnAcquireAnimTimer_ - deltaTime_);
-  }
-
-  float acquireRatio = lockOnAcquireAnimTimer_ / 0.22f;
-  float acquireScale = 1.0f + acquireRatio * 1.4f;
-  float pulse = 1.0f + 0.12f * std::sin(lockOnPulseTimer_ * 8.0f);
-  float radius = config_.lockOn.cursorBaseSize * 0.5f * acquireScale * pulse;
-  float baseRot = lockOnPulseTimer_ * 2.2f + acquireRatio * 1.8f;
-
-  // ダッシュ中／ダッシュ攻撃中は攻撃連動可能を示すオレンジレッド、通常はシアン
-  Vector4 cursorColor = (isDashing_ || isDashAttackActive_)
-                            ? Vector4{1.0f, 0.35f, 0.12f, 0.98f}
-                            : Vector4{0.2f, 0.95f, 1.0f, 0.92f};
-  float barLength = (isDashing_ || isDashAttackActive_) ? 22.0f : 18.0f;
-
-  const float halfPi = std::numbers::pi_v<float> * 0.5f;
-  for (int i = 0; i < 4; ++i) {
-    if (!lockOnCursorBrackets_[i]) {
-      continue;
-    }
-    float angle = baseRot + static_cast<float>(i) * halfPi;
-    float bx = sx + std::cos(angle) * radius;
-    float by = sy + std::sin(angle) * radius;
-    lockOnCursorBrackets_[i]->SetPosition({bx, by});
-    lockOnCursorBrackets_[i]->SetSize({barLength, 3.5f});
-    lockOnCursorBrackets_[i]->SetRotation(angle + halfPi);
-    lockOnCursorBrackets_[i]->SetColor(cursorColor);
-    lockOnCursorBrackets_[i]->Update();
-  }
-
-  // ロックオン攻撃可能（ダッシュ中かつ突進中でない）ならカーソルの上にマウス左ボタンマークを表示
-  if (isDashing_ && !isDashAttackActive_) {
-    isLockOnMouseIconVisible_ = true;
-    float bounceY = std::sin(lockOnPulseTimer_ * 10.0f) * 3.0f;
-    float mx = sx;
-    float my = sy - (config_.lockOn.cursorBaseSize * 0.65f + 22.0f) + bounceY;
-    float blink = 0.5f + 0.5f * std::sin(lockOnPulseTimer_ * 14.0f);
-    Vector4 leftBtnColor = {1.0f, 0.35f + 0.55f * blink, 0.10f + 0.25f * blink, 1.0f};
-
-    // 0: 外枠（黒半透明）, 1: 本体下部, 2: 左クリックボタン（強調）, 3: 右クリックボタン（暗色）
-    if (lockOnMouseParts_[0]) {
-      lockOnMouseParts_[0]->SetPosition({mx, my});
-      lockOnMouseParts_[0]->SetSize({24.0f, 32.0f});
-      lockOnMouseParts_[0]->SetColor({0.08f, 0.08f, 0.10f, 0.85f});
-      lockOnMouseParts_[0]->Update();
-    }
-    if (lockOnMouseParts_[1]) {
-      lockOnMouseParts_[1]->SetPosition({mx, my + 7.0f});
-      lockOnMouseParts_[1]->SetSize({20.0f, 14.0f});
-      lockOnMouseParts_[1]->SetColor({0.88f, 0.90f, 0.95f, 0.95f});
-      lockOnMouseParts_[1]->Update();
-    }
-    if (lockOnMouseParts_[2]) {
-      lockOnMouseParts_[2]->SetPosition({mx - 5.2f, my - 7.0f});
-      lockOnMouseParts_[2]->SetSize({9.2f, 12.0f});
-      lockOnMouseParts_[2]->SetColor(leftBtnColor);
-      lockOnMouseParts_[2]->Update();
-    }
-    if (lockOnMouseParts_[3]) {
-      lockOnMouseParts_[3]->SetPosition({mx + 5.2f, my - 7.0f});
-      lockOnMouseParts_[3]->SetSize({9.2f, 12.0f});
-      lockOnMouseParts_[3]->SetColor({0.35f, 0.38f, 0.44f, 0.92f});
-      lockOnMouseParts_[3]->Update();
-    }
-  }
+  lockOn_.UpdateCursor(camera_, config_.lockOn, isAlive_, isDashing_,
+                       isDashAttackActive_, deltaTime_);
 }
 
-void Player::DrawUI() {
-  if (!isLockOnTargetVisible_) {
-    return;
-  }
-  for (int i = 0; i < 4; ++i) {
-    if (lockOnCursorBrackets_[i]) {
-      lockOnCursorBrackets_[i]->Draw();
-    }
-  }
-  if (isLockOnMouseIconVisible_) {
-    for (int i = 0; i < 4; ++i) {
-      if (lockOnMouseParts_[i]) {
-        lockOnMouseParts_[i]->Draw();
-      }
-    }
-  }
-}
+void Player::DrawUI() { lockOn_.DrawUI(); }
 
 void Player::MoveTowardWorldY(float targetY, float speed, float dt) {
   float diffY = targetY - worldY_;
@@ -2930,9 +1950,10 @@ void Player::MoveTowardWorldY(float targetY, float speed, float dt) {
       float checkDist = config_.collider.heightOffset + std::abs(deltaY) + 0.02f;
       verticalRay.diff = {0.0f, (deltaY > 0.0f ? checkDist : -checkDist), 0.0f};
 
-      auto hits = Physics::RaycastAll(verticalRay, triangles, 1000.0f,
-                                      CollisionLayer::All);
-      for (const auto &hit : hits) {
+      std::vector<RaycastHit> hits =
+          Physics::RaycastAll(verticalRay, triangles, 1000.0f,
+                              CollisionLayer::All);
+      for (const RaycastHit &hit : hits) {
         if (hit.triangle.isOneway) {
           continue;
         }
@@ -2954,152 +1975,25 @@ void Player::MoveTowardWorldY(float targetY, float speed, float dt) {
 }
 
 void Player::AcquireDisposableWeapon(DisposableWeaponType type, int ammo) {
-  disposableWeapon_.type = type;
-  disposableWeapon_.maxAmmo = (std::max)(1, ammo);
-  disposableWeapon_.ammo = disposableWeapon_.maxAmmo;
-  disposableWeapon_.fireCooldown = 0.0f;
-  disposableWeapon_.recoilTimer = 0.0f;
-  disposableWeapon_.shotCount = 0;
-
-  if (disposableWeaponObject_) {
-    if (type == DisposableWeaponType::MachineGun) {
-      disposableWeaponObject_->SetModelColor({0.95f, 0.55f, 0.15f, 1.0f});
-      disposableWeaponObject_->SetScale({0.17f, 0.19f, 0.52f});
-    }
-  }
+  disposableWeapon_.Acquire(type, ammo);
 }
 
 void Player::DiscardDisposableWeapon() {
-  if (disposableWeapon_.type == DisposableWeaponType::None) {
-    return;
-  }
-
-  // 左手位置から後方斜め上へ放り投げる演出を開始
-  discardedWeapon_.isActive = true;
-  discardedWeapon_.timer = 0.0f;
-  if (object_) {
-    discardedWeapon_.position = object_->GetSubPartWorldPosition("LeftHand");
-  } else {
-    discardedWeapon_.position = GetWorldPosition();
-  }
-  Vector3 forward = GetDirection() * static_cast<float>(GetMoveDirection());
-  float fLen = std::sqrt(forward.x * forward.x + forward.y * forward.y +
-                         forward.z * forward.z);
-  forward = (fLen > 1e-4f) ? (forward / fLen) : Vector3{0.0f, 0.0f, 1.0f};
-  Vector3 backDir = {-forward.x, 0.0f, -forward.z};
-
-  discardedWeapon_.velocity = backDir * 4.5f + Vector3{0.0f, 5.5f, 0.0f};
-  discardedWeapon_.rotate = {leftHandAnim_.rotate.x, currentAngle_,
-                             leftHandAnim_.rotate.z};
-  discardedWeapon_.angularVel = {9.0f, 5.5f, -7.0f};
-
-  if (discardedWeaponObject_) {
-    discardedWeaponObject_->SetModelColor({0.95f, 0.55f, 0.15f, 1.0f});
-  }
-
-  // 左腕の振り払い捨てモーションを開始
-  discardAnimTimer_ = 0.28f;
-
-  // スロットをクリアして通常の近接攻撃状態へ戻す
-  disposableWeapon_.type = DisposableWeaponType::None;
-  disposableWeapon_.ammo = 0;
-  disposableWeapon_.fireCooldown = 0.0f;
-  disposableWeapon_.recoilTimer = 0.0f;
+  disposableWeapon_.Discard(*this, animator_.GetLeftHandAnim(), currentAngle_);
 }
 
 void Player::UseDisposableWeapon() {
-  if (!HasDisposableWeapon() || disposableWeapon_.fireCooldown > 0.0f) {
-    return;
-  }
-
-  auto *gameScene = dynamic_cast<GameScene *>(scene_);
-  if (!gameScene) {
-    return;
-  }
-
-  if (disposableWeapon_.type == DisposableWeaponType::MachineGun) {
-    const auto &rfConfig = config_.rapidFire;
-    disposableWeapon_.fireCooldown = rfConfig.fireInterval * 0.85f;
-    disposableWeapon_.recoilTimer = 0.08f;
-    disposableWeapon_.shotCount++;
-
-    PlayHitSE();
-    if (!IsLandingStaggered()) {
-      TriggerSquashStretch(-0.04f, 0.05f);
-    }
-
-    float spreadPattern =
-        std::sin(static_cast<float>(disposableWeapon_.shotCount) * 2.7f) *
-            rfConfig.bulletSpreadY +
-        0.015f;
-    Vector2 finalDir = {static_cast<float>(GetMoveDirection()), spreadPattern};
-    finalDir = Normalize(finalDir);
-
-    float startProgress = GetRailProgress();
-    if (const RailPath *rail = GetRailPath()) {
-      float muzzleDist = GetCurrentDistance() +
-                         static_cast<float>(GetMoveDirection()) * 0.65f;
-      startProgress = rail->GetTFromDistance(muzzleDist);
-    }
-
-    Projectile::ProjectileSpawnParam param;
-    param.position = {startProgress, worldY_};
-    param.direction = finalDir;
-    param.speed = rfConfig.bulletSpeed * 1.05f;
-    gameScene->AddProjectile(param, Projectile::ProjectileOwner::Player);
-
-    disposableWeapon_.ammo--;
-    if (disposableWeapon_.ammo <= 0) {
-      DiscardDisposableWeapon();
-    }
-  }
+  disposableWeapon_.Use(*this, config_.rapidFire, animator_.GetLeftHandAnim(),
+                        currentAngle_);
 }
 
 void Player::UpdateDisposableWeapon() {
-  if (disposableWeapon_.fireCooldown > 0.0f) {
-    disposableWeapon_.fireCooldown =
-        (std::max)(0.0f, disposableWeapon_.fireCooldown - deltaTime_);
-  }
-  if (disposableWeapon_.recoilTimer > 0.0f) {
-    disposableWeapon_.recoilTimer =
-        (std::max)(0.0f, disposableWeapon_.recoilTimer - deltaTime_);
-  }
-  if (discardAnimTimer_ > 0.0f) {
-    discardAnimTimer_ = (std::max)(0.0f, discardAnimTimer_ - deltaTime_);
-  }
-
-  if (discardedWeapon_.isActive) {
-    discardedWeapon_.timer += deltaTime_;
-    discardedWeapon_.velocity.y += -22.0f * deltaTime_;
-    discardedWeapon_.position =
-        discardedWeapon_.position + discardedWeapon_.velocity * deltaTime_;
-    discardedWeapon_.rotate =
-        discardedWeapon_.rotate + discardedWeapon_.angularVel * deltaTime_;
-    if (discardedWeapon_.timer >= discardedWeapon_.duration) {
-      discardedWeapon_.isActive = false;
-    }
-  }
+  disposableWeapon_.Update(deltaTime_);
 }
 
 void Player::DrawDisposableWeaponDebugUI() {
-#ifdef USE_IMGUI
-  const char *dispWeaponName =
-      (disposableWeapon_.type == DisposableWeaponType::MachineGun)
-          ? "MachineGun"
-          : "None";
-  ImGui::Text("Equipped: %s (Ammo: %d / %d)", dispWeaponName,
-              disposableWeapon_.ammo, disposableWeapon_.maxAmmo);
-
-  static int grantAmmo = 30;
-  ImGui::SliderInt("Grant Ammo", &grantAmmo, 1, 100);
-  if (ImGui::Button("Acquire Disposable MachineGun")) {
-    AcquireDisposableWeapon(DisposableWeaponType::MachineGun, grantAmmo);
-  }
-  ImGui::SameLine();
-  if (ImGui::Button("Discard Weapon (Q)")) {
-    DiscardDisposableWeapon();
-  }
-#endif
+  disposableWeapon_.DrawDebugUI(*this, animator_.GetLeftHandAnim(),
+                                currentAngle_);
 }
 
 void Player::ResolveTrianglePenetration() {
@@ -3125,7 +2019,7 @@ void Player::ResolveTrianglePenetration() {
     Vector3 railPos = railMover_->GetCurrentPosition();
     Vector3 center = {railPos.x, worldY_, railPos.z};
 
-    for (const auto &tri : triangles) {
+    for (const Triangle &tri : triangles) {
       if (tri.isOneway) {
         continue;
       }

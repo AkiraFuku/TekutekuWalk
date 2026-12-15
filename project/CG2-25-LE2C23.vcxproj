@@ -123,6 +123,10 @@
     </ClCompile>
     <ClCompile Include="engine\scene\SceneFactory.cpp" />
     <ClCompile Include="application\object\player\Player.cpp" />
+    <ClCompile Include="application\object\player\PlayerConfig.cpp" />
+    <ClCompile Include="application\object\player\PlayerLockOn.cpp" />
+    <ClCompile Include="application\object\player\PlayerDisposableWeapon.cpp" />
+    <ClCompile Include="application\object\player\PlayerAnimator.cpp" />
     <ClCompile Include="application\object\player\PlayerCustomizeManager.cpp" />
     <ClCompile Include="application\object\player\Behavior\PlayerState.cpp" />
     <ClCompile Include="application\object\player\Behavior\PlayerAction.cpp" />
@@ -156,7 +160,9 @@
     <ClCompile Include="application\level\TutorialManager.cpp" />
     <ClCompile Include="application\level\PrefabManager.cpp" />
     <ClCompile Include="application\level\InstancedBlockRenderer.cpp" />
-    <ClCompile Include="application\Collision\Physics.cpp" />
+    <ClCompile Include="engine\collision\ColliderComponent.cpp" />
+    <ClCompile Include="engine\collision\CollisionSystem.cpp" />
+    <ClCompile Include="engine\collision\Physics.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="application\Phase\GameScene\ClearPhase.h" />
@@ -171,6 +177,10 @@
     <ClInclude Include="application\object\Robot\ShieldRobot.h" />
     <ClInclude Include="application\Collision\Collider.h" />
     <ClInclude Include="application\Collision\Physics.h" />
+    <ClInclude Include="engine\collision\CollisionTypes.h" />
+    <ClInclude Include="engine\collision\ColliderComponent.h" />
+    <ClInclude Include="engine\collision\CollisionSystem.h" />
+    <ClInclude Include="engine\collision\Physics.h" />
     <ClInclude Include="engine\base\RenderTypes.h" />
     <ClInclude Include="engine\Tool\CameraManager.h" />
     <ClInclude Include="engine\Tool\EffectManager.h" />
@@ -249,6 +259,10 @@
     <ClInclude Include="engine\scene\SceneFactory.h" />
     <ClInclude Include="engine\Tool\LightManager.h" />
     <ClInclude Include="application\object\player\Player.h" />
+    <ClInclude Include="application\object\player\PlayerConfig.h" />
+    <ClInclude Include="application\object\player\PlayerLockOn.h" />
+    <ClInclude Include="application\object\player\PlayerDisposableWeapon.h" />
+    <ClInclude Include="application\object\player\PlayerAnimator.h" />
     <ClInclude Include="application\object\player\PlayerCustomizeManager.h" />
     <ClInclude Include="application\object\player\Command.h" />
     <ClInclude Include="application\object\player\InputHandler.h" />
@@ -487,7 +501,7 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <TreatWarningAsError>true</TreatWarningAsError>
-      <AdditionalIncludeDirectories>$(ProjectDir)engine\audio;$(ProjectDir)engine\2d;$(ProjectDir)engine\GAME;$(ProjectDir)engine\math;$(ProjectDir)engine\3d;$(ProjectDir)engine\base;$(ProjectDir)engine\io;$(ProjectDir)engine\scene;$(ProjectDir)engine\input;$(ProjectDir)engine\Tool;$(ProjectDir)externals\imgui;$(ProjectDir)externals\DirectXTex;$(ProjectDir);$(ProjectDir)externals\assimp\include;$(ProjectDir)application\debugcamera;$(ProjectDir)application\scene;$(ProjectDir)application\object\player;$(ProjectDir)application\object\player\Behavior;$(ProjectDir)application\Rail;$(ProjectDir)application\object\Enemy;$(ProjectDir)application\object\Robot;$(ProjectDir)application\Behavior;$(ProjectDir)application\object\Enemy\Behavior;$(ProjectDir)application\Collision;$(ProjectDir)application\object\Robot\Base;$(ProjectDir)application\object\CameraContorol;$(ProjectDir)application\object\Bullet;$(ProjectDir)application\Abilities;$(ProjectDir)application\object\Goal;$(ProjectDir)application\Phase;$(ProjectDir)application\UI;$(ProjectDir)application\object\Boss;$(ProjectDir)application\object\Boss\Part;$(ProjectDir)application\Phase\GameScene;$(ProjectDir)application\Phase\TitleScene;$(ProjectDir)application\level</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)engine\audio;$(ProjectDir)engine\2d;$(ProjectDir)engine\GAME;$(ProjectDir)engine\math;$(ProjectDir)engine\3d;$(ProjectDir)engine\base;$(ProjectDir)engine\collision;$(ProjectDir)engine\io;$(ProjectDir)engine\scene;$(ProjectDir)engine\input;$(ProjectDir)engine\Tool;$(ProjectDir)externals\imgui;$(ProjectDir)externals\DirectXTex;$(ProjectDir);$(ProjectDir)externals\assimp\include;$(ProjectDir)application\debugcamera;$(ProjectDir)application\scene;$(ProjectDir)application\object\player;$(ProjectDir)application\object\player\Behavior;$(ProjectDir)application\Rail;$(ProjectDir)application\object\Enemy;$(ProjectDir)application\object\Robot;$(ProjectDir)application\Behavior;$(ProjectDir)application\object\Enemy\Behavior;$(ProjectDir)application\Collision;$(ProjectDir)application\object\Robot\Base;$(ProjectDir)application\object\CameraContorol;$(ProjectDir)application\object\Bullet;$(ProjectDir)application\Abilities;$(ProjectDir)application\object\Goal;$(ProjectDir)application\Phase;$(ProjectDir)application\UI;$(ProjectDir)application\object\Boss;$(ProjectDir)application\object\Boss\Part;$(ProjectDir)application\Phase\GameScene;$(ProjectDir)application\Phase\TitleScene;$(ProjectDir)application\level</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -518,7 +532,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <TreatWarningAsError>true</TreatWarningAsError>
-      <AdditionalIncludeDirectories>$(ProjectDir)engine\audio;$(ProjectDir)engine\2d;$(ProjectDir)engine\GAME;$(ProjectDir)engine\math;$(ProjectDir)engine\3d;$(ProjectDir)engine\base;$(ProjectDir)engine\io;$(ProjectDir)engine\scene;$(ProjectDir)engine\input;$(ProjectDir)engine\Tool;$(ProjectDir)externals\imgui;$(ProjectDir)externals\DirectXTex;$(ProjectDir);$(ProjectDir)externals\assimp\include;$(ProjectDir)application\debugcamera;$(ProjectDir)application\scene;$(ProjectDir)application\object\player;$(ProjectDir)application\object\player\Behavior;$(ProjectDir)application\Rail;$(ProjectDir)application\object\Enemy;$(ProjectDir)application\object\Robot;$(ProjectDir)application\Behavior;$(ProjectDir)application\object\Enemy\Behavior;$(ProjectDir)application\Collision;$(ProjectDir)application\object\Robot\Base;$(ProjectDir)application\object\CameraContorol;$(ProjectDir)application\object\Bullet;$(ProjectDir)application\Abilities;$(ProjectDir)application\object\Goal;$(ProjectDir)application\Phase;$(ProjectDir)application\UI;$(ProjectDir)application\object\Boss;$(ProjectDir)application\object\Boss\Part;$(ProjectDir)application\Phase\GameScene;$(ProjectDir)application\Phase\TitleScene;$(ProjectDir)application\level</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)engine\audio;$(ProjectDir)engine\2d;$(ProjectDir)engine\GAME;$(ProjectDir)engine\math;$(ProjectDir)engine\3d;$(ProjectDir)engine\base;$(ProjectDir)engine\collision;$(ProjectDir)engine\io;$(ProjectDir)engine\scene;$(ProjectDir)engine\input;$(ProjectDir)engine\Tool;$(ProjectDir)externals\imgui;$(ProjectDir)externals\DirectXTex;$(ProjectDir);$(ProjectDir)externals\assimp\include;$(ProjectDir)application\debugcamera;$(ProjectDir)application\scene;$(ProjectDir)application\object\player;$(ProjectDir)application\object\player\Behavior;$(ProjectDir)application\Rail;$(ProjectDir)application\object\Enemy;$(ProjectDir)application\object\Robot;$(ProjectDir)application\Behavior;$(ProjectDir)application\object\Enemy\Behavior;$(ProjectDir)application\Collision;$(ProjectDir)application\object\Robot\Base;$(ProjectDir)application\object\CameraContorol;$(ProjectDir)application\object\Bullet;$(ProjectDir)application\Abilities;$(ProjectDir)application\object\Goal;$(ProjectDir)application\Phase;$(ProjectDir)application\UI;$(ProjectDir)application\object\Boss;$(ProjectDir)application\object\Boss\Part;$(ProjectDir)application\Phase\GameScene;$(ProjectDir)application\Phase\TitleScene;$(ProjectDir)application\level</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -553,7 +567,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <TreatWarningAsError>true</TreatWarningAsError>
       <Optimization>MaxSpeed</Optimization>
       <WholeProgramOptimization>true</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>$(ProjectDir)engine\audio;$(ProjectDir)engine\2d;$(ProjectDir)engine\GAME;$(ProjectDir)engine\math;$(ProjectDir)engine\3d;$(ProjectDir)engine\base;$(ProjectDir)engine\io;$(ProjectDir)engine\scene;$(ProjectDir)engine\input;$(ProjectDir)engine\Tool;$(ProjectDir)externals\imgui;$(ProjectDir)externals\DirectXTex;$(ProjectDir);$(ProjectDir)externals\assimp\include;$(ProjectDir)application\debugcamera;$(ProjectDir)application\scene;$(ProjectDir)application\object\player;$(ProjectDir)application\object\player\Behavior;$(ProjectDir)application\Rail;$(ProjectDir)application\object\Enemy;$(ProjectDir)application\object\Robot;$(ProjectDir)application\Behavior;$(ProjectDir)application\object\Enemy\Behavior;$(ProjectDir)application\Collision;$(ProjectDir)application\object\Robot\Base;$(ProjectDir)application\object\CameraContorol;$(ProjectDir)application\object\Bullet;$(ProjectDir)application\Abilities;$(ProjectDir)application\object\Goal;$(ProjectDir)application\Phase;$(ProjectDir)application\UI;$(ProjectDir)application\object\Boss;$(ProjectDir)application\object\Boss\Part;$(ProjectDir)application\Phase\GameScene;$(ProjectDir)application\Phase\TitleScene;$(ProjectDir)application\level</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)engine\audio;$(ProjectDir)engine\2d;$(ProjectDir)engine\GAME;$(ProjectDir)engine\math;$(ProjectDir)engine\3d;$(ProjectDir)engine\base;$(ProjectDir)engine\collision;$(ProjectDir)engine\io;$(ProjectDir)engine\scene;$(ProjectDir)engine\input;$(ProjectDir)engine\Tool;$(ProjectDir)externals\imgui;$(ProjectDir)externals\DirectXTex;$(ProjectDir);$(ProjectDir)externals\assimp\include;$(ProjectDir)application\debugcamera;$(ProjectDir)application\scene;$(ProjectDir)application\object\player;$(ProjectDir)application\object\player\Behavior;$(ProjectDir)application\Rail;$(ProjectDir)application\object\Enemy;$(ProjectDir)application\object\Robot;$(ProjectDir)application\Behavior;$(ProjectDir)application\object\Enemy\Behavior;$(ProjectDir)application\Collision;$(ProjectDir)application\object\Robot\Base;$(ProjectDir)application\object\CameraContorol;$(ProjectDir)application\object\Bullet;$(ProjectDir)application\Abilities;$(ProjectDir)application\object\Goal;$(ProjectDir)application\Phase;$(ProjectDir)application\UI;$(ProjectDir)application\object\Boss;$(ProjectDir)application\object\Boss\Part;$(ProjectDir)application\Phase\GameScene;$(ProjectDir)application\Phase\TitleScene;$(ProjectDir)application\level</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
