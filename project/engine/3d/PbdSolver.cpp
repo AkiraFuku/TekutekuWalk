@@ -143,17 +143,40 @@ void PbdSolver::SetFixed(int x, int y, bool isFixed) {
     }
 }
 
+void PbdSolver::PinTopEdge(bool isFixed) {
+    if (width_ <= 0 || height_ <= 0) return;
+    for (int i = 0; i < width_; ++i) {
+        points_[i][0].isFixed = isFixed;
+    }
+}
+
+void PbdSolver::AddSphereCollider(const Sphere& sphere, const Vector3& velocity) {
+    sphereColliders_.push_back({ sphere, velocity });
+}
+
+void PbdSolver::ClearSphereColliders() {
+    sphereColliders_.clear();
+}
+
 void PbdSolver::Update() {
     if (width_ == 0 || height_ == 0) return;
 
-    // 1. 外力（重力）の加算
+    windTime_ += dt_;
+    const bool hasWind = (Length(baseWind_) > 0.0001f);
+
+    // 1. 外力（重力 + 風）の加算
     for (int i = 0; i < width_; ++i) {
         for (int j = 0; j < height_; ++j) {
             if (points_[i][j].isFixed) {
                 points_[i][j].velocity = { 0.0f, 0.0f, 0.0f };
                 continue;
             }
-            points_[i][j].velocity += gravity_ * dt_;
+            Vector3 force = gravity_;
+            if (hasWind) {
+                float wave = std::sin(windTime_ * 2.5f + static_cast<float>(i) * 0.45f + static_cast<float>(j) * 0.3f);
+                force += baseWind_ * (1.0f + wave * windTurbulence_);
+            }
+            points_[i][j].velocity += force * dt_;
         }
     }
 
@@ -228,6 +251,32 @@ void PbdSolver::Update() {
             Vector3 correction = ((dist - bc.restLength) / dist * 0.5f) * delta;
             if (!p1.isFixed) x1 += correction;
             if (!p2.isFixed) x2 -= correction;
+        }
+
+        // スフィアコライダーとの衝突解決
+        if (!sphereColliders_.empty()) {
+            const bool isLastIter = (iter == solverIterations_ - 1);
+            for (const auto& col : sphereColliders_) {
+                if (col.sphere.radius <= 0.0f) continue;
+                const float rSq = col.sphere.radius * col.sphere.radius;
+                for (int i = 0; i < width_; ++i) {
+                    for (int j = 0; j < height_; ++j) {
+                        auto& p = points_[i][j];
+                        if (p.isFixed) continue;
+
+                        Vector3 diff = p.estimationPosition - col.sphere.center;
+                        float distSq = Dot(diff, diff);
+                        if (distSq < rSq) {
+                            float dist = std::sqrt(distSq);
+                            Vector3 normal = (dist > 0.0001f) ? (diff / dist) : Vector3{ 0.0f, 1.0f, 0.0f };
+                            p.estimationPosition = col.sphere.center + normal * col.sphere.radius;
+                            if (isLastIter) {
+                                p.estimationPosition += col.velocity * (dt_ * 0.35f);
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 

@@ -74,6 +74,12 @@ public:
     void SetMass(float mass) { solver_.SetMass(mass); }
     void SetGravity(const Vector3& g) { solver_.SetGravity(g); }
     void SetFixed(int x, int y, bool isFixed) { solver_.SetFixed(x, y, isFixed); }
+    void PinTopEdge(bool isFixed) { solver_.PinTopEdge(isFixed); }
+    void SetWind(const Vector3& baseWind, float turbulence = 0.5f) { solver_.SetWind(baseWind, turbulence); }
+    void AddSphereCollider(const Sphere& sphere, const Vector3& velocity = { 0.0f, 0.0f, 0.0f }) {
+        solver_.AddSphereCollider(sphere, velocity);
+    }
+    void ClearSphereColliders() { solver_.ClearSphereColliders(); }
 
     // --- ゲッター ---
     PbdSolver& GetSolver() { return solver_; }

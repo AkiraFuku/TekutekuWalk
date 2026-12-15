@@ -4,6 +4,7 @@
 #include "Vector3.h"
 #include "Vector2.h"
 #include "MathFunction.h"
+#include "DrawFunction.h"
 
 namespace F9Engine {
 
@@ -61,6 +62,25 @@ public:
     void SetMass(float mass);
     void SetFixed(int x, int y, bool isFixed);
 
+    /// <summary>
+    /// 上辺（y == 0）の全質点を固定/解除する（垂れ幕・のれん用）
+    /// </summary>
+    void PinTopEdge(bool isFixed);
+
+    /// <summary>
+    /// 風（外力）の設定
+    /// </summary>
+    void SetWind(const Vector3& baseWind, float turbulence = 0.5f) {
+        baseWind_ = baseWind;
+        windTurbulence_ = turbulence;
+    }
+
+    /// <summary>
+    /// 衝突用スフィアコライダーの追加・クリア
+    /// </summary>
+    void AddSphereCollider(const Sphere& sphere, const Vector3& velocity = { 0.0f, 0.0f, 0.0f });
+    void ClearSphereColliders();
+
     // --- ゲッター ---
     int GetWidth() const { return width_; }
     int GetHeight() const { return height_; }
@@ -82,6 +102,16 @@ private:
     float kDamping_        = 0.05f;
     int   solverIterations_ = 5;
     Vector3 gravity_       = { 0.0f, -9.8f, 0.0f };
+
+    struct PbdSphereCollider {
+        Sphere  sphere;
+        Vector3 velocity = { 0.0f, 0.0f, 0.0f };
+    };
+
+    Vector3 baseWind_       = { 0.0f, 0.0f, 0.0f };
+    float   windTurbulence_ = 0.5f;
+    float   windTime_       = 0.0f;
+    std::vector<PbdSphereCollider> sphereColliders_;
 
     std::vector<std::vector<PbdPoint>> points_;
     std::vector<PbdConstraint> constraints_;     // 隣接距離制約

@@ -118,8 +118,8 @@ LevelObjectData ParseObject(const json& node, bool isGameCoords)
     // ── モデルファイル名 & ディレクトリ & テクスチャ ──
     if (node.contains("file_name")) {
         std::string fn = node["file_name"].get<std::string>();
-        // "box", "terrain_grid" 等の組み込みモデル名は拡張子を補完しない
-        static const std::vector<std::string> kBuiltinNames = { "box", "terrain_grid" };
+        // "box", "terrain_grid", "ring_island", "prop_plane" 等の組み込みモデル名は拡張子を補完しない
+        static const std::vector<std::string> kBuiltinNames = { "box", "terrain_grid", "ring_island", "prop_plane" };
         bool isBuiltin = false;
         for (const auto& bn : kBuiltinNames) {
             if (fn == bn) { isBuiltin = true; break; }
@@ -201,6 +201,23 @@ LevelObjectData ParseObject(const json& node, bool isGameCoords)
             data.pbd.gravityY     = pbd.value("gravity_y", -9.8f);
             data.pbd.fixStart     = pbd.value("fix_start", true);
             data.pbd.fixEnd       = pbd.value("fix_end", false);
+            data.pbd.fixTopEdge   = pbd.value("fix_top_edge", false);
+            data.pbd.windTurbulence = pbd.value("wind_turbulence", 0.5f);
+            if (pbd.contains("wind") && pbd["wind"].is_array() && pbd["wind"].size() >= 3) {
+                data.pbd.wind = {
+                    pbd["wind"][0].get<float>(),
+                    pbd["wind"][1].get<float>(),
+                    pbd["wind"][2].get<float>()
+                };
+            }
+            if (pbd.contains("color") && pbd["color"].is_array() && pbd["color"].size() >= 4) {
+                data.pbd.color = {
+                    pbd["color"][0].get<float>(),
+                    pbd["color"][1].get<float>(),
+                    pbd["color"][2].get<float>(),
+                    pbd["color"][3].get<float>()
+                };
+            }
             data.pbd.texturePath  = pbd.value("texture", "");
         }
     }

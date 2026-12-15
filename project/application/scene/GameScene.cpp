@@ -794,7 +794,13 @@ void GameScene::Initialize() {
 
     DamagePopupManager::GetInstance()->Initialize();
 
-    ChangePhase(std::make_unique<StartPhase>());
+    // ループ型ステージ（リング状浮島など）は直線駆け込みスタート演出をスキップして即プレイ開始
+    if (currentStageRail && currentStageRail->IsLoop()) {
+        Fade::GetInstance()->StartFadeIn(0.5f);
+        ChangePhase(std::make_unique<PlayPhase>());
+    } else {
+        ChangePhase(std::make_unique<StartPhase>());
+    }
 
 }
 void GameScene::Finalize() {

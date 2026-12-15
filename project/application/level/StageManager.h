@@ -160,4 +160,8 @@ private:
 
     // ─── デバッグ描画フラグ ───────────────────────────────────────────
     bool isDebugDrawEnabled_ = false;
+
+    // ─── PBD布衝突用の前フレームプレイヤー位置 ────────────────────────
+    Vector3 prevPlayerPos_    = { 0.0f, 0.0f, 0.0f };
+    bool    hasPrevPlayerPos_ = false;
 };

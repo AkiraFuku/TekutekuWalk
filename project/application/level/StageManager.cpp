@@ -40,6 +40,8 @@ void StageManager::Load(const std::string& jsonPath, Camera* camera, SpawnEnemyF
     stageCameraDrawDistance_ = 500.0f;
     stageCameraDistance_ = 7.5f;
     stageCameraHeight_   = 2.5f;
+    prevPlayerPos_       = { 0.0f, 0.0f, 0.0f };
+    hasPrevPlayerPos_    = false;
 
     camera_     = camera;
     loadedPath_ = jsonPath;
@@ -202,6 +204,11 @@ void StageManager::ProcessObject(const LevelObjectData& data, Camera* camera, Sp
             { 0.0f, data.pbd.gravityY, 0.0f }
         );
         cloth->SetCamera(camera);
+        if (data.pbd.fixTopEdge) {
+            cloth->PinTopEdge(true);
+        }
+        cloth->SetWind(data.pbd.wind, data.pbd.windTurbulence);
+        cloth->SetColor(data.pbd.color);
         if (!data.pbd.texturePath.empty()) {
             TextureManager::GetInstance()->LoadTexture(data.pbd.texturePath);
             cloth->SetTexture(data.pbd.texturePath);
@@ -334,8 +341,21 @@ void StageManager::Update(const Vector3& playerPos)
         rope->Update();
     }
 
-    // PBD 布更新
+    // PBD 布更新（プレイヤーのスフィアコライダーを渡して接触反応させる）
+    Vector3 playerVel = { 0.0f, 0.0f, 0.0f };
+    if (hasPrevPlayerPos_) {
+        playerVel = (playerPos - prevPlayerPos_) * 60.0f;
+    }
+    prevPlayerPos_ = playerPos;
+    hasPrevPlayerPos_ = true;
+
+    Sphere playerClothSphere{};
+    playerClothSphere.center = playerPos + Vector3{ 0.0f, 0.85f, 0.0f };
+    playerClothSphere.radius = 1.05f;
+
     for (auto& cloth : cloths_) {
+        cloth->ClearSphereColliders();
+        cloth->AddSphereCollider(playerClothSphere, playerVel);
         cloth->Update();
     }
 

@@ -5,6 +5,7 @@
 #include <functional>
 #include "Vector3.h"
 #include "Vector2.h"
+#include "Vector4.h"
 #include "RailPath.h"
 
 using namespace F9Engine;
@@ -74,6 +75,10 @@ struct LevelPbdData {
     float   gravityY    = -9.8f;                  ///< 重力Y成分
     bool    fixStart    = true;                   ///< 始点を固定するか
     bool    fixEnd      = false;                  ///< 終点を固定するか
+    bool    fixTopEdge  = false;                  ///< 上辺全体を固定するか（Clothのみ・垂れ幕用）
+    Vector3 wind        = { 0.0f, 0.0f, 0.0f };   ///< 風力ベクトル（Clothのみ）
+    float   windTurbulence = 0.5f;                ///< 風のゆらぎ強さ（Clothのみ）
+    Vector4 color       = { 1.0f, 1.0f, 1.0f, 1.0f }; ///< 布カラー（Clothのみ）
     std::string texturePath = "";                 ///< 布テクスチャ（Clothのみ）
 };
 
