@@ -207,6 +207,32 @@ void Object3dCommon::Initialize()
     noDepthSkinningConfig.depthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
     noDepthSkinningConfig.depthFunc = D3D12_COMPARISON_FUNC_ALWAYS;
     PSOManager::GetInstance()->RegisterPsoGenerator("SkiningObj3d_NoDepth", noDepthSkinningConfig);
+
+    // ─── サブパーツ頂点変形用 Compute Shader PSO の登録 ───
+    {
+        PsoConfig csConfig{};
+        csConfig.shaderPaths.push_back({
+            ShaderType::CS,
+            L"resources/shaders/Object3d/SubPartAnimation.CS.hlsl",
+            "main",
+            L"cs_6_0"
+        });
+        csConfig.rootSignatureGenerator = []() {
+            return RootSignatureBuilder()
+                .SetFlags(D3D12_ROOT_SIGNATURE_FLAG_NONE)
+                // 0. SubPartParams (CBV b0)
+                .AddCBV(0, D3D12_SHADER_VISIBILITY_ALL)
+                // 1. SourceVertices (SRV t0)
+                .AddSRV(0, D3D12_SHADER_VISIBILITY_ALL)
+                // 2. VertexPartIds (SRV t1)
+                .AddSRV(1, D3D12_SHADER_VISIBILITY_ALL)
+                // 3. OutVertices (UAV u0)
+                .AddUAV(0, D3D12_SHADER_VISIBILITY_ALL)
+                .Build(DXCommon::GetInstance()->GetDevice().Get());
+        };
+        PSOManager::GetInstance()->RegisterPsoGenerator("SubPartAnimationCS", csConfig);
+    }
+
     auto psoSet = PSOManager::GetInstance()->GetPso("Object3d");
     rootSignature_ = psoSet.rootSignature;
     graphicsPipelineState_ = psoSet.pipelineState;

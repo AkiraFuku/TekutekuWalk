@@ -4,6 +4,7 @@
 #include <unordered_map>
 #include "Transform.h"
 #include "Object3d.h"
+#include "EnemyAnimator.h"
 #include "BehaviorState.h"
 #include "GameObject.h"
 #include "Gauge.h"
@@ -280,6 +281,8 @@ public:
 
 protected:
     void UpdatePhysics(); // 重力やレール座標の合成処理
+    void UpdateFootAnimation(); // 足サブパーツアニメーション更新（コンピュートシェーダー駆動）
+    virtual bool IsHoverAnimation() const { return false; }
     void PlayHitEffect(); // パーティクルを発生させるヘルパー関数
     void PlayDamagedEffect(float knockbackDirection); // 被弾シリンダーエフェクト発生
 
@@ -337,4 +340,7 @@ private:
     GroundRayParam rayHitParam_;
     EnemyType enemyType_ = EnemyType::Normal;
     Vector3 initialRotationOffset_ = { 0.0f, 0.0f, 0.0f };
+
+    EnemyAnimator animator_;
+    bool movedThisFrame_ = false;
 };

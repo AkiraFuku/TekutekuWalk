@@ -28,6 +28,9 @@ public:
     void Update() override;
     void Draw() override;
 
+protected:
+    bool IsHoverAnimation() const override { return true; }
+
 private:
     float hoverTimer_ = 0.0f;
     float baseWorldY_ = 2.0f;

@@ -133,8 +133,23 @@ void Enemy::Initialize() {
   ModelManager::GetInstance()->LoadModel(config_.paths.modelDir,
                                          config_.paths.modelFile);
 
+  // 敵モデルに左右の足メッシュを合成したモデルを生成・共有登録（コンピュートシェーダー変形対応）
+  const std::string footModelName = config_.paths.modelFile + "_WithFeet";
+  if (!ModelManager::GetInstance()->findModel(footModelName)) {
+    if (auto baseModel = ModelManager::GetInstance()->findModel(config_.paths.modelFile)) {
+      auto footModel = Model::CreateWithAddedFootSubParts(*baseModel);
+      ModelManager::GetInstance()->RegisterModel(footModelName, std::move(footModel));
+    }
+  }
+
   object_->Initialize();
-  object_->SetModel(config_.paths.modelFile);
+  if (ModelManager::GetInstance()->findModel(footModelName)) {
+    object_->SetModel(footModelName);
+    object_->EnableGpuSubPartAnimation();
+  } else {
+    object_->SetModel(config_.paths.modelFile);
+  }
+  animator_.Reset();
   object_->SetTexture(config_.paths.texture);
   object_->SetScale(config_.transform.scale);
   object_->SetRotate(config_.transform.rotate);
@@ -158,6 +173,8 @@ void Enemy::Initialize() {
 }
 
 void Enemy::Update() {
+  movedThisFrame_ = false;
+
   if (turnCooldownTimer_ > 0.0f) {
     turnCooldownTimer_ -= deltaTime_;
     if (turnCooldownTimer_ < 0.0f) {
@@ -198,8 +215,9 @@ void Enemy::Update() {
     stateHolder_.Update(this);
   }
 
-  // 3. ステージめり込み自動修正と物理・レール座標の更新
+  // 3. ステージめり込み自動修正と足アニメーション・物理・レール座標の更新
   ResolveStagePenetration();
+  UpdateFootAnimation();
   UpdatePhysics();
 
   if (auto *col = GetCollider()) {
@@ -392,6 +410,9 @@ void Enemy::Move(float ratio) {
     return;
   }
   railMover_->Advance(ratio * moveDirection_ * (moveSpeed_ * deltaTime_));
+  if (std::abs(ratio) > 0.001f && moveSpeed_ > 0.01f) {
+    movedThisFrame_ = true;
+  }
   }
 }
 void Enemy::ChangeBehavior(std::unique_ptr<IEnemyBehavior> newBehavior) {
@@ -402,9 +423,26 @@ void Enemy::ChangeState(std::unique_ptr<IEnemyState> newState) {
   stateHolder_.Change(this, std::move(newState));
 }
 
+void Enemy::UpdateFootAnimation() {
+  if (!object_) {
+    return;
+  }
+  EnemyAnimator::UpdateContext ctx{};
+  ctx.object = object_.get();
+  ctx.deltaTime = deltaTime_;
+  ctx.isGrounded = isGrounded_;
+  ctx.isMoving = movedThisFrame_;
+  ctx.isHovering = IsHoverAnimation();
+  ctx.isKnockback = isKnockback_;
+  ctx.isDead = IsDead();
+  ctx.moveSpeed = moveSpeed_;
+  ctx.velocityY = velocity_.y;
+  animator_.Update(ctx);
+}
+
 void Enemy::UpdatePhysics() {
   Vector3 railPos = railMover_->GetCurrentPosition();
-  Vector3 finalPos = {railPos.x, worldY_, railPos.z};
+  Vector3 finalPos = {railPos.x, worldY_ + animator_.GetBounceOffsetY(), railPos.z};
   object_->SetTranslate(finalPos);
 
   // 回転処理（逆走時は進行方向を反転）
@@ -414,9 +452,11 @@ void Enemy::UpdatePhysics() {
   }
   float angle = atan2f(dir.x, dir.z);
 
-  // 進行方向の向きに加えて、のけぞり角度（ピッチ）と回転（ロール）を合成
+  // 進行方向の向きに加えて、のけぞり角度（ピッチ）・回転（ロール）・歩行揺れを合成
   Vector3 currentRot =
-      initialRotationOffset_ + Vector3{knockbackTilt_, angle, knockbackRoll_};
+      initialRotationOffset_ + Vector3{knockbackTilt_ + animator_.GetPitchOffset(),
+                                       angle,
+                                       knockbackRoll_ + animator_.GetRollOffset()};
   object_->SetRotate(currentRot);
   object_->Update();
 }

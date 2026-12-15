@@ -97,6 +97,7 @@ void HoverEnemy::Update() {
     pos.y = baseWorldY_ + std::sin(hoverTimer_ * hoverFrequency_) * hoverAmplitude_;
     SetPosition(pos);
 
+    UpdateFootAnimation();
     UpdateTransform();
 }
 

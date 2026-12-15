@@ -100,13 +100,13 @@ void Model::Update()
 #endif // USE_IMGUI
 
 }
-void Model::Draw(const Matrix4x4& worldMatrix, std::optional<uint32_t> customTextureIndex, D3D12_GPU_VIRTUAL_ADDRESS customMaterialCBV) {
+void Model::Draw(const Matrix4x4& worldMatrix, std::optional<uint32_t> customTextureIndex, D3D12_GPU_VIRTUAL_ADDRESS customMaterialCBV, const D3D12_VERTEX_BUFFER_VIEW* overrideVBV) {
     //VBVの設定
 
     if (hasSkinning_)
     {
         D3D12_VERTEX_BUFFER_VIEW  vbvs[2] = {
-          vertexBufferView_,
+          overrideVBV ? *overrideVBV : vertexBufferView_,
           skinCluster_.influenceBufferView
         };
         DXCommon::GetInstance()->GetCommandList()->IASetVertexBuffers(0, 2, vbvs);
@@ -115,7 +115,8 @@ void Model::Draw(const Matrix4x4& worldMatrix, std::optional<uint32_t> customTex
 
     } else
     {
-        DXCommon::GetInstance()->GetCommandList()->IASetVertexBuffers(0, 1, &vertexBufferView_);
+        const D3D12_VERTEX_BUFFER_VIEW* activeVBV = overrideVBV ? overrideVBV : &vertexBufferView_;
+        DXCommon::GetInstance()->GetCommandList()->IASetVertexBuffers(0, 1, activeVBV);
 
     }
 
@@ -890,6 +891,138 @@ std::unique_ptr<Model> Model::CreateFromMeshData(
     return model;
 }
 
+std::unique_ptr<Model> Model::CreateWithAddedFootSubParts(
+    const Model& baseModel,
+    const Vector3& bodyScale,
+    float bodyOffsetY,
+    const Vector3& rightFootCenter,
+    const Vector3& leftFootCenter,
+    const Vector3& footRadius,
+    float pivotOffsetY,
+    uint32_t subdivision)
+{
+    std::unique_ptr<Model> model = std::make_unique<Model>();
+    model->name_ = baseModel.name_ + "_WithFeet";
+    model->modelData_ = baseModel.modelData_;
+
+    if (!model->modelData_.material.textureFilePath.empty()) {
+        TextureManager::GetInstance()->LoadTexture(model->modelData_.material.textureFilePath);
+        model->modelData_.material.textureIndex =
+            TextureManager::GetInstance()->GetTextureIndexByFilePath(model->modelData_.material.textureFilePath);
+    }
+
+    // 樽本体の頂点を少し縮小して上へ持ち上げ、下部に足が見えるスペースを確保する
+    const float safeScaleX = (std::max)(bodyScale.x, 0.001f);
+    const float safeScaleY = (std::max)(bodyScale.y, 0.001f);
+    const float safeScaleZ = (std::max)(bodyScale.z, 0.001f);
+    for (auto& v : model->modelData_.vertices) {
+        v.position.x *= bodyScale.x;
+        v.position.y = v.position.y * bodyScale.y + bodyOffsetY;
+        v.position.z *= bodyScale.z;
+
+        Vector3 scaledNorm = {
+            v.normal.x / safeScaleX,
+            v.normal.y / safeScaleY,
+            v.normal.z / safeScaleZ
+        };
+        float nLen = Length(scaledNorm);
+        v.normal = (nLen > 1e-5f) ? (scaledNorm / nLen) : Vector3{ 0.0f, 1.0f, 0.0f };
+    }
+
+    // インデックスが空のモデルの場合は明示的インデックスを生成して整合性を保つ
+    if (model->modelData_.indices.empty() && !model->modelData_.vertices.empty()) {
+        model->modelData_.indices.resize(model->modelData_.vertices.size());
+        for (uint32_t i = 0; i < static_cast<uint32_t>(model->modelData_.vertices.size()); ++i) {
+            model->modelData_.indices[i] = i;
+        }
+    }
+
+    auto appendEllipsoidFoot = [&](const std::string& partName, const Vector3& center) {
+        SubPart part{};
+        part.name = partName;
+        part.pivot = { center.x, center.y + pivotOffsetY, center.z - footRadius.z * 0.15f };
+        part.minBound = {  1e9f,  1e9f,  1e9f };
+        part.maxBound = { -1e9f, -1e9f, -1e9f };
+
+        const uint32_t baseVertex = static_cast<uint32_t>(model->modelData_.vertices.size());
+        const float kLonEvery = 2.0f * std::numbers::pi_v<float> / float(subdivision);
+        const float kLatEvery = std::numbers::pi_v<float> / float(subdivision);
+
+        for (uint32_t latIndex = 0; latIndex <= subdivision; ++latIndex) {
+            float lat = -std::numbers::pi_v<float> * 0.5f + kLatEvery * latIndex;
+            float sinLat = std::sin(lat);
+            float cosLat = std::cos(lat);
+            for (uint32_t lonIndex = 0; lonIndex <= subdivision; ++lonIndex) {
+                float lon = lonIndex * kLonEvery;
+                float sinLon = std::sin(lon);
+                float cosLon = std::cos(lon);
+
+                float nx = cosLat * cosLon;
+                float ny = sinLat;
+                float nz = cosLat * sinLon;
+
+                VertexData v{};
+                v.position.x = center.x + nx * footRadius.x;
+                v.position.y = center.y + ny * footRadius.y;
+                v.position.z = center.z + nz * footRadius.z;
+                v.position.w = 1.0f;
+
+                Vector3 scaledNorm = {
+                    nx / (std::max)(footRadius.x, 0.001f),
+                    ny / (std::max)(footRadius.y, 0.001f),
+                    nz / (std::max)(footRadius.z, 0.001f)
+                };
+                float nLen = Length(scaledNorm);
+                v.normal = (nLen > 1e-5f) ? (scaledNorm / nLen) : Vector3{ 0.0f, 1.0f, 0.0f };
+
+                v.texcord.x = float(lonIndex) / float(subdivision);
+                v.texcord.y = 1.0f - (float(latIndex) / float(subdivision));
+
+                uint32_t vid = static_cast<uint32_t>(model->modelData_.vertices.size());
+                model->modelData_.vertices.push_back(v);
+                part.vertexIndices.push_back(vid);
+
+                part.minBound.x = (std::min)(part.minBound.x, v.position.x);
+                part.minBound.y = (std::min)(part.minBound.y, v.position.y);
+                part.minBound.z = (std::min)(part.minBound.z, v.position.z);
+                part.maxBound.x = (std::max)(part.maxBound.x, v.position.x);
+                part.maxBound.y = (std::max)(part.maxBound.y, v.position.y);
+                part.maxBound.z = (std::max)(part.maxBound.z, v.position.z);
+            }
+        }
+
+        const uint32_t stride = subdivision + 1;
+        for (uint32_t latIndex = 0; latIndex < subdivision; ++latIndex) {
+            for (uint32_t lonIndex = 0; lonIndex < subdivision; ++lonIndex) {
+                uint32_t i0 = baseVertex + latIndex * stride + lonIndex;
+                uint32_t i1 = i0 + stride;
+                uint32_t i2 = i0 + 1;
+                uint32_t i3 = i1 + 1;
+
+                model->modelData_.indices.push_back(i0);
+                model->modelData_.indices.push_back(i1);
+                model->modelData_.indices.push_back(i2);
+
+                model->modelData_.indices.push_back(i2);
+                model->modelData_.indices.push_back(i1);
+                model->modelData_.indices.push_back(i3);
+            }
+        }
+
+        model->subParts_.push_back(std::move(part));
+    };
+
+    appendEllipsoidFoot("RightFoot", rightFootCenter);
+    appendEllipsoidFoot("LeftFoot", leftFootCenter);
+
+    model->CreateVertexBuffer();
+    model->CreateIndexBuffer();
+    model->CreateMaterialResource();
+    model->UploadSubPartGpuData();
+
+    return model;
+}
+
 // =============================================================================
 // 汎用サブパーツ（独立メッシュ塊・頂点グループ）変形システムの実装
 // =============================================================================
@@ -1001,6 +1134,8 @@ void Model::AutoDetectSubParts()
         };
         subParts_.push_back(std::move(part));
     }
+
+    UploadSubPartGpuData();
 }
 
 bool Model::BindSubPartByNearestPos(const std::string& name, const Vector3& localPos)
@@ -1022,6 +1157,7 @@ bool Model::BindSubPartByNearestPos(const std::string& name, const Vector3& loca
     }
     if (bestIdx >= 0) {
         subParts_[bestIdx].name = name;
+        ++subPartLayoutVersion_;
         return true;
     }
     return false;
@@ -1055,10 +1191,12 @@ void Model::RegisterSubPartBySphere(const std::string& name, const Vector3& loca
     for (auto& existing : subParts_) {
         if (existing.name == name) {
             existing = std::move(part);
+            UploadSubPartGpuData();
             return;
         }
     }
     subParts_.push_back(std::move(part));
+    UploadSubPartGpuData();
 }
 
 void Model::SetSubPartTransform(const std::string& name, const EulerTransform& transform)
@@ -1170,6 +1308,61 @@ Vector3 Model::GetSubPartLocalCenter(const std::string& name) const
         }
     }
     return { 0.0f, 0.0f, 0.0f };
+}
+
+int32_t Model::FindSubPartIndex(const std::string& name) const
+{
+    for (size_t i = 0; i < subParts_.size() && i < kMaxSubPartsGPU; ++i) {
+        if (subParts_[i].name == name) {
+            return static_cast<int32_t>(i);
+        }
+    }
+    return -1;
+}
+
+void Model::UploadSubPartGpuData()
+{
+    const size_t vCount = modelData_.vertices.size();
+    if (vCount == 0) {
+        sourceVerticesResource_.Reset();
+        vertexPartIndicesResource_.Reset();
+        return;
+    }
+
+    auto* dxCommon = DXCommon::GetInstance();
+
+    // 1. 元頂点バッファ（読み取り専用 SRV 用）
+    const size_t vertexBytes = sizeof(VertexData) * vCount;
+    sourceVerticesResource_ = dxCommon->CreateBufferResource(vertexBytes);
+    VertexData* mappedVerts = nullptr;
+    sourceVerticesResource_->Map(0, nullptr, reinterpret_cast<void**>(&mappedVerts));
+    if (mappedVerts) {
+        std::memcpy(mappedVerts, modelData_.vertices.data(), vertexBytes);
+        sourceVerticesResource_->Unmap(0, nullptr);
+    }
+
+    // 2. 各頂点が属するサブパーツID（0=本体/未所属, 1..kMaxSubPartsGPU=サブパーツ）
+    std::vector<uint32_t> partIds(vCount, 0u);
+    const size_t partCount = (std::min)(subParts_.size(), static_cast<size_t>(kMaxSubPartsGPU));
+    for (size_t partIdx = 0; partIdx < partCount; ++partIdx) {
+        const uint32_t id = static_cast<uint32_t>(partIdx + 1);
+        for (uint32_t vid : subParts_[partIdx].vertexIndices) {
+            if (vid < vCount) {
+                partIds[vid] = id;
+            }
+        }
+    }
+
+    const size_t idBytes = sizeof(uint32_t) * vCount;
+    vertexPartIndicesResource_ = dxCommon->CreateBufferResource(idBytes);
+    uint32_t* mappedIds = nullptr;
+    vertexPartIndicesResource_->Map(0, nullptr, reinterpret_cast<void**>(&mappedIds));
+    if (mappedIds) {
+        std::memcpy(mappedIds, partIds.data(), idBytes);
+        vertexPartIndicesResource_->Unmap(0, nullptr);
+    }
+
+    ++subPartLayoutVersion_;
 }
 
 } // namespace F9Engine

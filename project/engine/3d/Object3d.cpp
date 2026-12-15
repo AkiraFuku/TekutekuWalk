@@ -1,5 +1,6 @@
 #include "Object3d.h"
 #include "Object3dCommon.h"
+#include <algorithm>
 #include <cassert>
 #include <fstream> // 追加: ifstreamの完全な型を利用するため
 #include <sstream> // 追加: istringstreamのため
@@ -90,6 +91,10 @@ void Object3d::Draw()
         UpdateMatrixForCamera(overrideCam, true);
     }
 
+    if (model_) {
+        DispatchSubPartComputeIfNeeded();
+    }
+
     if (model_ && model_->HasSkinning())
     {
         psoName_ = isDepthTestEnable_ ? "SkiningObj3d" : "SkiningObj3d_NoDepth";
@@ -127,7 +132,11 @@ void Object3d::Draw()
         D3D12_GPU_VIRTUAL_ADDRESS customMatCBV = instanceMaterialResource_
             ? instanceMaterialResource_->GetGPUVirtualAddress()
             : 0;
-        model_->Draw(GetWorldMatrix(), customTextureIndex_, customMatCBV);
+        const D3D12_VERTEX_BUFFER_VIEW* overrideVBV =
+            (useGpuSubParts_ && deformedVertexResource_ && model_->HasSubPartGpuData())
+                ? &deformedVertexBufferView_
+                : nullptr;
+        model_->Draw(GetWorldMatrix(), customTextureIndex_, customMatCBV, overrideVBV);
     }
 }
 
@@ -136,6 +145,7 @@ void Object3d::SetModel(const std::string& filePath)
     model_ = ModelManager::GetInstance()->findModel(filePath);
     customTextureIndex_ = std::nullopt; // モデル変更時は個別テクスチャをリセット
     enableLightingOverride_ = std::nullopt;
+    ResetSubPartGpuResources();
 }
 
 void Object3d::SetTexture(const std::string& textureFilePath)
@@ -267,9 +277,269 @@ Vector3 Object3d::GetSubPartWorldPosition(const std::string& name) const {
     if (!model_) {
         return worldTransform_.translate;
     }
-    Vector3 localCenter = model_->GetSubPartLocalCenter(name);
+    Vector3 localCenter = { 0.0f, 0.0f, 0.0f };
+    if (useGpuSubParts_) {
+        int32_t idx = model_->FindSubPartIndex(name);
+        if (idx >= 0 && static_cast<size_t>(idx) < model_->GetSubParts().size()) {
+            localCenter = model_->GetSubParts()[idx].pivot + subPartTransforms_[idx].translate;
+        } else {
+            localCenter = model_->GetSubPartLocalCenter(name);
+        }
+    } else {
+        localCenter = model_->GetSubPartLocalCenter(name);
+    }
     Matrix4x4 worldMat = MakeAffineMatrix(worldTransform_.scale, worldTransform_.rotate, worldTransform_.translate);
     return vector3Transform(localCenter, worldMat);
+}
+
+void Object3d::AutoDetectSubParts() {
+    if (!model_) {
+        return;
+    }
+    model_->AutoDetectSubParts();
+    EnableGpuSubPartAnimation();
+}
+
+bool Object3d::BindSubPartByNearestPos(const std::string& name, const Vector3& localPos) {
+    if (!model_) {
+        return false;
+    }
+    bool ok = model_->BindSubPartByNearestPos(name, localPos);
+    if (ok) {
+        EnableGpuSubPartAnimation();
+    }
+    return ok;
+}
+
+void Object3d::RegisterSubPartBySphere(const std::string& name, const Vector3& localCenter, float radius) {
+    if (!model_) {
+        return;
+    }
+    model_->RegisterSubPartBySphere(name, localCenter, radius);
+    EnableGpuSubPartAnimation();
+}
+
+void Object3d::EnableGpuSubPartAnimation() {
+    if (!model_) {
+        return;
+    }
+    if (!model_->HasSubPartGpuData() && !model_->GetSubParts().empty()) {
+        model_->UploadSubPartGpuData();
+    }
+    if (!useGpuSubParts_) {
+        const EulerTransform kNeutral = { { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } };
+        subPartTransforms_.fill(kNeutral);
+    }
+    useGpuSubParts_ = true;
+    EnsureSubPartGpuResources();
+    subPartGpuDirty_ = true;
+}
+
+void Object3d::SetSubPartTransform(const std::string& name, const EulerTransform& transform) {
+    if (!model_) {
+        return;
+    }
+    int32_t idx = model_->FindSubPartIndex(name);
+    if (idx < 0) {
+        return;
+    }
+    if (!useGpuSubParts_) {
+        EnableGpuSubPartAnimation();
+    }
+    subPartTransforms_[idx] = transform;
+    subPartGpuDirty_ = true;
+}
+
+void Object3d::SetSubPartTranslate(const std::string& name, const Vector3& translate) {
+    if (!model_) {
+        return;
+    }
+    int32_t idx = model_->FindSubPartIndex(name);
+    if (idx < 0) {
+        return;
+    }
+    if (!useGpuSubParts_) {
+        EnableGpuSubPartAnimation();
+    }
+    subPartTransforms_[idx].translate = translate;
+    subPartGpuDirty_ = true;
+}
+
+void Object3d::SetSubPartRotate(const std::string& name, const Vector3& rotate) {
+    if (!model_) {
+        return;
+    }
+    int32_t idx = model_->FindSubPartIndex(name);
+    if (idx < 0) {
+        return;
+    }
+    if (!useGpuSubParts_) {
+        EnableGpuSubPartAnimation();
+    }
+    subPartTransforms_[idx].rotate = rotate;
+    subPartGpuDirty_ = true;
+}
+
+void Object3d::SetSubPartScale(const std::string& name, const Vector3& scale) {
+    if (!model_) {
+        return;
+    }
+    int32_t idx = model_->FindSubPartIndex(name);
+    if (idx < 0) {
+        return;
+    }
+    if (!useGpuSubParts_) {
+        EnableGpuSubPartAnimation();
+    }
+    subPartTransforms_[idx].scale = scale;
+    subPartGpuDirty_ = true;
+}
+
+void Object3d::ResetSubParts() {
+    const EulerTransform kNeutral = { { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } };
+    subPartTransforms_.fill(kNeutral);
+    if (model_ && !model_->GetSubParts().empty()) {
+        EnableGpuSubPartAnimation();
+        subPartGpuDirty_ = true;
+    }
+}
+
+void Object3d::ResetSubPartGpuResources() {
+    useGpuSubParts_ = false;
+    subPartGpuDirty_ = false;
+    cachedSubPartLayoutVersion_ = 0;
+    allocatedDeformedVertexCount_ = 0;
+    deformedVertexResource_.Reset();
+    deformedVertexBufferView_ = {};
+    deformedVertexState_ = D3D12_RESOURCE_STATE_COMMON;
+    if (subPartParamResource_) {
+        subPartParamResource_->Unmap(0, nullptr);
+        subPartParamData_ = nullptr;
+        subPartParamResource_.Reset();
+    }
+}
+
+void Object3d::EnsureSubPartGpuResources() {
+    if (!model_ || !model_->HasSubPartGpuData()) {
+        return;
+    }
+
+    const uint32_t vCount = model_->GetVertexCount();
+    if (vCount == 0) {
+        return;
+    }
+
+    auto* dxCommon = DXCommon::GetInstance();
+
+    if (!deformedVertexResource_ || allocatedDeformedVertexCount_ != vCount) {
+        const size_t bufferBytes = sizeof(Model::VertexData) * vCount;
+        deformedVertexResource_ = dxCommon->CreateUAVBufferResource(bufferBytes);
+        deformedVertexBufferView_.BufferLocation = deformedVertexResource_->GetGPUVirtualAddress();
+        deformedVertexBufferView_.SizeInBytes = static_cast<UINT>(bufferBytes);
+        deformedVertexBufferView_.StrideInBytes = sizeof(Model::VertexData);
+        deformedVertexState_ = D3D12_RESOURCE_STATE_COMMON;
+        allocatedDeformedVertexCount_ = vCount;
+        subPartGpuDirty_ = true;
+    }
+
+    if (!subPartParamResource_) {
+        const size_t cbSize = (sizeof(SubPartParamsGPU) + 0xff) & ~size_t(0xff);
+        subPartParamResource_ = dxCommon->CreateBufferResource(cbSize);
+        subPartParamResource_->Map(0, nullptr, reinterpret_cast<void**>(&subPartParamData_));
+        if (subPartParamData_) {
+            *subPartParamData_ = {};
+        }
+    }
+
+    if (cachedSubPartLayoutVersion_ != model_->GetSubPartLayoutVersion()) {
+        cachedSubPartLayoutVersion_ = model_->GetSubPartLayoutVersion();
+        subPartGpuDirty_ = true;
+    }
+}
+
+void Object3d::DispatchSubPartComputeIfNeeded() {
+    if (!useGpuSubParts_ || !model_ || !model_->HasSubPartGpuData()) {
+        return;
+    }
+
+    EnsureSubPartGpuResources();
+    if (!deformedVertexResource_ || !subPartParamData_) {
+        return;
+    }
+    if (!subPartGpuDirty_) {
+        return;
+    }
+
+    const auto& parts = model_->GetSubParts();
+    const uint32_t partCount = static_cast<uint32_t>((std::min)(parts.size(), static_cast<size_t>(Model::kMaxSubPartsGPU)));
+    const uint32_t vCount = model_->GetVertexCount();
+
+    subPartParamData_->vertexCount = vCount;
+    subPartParamData_->partCount = partCount;
+    subPartParamData_->pad0 = 0;
+    subPartParamData_->pad1 = 0;
+
+    for (uint32_t i = 0; i < partCount; ++i) {
+        const auto& part = parts[i];
+        const auto& tr = subPartTransforms_[i];
+        auto& dst = subPartParamData_->parts[i];
+        dst.pivotX = part.pivot.x;
+        dst.pivotY = part.pivot.y;
+        dst.pivotZ = part.pivot.z;
+        dst.isActive = 1.0f;
+        dst.scaleX = tr.scale.x;
+        dst.scaleY = tr.scale.y;
+        dst.scaleZ = tr.scale.z;
+        dst.padScale = 0.0f;
+        dst.rotateX = tr.rotate.x;
+        dst.rotateY = tr.rotate.y;
+        dst.rotateZ = tr.rotate.z;
+        dst.padRotate = 0.0f;
+        dst.translateX = tr.translate.x;
+        dst.translateY = tr.translate.y;
+        dst.translateZ = tr.translate.z;
+        dst.padTranslate = 0.0f;
+    }
+
+    auto commandList = DXCommon::GetInstance()->GetCommandList();
+
+    // 1. 出力バッファを UNORDERED_ACCESS 状態へ遷移
+    if (deformedVertexState_ != D3D12_RESOURCE_STATE_UNORDERED_ACCESS) {
+        D3D12_RESOURCE_BARRIER barrier{};
+        barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+        barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
+        barrier.Transition.pResource = deformedVertexResource_.Get();
+        barrier.Transition.StateBefore = deformedVertexState_;
+        barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
+        barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+        commandList->ResourceBarrier(1, &barrier);
+        deformedVertexState_ = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
+    }
+
+    // 2. Compute PSO と Root パラメータをバインドしてディスパッチ
+    auto csPso = PSOManager::GetInstance()->GetPso("SubPartAnimationCS");
+    commandList->SetComputeRootSignature(csPso.rootSignature.Get());
+    commandList->SetPipelineState(csPso.pipelineState.Get());
+    commandList->SetComputeRootConstantBufferView(0, subPartParamResource_->GetGPUVirtualAddress());
+    commandList->SetComputeRootShaderResourceView(1, model_->GetSourceVerticesGPUAddress());
+    commandList->SetComputeRootShaderResourceView(2, model_->GetVertexPartIndicesGPUAddress());
+    commandList->SetComputeRootUnorderedAccessView(3, deformedVertexResource_->GetGPUVirtualAddress());
+
+    const uint32_t groupCount = (vCount + 63u) / 64u;
+    commandList->Dispatch(groupCount, 1, 1);
+
+    // 3. 描画用頂点バッファ (VERTEX_AND_CONSTANT_BUFFER) へ遷移
+    D3D12_RESOURCE_BARRIER toVbBarrier{};
+    toVbBarrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+    toVbBarrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
+    toVbBarrier.Transition.pResource = deformedVertexResource_.Get();
+    toVbBarrier.Transition.StateBefore = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
+    toVbBarrier.Transition.StateAfter = D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER;
+    toVbBarrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+    commandList->ResourceBarrier(1, &toVbBarrier);
+    deformedVertexState_ = D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER;
+
+    subPartGpuDirty_ = false;
 }
 
 } // namespace F9Engine

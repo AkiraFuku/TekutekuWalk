@@ -41,6 +41,7 @@
     <ClCompile Include="application\Behavior\BehaviorState.cpp" />
     <ClCompile Include="application\object\CameraContorol\CameraController.cpp" />
     <ClCompile Include="application\object\Enemy\Enemy.cpp" />
+    <ClCompile Include="application\object\Enemy\EnemyAnimator.cpp" />
     <ClCompile Include="application\object\Enemy\Behavior\EnemyBehavior.cpp" />
     <ClCompile Include="application\object\Enemy\Behavior\EnemyState.cpp" />
     <ClCompile Include="application\Collision\CollisionManager.cpp" />
@@ -199,6 +200,7 @@
     <ClInclude Include="application\Behavior\BehaviorState.h" />
     <ClInclude Include="application\object\CameraContorol\CameraController.h" />
     <ClInclude Include="application\object\Enemy\Enemy.h" />
+    <ClInclude Include="application\object\Enemy\EnemyAnimator.h" />
     <ClInclude Include="application\object\Enemy\Behavior\EnemyBehavior.h" />
     <ClInclude Include="application\object\Enemy\Behavior\EnemyState.h" />
     <ClInclude Include="application\Collision\CollisionManager.h" />
@@ -415,6 +417,11 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </FxCompile>
     <FxCompile Include="resources\shaders\Object3d\InstancedObject3d.vs.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\shaders\Object3d\SubPartAnimation.CS.hlsl">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>

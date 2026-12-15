@@ -132,7 +132,7 @@ public:
     void Initialize(const std::string& directryPath, const std::string& filename);
     void Update();
 
-    void Draw(const Matrix4x4& worldMatrix = Makeidentity4x4(), std::optional<uint32_t> customTextureIndex = std::nullopt, D3D12_GPU_VIRTUAL_ADDRESS customMaterialCBV = 0);
+    void Draw(const Matrix4x4& worldMatrix = Makeidentity4x4(), std::optional<uint32_t> customTextureIndex = std::nullopt, D3D12_GPU_VIRTUAL_ADDRESS customMaterialCBV = 0, const D3D12_VERTEX_BUFFER_VIEW* overrideVBV = nullptr);
     void DrawInstanced(uint32_t instanceCount);
     void SetAnimation(Animation* animation) {
         animation_ = animation;
@@ -252,6 +252,19 @@ public: // 外部入出力
         const std::vector<uint32_t>& indices,
         const std::string& textureFilePath = "resources/white.png");
 
+    /// <summary>
+    /// 既存モデルを複製し、本体を少し縮小・上方オフセットした上で左右の立体足メッシュを "RightFoot" / "LeftFoot" サブパーツとして合成したモデルを生成する
+    /// </summary>
+    static std::unique_ptr<Model> CreateWithAddedFootSubParts(
+        const Model& baseModel,
+        const Vector3& bodyScale       = { 0.80f, 0.72f, 0.80f },
+        float bodyOffsetY              = 0.36f,
+        const Vector3& rightFootCenter = {  0.46f, -0.74f, 0.10f },
+        const Vector3& leftFootCenter  = { -0.46f, -0.74f, 0.10f },
+        const Vector3& footRadius      = {  0.34f,  0.26f, 0.50f },
+        float pivotOffsetY             = 0.24f,
+        uint32_t subdivision           = 10);
+
     void SetTexture(const std::string& textureFilePath);
 
     // =========================================================================
@@ -306,6 +319,29 @@ public: // 外部入出力
 
     const std::vector<SubPart>& GetSubParts() const { return subParts_; }
 
+    // ─── GPU コンピュートシェーダー用サブパーツデータ ───
+    static constexpr uint32_t kMaxSubPartsGPU = 16;
+
+    /// <summary>
+    /// 元頂点データおよび頂点別サブパーツID配列をGPUバッファへ転送する
+    /// </summary>
+    void UploadSubPartGpuData();
+
+    bool HasSubPartGpuData() const {
+        return sourceVerticesResource_ != nullptr && vertexPartIndicesResource_ != nullptr && !modelData_.vertices.empty();
+    }
+    uint32_t GetVertexCount() const {
+        return static_cast<uint32_t>(modelData_.vertices.size());
+    }
+    D3D12_GPU_VIRTUAL_ADDRESS GetSourceVerticesGPUAddress() const {
+        return sourceVerticesResource_ ? sourceVerticesResource_->GetGPUVirtualAddress() : 0;
+    }
+    D3D12_GPU_VIRTUAL_ADDRESS GetVertexPartIndicesGPUAddress() const {
+        return vertexPartIndicesResource_ ? vertexPartIndicesResource_->GetGPUVirtualAddress() : 0;
+    }
+    int32_t FindSubPartIndex(const std::string& name) const;
+    uint32_t GetSubPartLayoutVersion() const { return subPartLayoutVersion_; }
+
 private:
 
     void DebugDrawSkeleton(const Matrix4x4& worldMatrix);
@@ -322,6 +358,10 @@ private:
     VertexData* vertexData_ = nullptr;
     D3D12_VERTEX_BUFFER_VIEW vertexBufferView_;
     void CreateVertexBuffer();
+    // コンピュートシェーダー用 元頂点・サブパーツIDリソース（モデル共有・読み取り専用）
+    Microsoft::WRL::ComPtr<ID3D12Resource> sourceVerticesResource_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> vertexPartIndicesResource_;
+    uint32_t subPartLayoutVersion_ = 0;
     //インデックスリソース
     Microsoft::WRL::ComPtr<ID3D12Resource> indexResource_;
     uint32_t* indexData_ = nullptr;

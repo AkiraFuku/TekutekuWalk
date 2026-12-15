@@ -13,6 +13,7 @@
 #include "SkyBox.h"
 #include <numbers>
 #include <optional>
+#include <array>
 #include "RenderTypes.h"
 
 namespace F9Engine {
@@ -180,31 +181,16 @@ public:
     void SetCurvature(float curvature) { curvature_ = curvature; }
     float GetCurvature() const { return curvature_; }
 
-    // ─── 汎用モデルサブパーツ変形制御ラッパー ───
-    void AutoDetectSubParts() {
-        if (model_) model_->AutoDetectSubParts();
-    }
-    bool BindSubPartByNearestPos(const std::string& name, const Vector3& localPos) {
-        return model_ ? model_->BindSubPartByNearestPos(name, localPos) : false;
-    }
-    void RegisterSubPartBySphere(const std::string& name, const Vector3& localCenter, float radius) {
-        if (model_) model_->RegisterSubPartBySphere(name, localCenter, radius);
-    }
-    void SetSubPartTransform(const std::string& name, const EulerTransform& transform) {
-        if (model_) model_->SetSubPartTransform(name, transform);
-    }
-    void SetSubPartTranslate(const std::string& name, const Vector3& translate) {
-        if (model_) model_->SetSubPartTranslate(name, translate);
-    }
-    void SetSubPartRotate(const std::string& name, const Vector3& rotate) {
-        if (model_) model_->SetSubPartRotate(name, rotate);
-    }
-    void SetSubPartScale(const std::string& name, const Vector3& scale) {
-        if (model_) model_->SetSubPartScale(name, scale);
-    }
-    void ResetSubParts() {
-        if (model_) model_->ResetSubParts();
-    }
+    // ─── 汎用モデルサブパーツ変形制御（GPUコンピュートシェーダー駆動・個体別） ───
+    void AutoDetectSubParts();
+    bool BindSubPartByNearestPos(const std::string& name, const Vector3& localPos);
+    void RegisterSubPartBySphere(const std::string& name, const Vector3& localCenter, float radius);
+    void EnableGpuSubPartAnimation();
+    void SetSubPartTransform(const std::string& name, const EulerTransform& transform);
+    void SetSubPartTranslate(const std::string& name, const Vector3& translate);
+    void SetSubPartRotate(const std::string& name, const Vector3& rotate);
+    void SetSubPartScale(const std::string& name, const Vector3& scale);
+    void ResetSubParts();
     Vector3 GetSubPartWorldPosition(const std::string& name) const;
 
 private:
@@ -245,6 +231,50 @@ private:
     bool isVisible_ = true;
 
     float curvature_ = -1.0f; // 個別湾曲率 (負数ならグローバルを使用)
+
+    // ─── 個体別 GPU サブパーツアニメーション用リソース ───
+    struct SubPartGPU {
+        float pivotX = 0.0f;
+        float pivotY = 0.0f;
+        float pivotZ = 0.0f;
+        float isActive = 0.0f;
+        float scaleX = 1.0f;
+        float scaleY = 1.0f;
+        float scaleZ = 1.0f;
+        float padScale = 0.0f;
+        float rotateX = 0.0f;
+        float rotateY = 0.0f;
+        float rotateZ = 0.0f;
+        float padRotate = 0.0f;
+        float translateX = 0.0f;
+        float translateY = 0.0f;
+        float translateZ = 0.0f;
+        float padTranslate = 0.0f;
+    };
+    struct SubPartParamsGPU {
+        uint32_t vertexCount = 0;
+        uint32_t partCount = 0;
+        uint32_t pad0 = 0;
+        uint32_t pad1 = 0;
+        SubPartGPU parts[Model::kMaxSubPartsGPU]{};
+    };
+    static_assert(sizeof(SubPartGPU) == 64, "SubPartGPU must be 64 bytes");
+    static_assert(sizeof(SubPartParamsGPU) % 16 == 0, "SubPartParamsGPU must be 16-byte aligned");
+
+    void EnsureSubPartGpuResources();
+    void ResetSubPartGpuResources();
+    void DispatchSubPartComputeIfNeeded();
+
+    bool useGpuSubParts_ = false;
+    bool subPartGpuDirty_ = false;
+    uint32_t cachedSubPartLayoutVersion_ = 0;
+    uint32_t allocatedDeformedVertexCount_ = 0;
+    std::array<EulerTransform, Model::kMaxSubPartsGPU> subPartTransforms_{};
+    Microsoft::WRL::ComPtr<ID3D12Resource> deformedVertexResource_;
+    D3D12_VERTEX_BUFFER_VIEW deformedVertexBufferView_{};
+    D3D12_RESOURCE_STATES deformedVertexState_ = D3D12_RESOURCE_STATE_COMMON;
+    Microsoft::WRL::ComPtr<ID3D12Resource> subPartParamResource_;
+    SubPartParamsGPU* subPartParamData_ = nullptr;
 
 };
 
