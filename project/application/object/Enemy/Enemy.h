@@ -196,7 +196,7 @@ public:
     void SetStationary(bool stationary) { isStationary_ = stationary; }
     bool IsKnockback() const { return isKnockback_; }
     void TakeDamage(float knockbackDirection = -1.0f, bool isDeadly = true);
-    void TakeBulletDamage(float knockbackDirection = -1.0f);
+    void TakeBulletDamage(float knockbackDirection = -1.0f, int damage = 1, int popupValue = 25);
     void HandleKnockback();
 
     // ロボットを設定するメソッド（外部または派生クラスのInitializeで呼ぶ）

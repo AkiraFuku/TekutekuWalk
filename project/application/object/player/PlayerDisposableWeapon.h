@@ -10,7 +10,8 @@ namespace F9Engine { class Camera; }
 
 enum class PlayerDisposableWeaponType {
   None = 0,
-  MachineGun, // メインマシンガンベースの使い捨てマシンガン
+  MachineGun,         // メインマシンガンベースの使い捨てマシンガン
+  RocketPunchMissile, // ロックオン誘導付き・一発限りのロケットパンチミサイル
 };
 
 /// <summary>
@@ -48,6 +49,8 @@ public:
   static constexpr float kAcquireAnimDuration = 0.42f;
 
 private:
+  void ClearWithoutDiscard();
+
   struct WeaponState {
     PlayerDisposableWeaponType type = PlayerDisposableWeaponType::None;
     int ammo = 0;

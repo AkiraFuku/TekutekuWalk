@@ -35,7 +35,13 @@ void DisposableWeaponDrop::Initialize(PlayerDisposableWeaponType type, int ammo,
   object_->SetModel("PlayerMachineGunBox");
   object_->SetTexture("resources/white.png");
   object_->SetEnableLighting(true);
-  object_->SetModelColor({0.95f, 0.55f, 0.15f, 1.0f});
+  if (weaponType_ == PlayerDisposableWeaponType::RocketPunchMissile) {
+    baseScale_ = {0.42f, 0.42f, 0.78f};
+    object_->SetModelColor({1.0f, 0.25f, 0.12f, 1.0f});
+  } else {
+    baseScale_ = {0.26f, 0.29f, 0.78f};
+    object_->SetModelColor({0.95f, 0.55f, 0.15f, 1.0f});
+  }
   object_->SetScale(baseScale_);
   object_->SetTranslate(position_);
   object_->SetRotate({0.25f, currentRotationY_, 0.0f});

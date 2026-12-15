@@ -4,6 +4,7 @@
 #include "MathFunction.h"
 #include "ModelManager.h"
 #include "Player.h"
+#include "PlayerDisposableWeapon.h"
 #include "PrimitiveDrawer.h"
 #include "Projectile.h"
 #include "RailMover.h"
@@ -223,6 +224,12 @@ void CannonEnemy::Draw() {
     if (turretMuzzle_) {
         turretMuzzle_->Draw();
     }
+}
+
+bool CannonEnemy::GetWeaponDropInfo(PlayerDisposableWeaponType& outType, int& outAmmo) const {
+    outType = PlayerDisposableWeaponType::RocketPunchMissile;
+    outAmmo = 1;
+    return true;
 }
 
 // =========================================================================

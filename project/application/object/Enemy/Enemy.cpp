@@ -607,30 +607,42 @@ void Enemy::OnCollision(GameObject *other) {
   // 弾カテゴリの判定
   if (other->GetCategory() == CollisionCategory::kPlayerProjectile) {
     float hitDir = -moveDirection_;
+    int damage = 1;
+    int popupValue = 25;
     if (auto *proj = dynamic_cast<Projectile *>(other)) {
-      if (railMover_ && proj->GetRailMover()) {
+      damage = proj->GetDamage();
+      popupValue = proj->GetDamagePopupValue();
+      if (!proj->IsFree3DMove() && railMover_ && proj->GetRailMover()) {
         hitDir = (railMover_->GetCurrentDistance() >=
                   proj->GetRailMover()->GetCurrentDistance())
                      ? 1.0f
                      : -1.0f;
+      } else if (railMover_) {
+        Vector3 diff = Subtract(GetWorldPosition(), proj->GetWorldPosition());
+        Vector3 railDir = railMover_->GetCurrentDirection();
+        hitDir = (Dot(diff, railDir) >= 0.0f) ? 1.0f : -1.0f;
+      }
+      if (proj->IsRocketPunch() && scene_) {
+        scene_->TriggerHitStop(0.10f);
+        scene_->RequestCameraShake(0.10f, 3.2f);
       }
     }
-    TakeBulletDamage(hitDir);
+    TakeBulletDamage(hitDir, damage, popupValue);
   }
 }
 
-void Enemy::TakeBulletDamage(float knockbackDirection) {
+void Enemy::TakeBulletDamage(float knockbackDirection, int damage, int popupValue) {
   if (isDeathFinished_ || (stateHolder_ && stateHolder_.Get()->IsDead()))
     return;
 
-  hitPoints_.Consume(1);
+  hitPoints_.Consume((std::max)(1, damage));
   damageFlashTimer_ = 0.24f;
   if (object_) {
     object_->SetModelColor({1.0f, 0.15f, 0.15f, 1.0f});
   }
 
-  // マシンガン被弾時のダメージ要求をキューに追加
-  DamagePopupManager::GetInstance()->AddDamagePopupFromWorld(25, GetWorldPosition() + Vector3{ 0.0f, 1.2f, 0.0f }, camera_);
+  // 弾被弾時のダメージ要求をキューに追加
+  DamagePopupManager::GetInstance()->AddDamagePopupFromWorld(popupValue, GetWorldPosition() + Vector3{ 0.0f, 1.2f, 0.0f }, camera_);
 
   // 耐久値が0になったら大吹き飛ばしで撃破！
   if (hitPoints_.IsEmpty()) {

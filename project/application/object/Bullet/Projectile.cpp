@@ -1,5 +1,6 @@
 #include "Projectile.h"
 #include "Enemy.h"
+#include "GameScene.h"
 #include "RailMover.h"
 #include "RailPath.h"
 #include "ModelManager.h"
@@ -20,6 +21,33 @@
 #endif
 
 using namespace F9Engine;
+
+namespace {
+bool IsTargetStillValid(Scene* scene, Enemy* target) {
+    if (!scene || !target) {
+        return false;
+    }
+    auto* gameScene = dynamic_cast<GameScene*>(scene);
+    if (!gameScene) {
+        return false;
+    }
+    for (const auto& enemyPtr : gameScene->GetEnemies()) {
+        if (enemyPtr.get() == target) {
+            return !target->IsDead() && !target->IsDeathFinished();
+        }
+    }
+    return false;
+}
+
+Vector3 RotateVectorAroundAxis(const Vector3& v, const Vector3& unitAxis, float angleRad) {
+    float c = std::cos(angleRad);
+    float s = std::sin(angleRad);
+    Vector3 term1 = Multiply(c, v);
+    Vector3 term2 = Multiply(s, Cross(unitAxis, v));
+    Vector3 term3 = Multiply(Dot(unitAxis, v) * (1.0f - c), unitAxis);
+    return Add(Add(term1, term2), term3);
+}
+} // namespace
 
 
 void Projectile::LoadGlobalConfig(const std::string& filePath) {
@@ -106,6 +134,17 @@ void Projectile::Initialize(const RailPath* path, const ProjectileSpawnParam& pa
     }
 
     owner_ = owner; // 持ち主を保存
+    damage_ = (std::max)(1, param.damage);
+    damagePopup_ = (std::max)(1, param.damagePopup);
+    isRocketPunch_ = param.isRocketPunch;
+
+    useFree3DMove_ = param.useFree3DMove;
+    isHoming_ = param.isHoming;
+    homingTarget_ = param.homingTarget;
+    homingTurnRate_ = param.homingTurnRate;
+    homingAccel_ = param.homingAccel;
+    homingMaxSpeed_ = (param.homingMaxSpeed > 0.0f) ? param.homingMaxSpeed : param.speed3D;
+
     speed_ = param.speed * param.direction.x;
 
     // 2. 高度方向の速度（Y方向の入力に基づき設定）
@@ -127,7 +166,13 @@ void Projectile::Initialize(const RailPath* path, const ProjectileSpawnParam& pa
 
     // モデルの初期化
     object_->Initialize();
-    object_->SetModel(sConfig.modelPath);
+    const std::string& modelToUse =
+        (param.useCustomParams && !param.modelPath.empty()) ? param.modelPath : sConfig.modelPath;
+    object_->SetModel(modelToUse);
+    if (isRocketPunch_) {
+        object_->SetTexture("resources/white.png");
+        object_->SetEnableLighting(true);
+    }
     object_->SetScale(baseScale_);
     if (param.useCustomParams) {
         object_->SetModelColor(param.color);
@@ -135,21 +180,38 @@ void Projectile::Initialize(const RailPath* path, const ProjectileSpawnParam& pa
 
     // レール設定
     railMover_->SetPath(path);
-    railMover_->SetProgress(param.position.x);
-    worldY_ = param.position.y;
 
-    // 初期向きをレール進行方向と仰角に合わせて設定
-    Vector3 railDir = railMover_->GetCurrentDirection();
-    if (param.direction.x < 0.0f) {
-        railDir = Multiply(-1.0f, railDir);
+    if (useFree3DMove_) {
+        worldPos_ = param.worldStartPos;
+        worldY_ = worldPos_.y;
+        Vector3 dir3D = (Length(param.initialDirection3D) > 0.0001f)
+                            ? Normalize(param.initialDirection3D)
+                            : Vector3{ 0.0f, 0.0f, 1.0f };
+        velocity3D_ = Multiply(param.speed3D, dir3D);
+
+        float initYaw = std::atan2(dir3D.x, dir3D.z);
+        float horizDist = std::sqrt(dir3D.x * dir3D.x + dir3D.z * dir3D.z);
+        float initPitch = -std::atan2(dir3D.y, (std::max)(horizDist, 0.0001f));
+        object_->SetRotate({ initPitch, initYaw, 0.0f });
+        object_->SetTranslate(worldPos_);
+    } else {
+        railMover_->SetProgress(param.position.x);
+        worldY_ = param.position.y;
+
+        // 初期向きをレール進行方向と仰角に合わせて設定
+        Vector3 railDir = railMover_->GetCurrentDirection();
+        if (param.direction.x < 0.0f) {
+            railDir = Multiply(-1.0f, railDir);
+        }
+        float initYaw = (Length(railDir) > 0.001f) ? std::atan2(railDir.x, railDir.z) : 0.0f;
+        float initPitch = -std::atan2(param.direction.y, std::abs(param.direction.x));
+        object_->SetRotate({ initPitch, initYaw, 0.0f });
+
+        // 初期位置を設定
+        Vector3 railPos = railMover_->GetCurrentPosition();
+        worldPos_ = { railPos.x, worldY_, railPos.z };
+        object_->SetTranslate(worldPos_);
     }
-    float initYaw = (Length(railDir) > 0.001f) ? std::atan2(railDir.x, railDir.z) : 0.0f;
-    float initPitch = -std::atan2(param.direction.y, std::abs(param.direction.x));
-    object_->SetRotate({ initPitch, initYaw, 0.0f });
-
-    // 初期位置を設定
-    Vector3 railPos = railMover_->GetCurrentPosition();
-    object_->SetTranslate({ railPos.x, worldY_, railPos.z });
 
     auto collider = std::make_unique<Collider>();
     collider->Initialize(this, radius_);
@@ -164,32 +226,82 @@ void Projectile::Update() {
     if (isDead_) return;
 
     Vector3 prevPos = GetWorldPosition();
+    Vector3 finalPos = prevPos;
 
-    // 1. 空気抵抗によるわずかな減速と、重力による弾道落下（Bullet Drop）
-    speed_ *= std::pow(drag_, timeScale_);
-    velocityY_ += gravity_ * timeScale_;
+    if (useFree3DMove_) {
+        // 3Dフリー移動＋3Dホーミング（レール上にいない敵にも対応）
+        if (isHoming_ && homingTarget_ != nullptr) {
+            if (!IsTargetStillValid(scene_, homingTarget_)) {
+                homingTarget_ = nullptr; // 撃破・消滅後は誘導を解除してそのまま直進
+            } else {
+                Vector3 toTarget = Subtract(homingTarget_->GetWorldPosition(), worldPos_);
+                float dist = Length(toTarget);
+                if (dist > 0.001f) {
+                    Vector3 desiredDir = Multiply(1.0f / dist, toTarget);
+                    float curSpeed = Length(velocity3D_);
+                    Vector3 curDir = (curSpeed > 0.001f) ? Multiply(1.0f / curSpeed, velocity3D_) : desiredDir;
 
-    // 2. レール上の位置と高度を更新
-    railMover_->Advance(speed_ * timeScale_);
-    worldY_ += velocityY_ * timeScale_;
+                    float dot = std::clamp(Dot(curDir, desiredDir), -1.0f, 1.0f);
+                    float angle = std::acos(dot);
+                    float maxStep = homingTurnRate_ * timeScale_;
 
-    // 非ループのレール端（始点0.0 / 終点 GetMaxT()）に到達したら即座に消滅
-    const RailPath* path = railMover_->GetRailPath();
-    if (path && !path->IsLoop()) {
-        float prog = railMover_->GetProgress();
-        float maxT = path->GetMaxT();
-        if (maxT > 0.0f && (prog <= 0.0005f || prog >= maxT - 0.0005f)) {
-            isDead_ = true;
-            return;
+                    Vector3 nextDir = desiredDir;
+                    if (angle > maxStep && angle > 0.0001f) {
+                        Vector3 axis = Cross(curDir, desiredDir);
+                        float axisLen = Length(axis);
+                        if (axisLen < 0.0001f) {
+                            Vector3 up = (std::abs(curDir.y) < 0.9f) ? Vector3{ 0.0f, 1.0f, 0.0f } : Vector3{ 1.0f, 0.0f, 0.0f };
+                            axis = Normalize(Cross(curDir, up));
+                        } else {
+                            axis = Multiply(1.0f / axisLen, axis);
+                        }
+                        nextDir = Normalize(RotateVectorAroundAxis(curDir, axis, maxStep));
+                    }
+
+                    float nextSpeed = (std::min)(curSpeed + homingAccel_ * timeScale_, homingMaxSpeed_);
+                    velocity3D_ = Multiply(nextSpeed, nextDir);
+                }
+            }
         }
-    }
 
-    // 3. 座標の合成
-    Vector3 railPos = railMover_->GetCurrentPosition();
-    Vector3 finalPos = { railPos.x, worldY_, railPos.z }; // 更新された worldY_ を使う
+        // 重力・抵抗の適用（ロケットパンチ時は gravity=0, drag=1）
+        velocity3D_ = Multiply(std::pow(drag_, timeScale_), velocity3D_);
+        velocity3D_.y += gravity_ * timeScale_;
+
+        worldPos_ = Add(worldPos_, Multiply(timeScale_, velocity3D_));
+        worldY_ = worldPos_.y;
+        finalPos = worldPos_;
+    } else {
+        // 1. 空気抵抗によるわずかな減速と、重力による弾道落下（Bullet Drop）
+        speed_ *= std::pow(drag_, timeScale_);
+        velocityY_ += gravity_ * timeScale_;
+
+        // 2. レール上の位置と高度を更新
+        railMover_->Advance(speed_ * timeScale_);
+        worldY_ += velocityY_ * timeScale_;
+
+        // 非ループのレール端（始点0.0 / 終点 GetMaxT()）に到達したら即座に消滅
+        const RailPath* path = railMover_->GetRailPath();
+        if (path && !path->IsLoop()) {
+            float prog = railMover_->GetProgress();
+            float maxT = path->GetMaxT();
+            if (maxT > 0.0f && (prog <= 0.0005f || prog >= maxT - 0.0005f)) {
+                isDead_ = true;
+                return;
+            }
+        }
+
+        // 3. 座標の合成
+        Vector3 railPos = railMover_->GetCurrentPosition();
+        finalPos = { railPos.x, worldY_, railPos.z }; // 更新された worldY_ を使う
+        worldPos_ = finalPos;
+    }
 
     // 4. 壁・地形との衝突判定（めり込む前に判定し、衝突した場合は潜った座標に更新せず消滅）
     if (CheckMapCollision(prevPos, finalPos)) {
+        if (isRocketPunch_) {
+            GpuParticleManager::GetInstance()->Emit("EnemyDefeat", finalPos);
+        }
         isDead_ = true;
         return;
     }
@@ -203,14 +315,24 @@ void Projectile::Update() {
         float pitch = -std::atan2(moveVec.y, (std::max)(horizontalDist, 0.0001f));
         object_->SetRotate({ pitch, yaw, 0.0f });
 
-        // 弾の飛翔軌道に沿ってらせん状シリンダーエフェクトを発生させる
         Vector3 forward{ moveVec.x / moveLen, moveVec.y / moveLen, moveVec.z / moveLen };
-        Vector3 spawnPos{
-            prevPos.x + moveVec.x * 0.2f,
-            prevPos.y + moveVec.y * 0.2f,
-            prevPos.z + moveVec.z * 0.2f
-        };
-        GpuParticleManager::GetInstance()->Emit("BulletSpiral", spawnPos, forward);
+        if (isRocketPunch_) {
+            Vector3 backDir{ -forward.x, -forward.y, -forward.z };
+            Vector3 jetPos{
+                finalPos.x + backDir.x * 0.35f,
+                finalPos.y + backDir.y * 0.35f,
+                finalPos.z + backDir.z * 0.35f
+            };
+            GpuParticleManager::GetInstance()->Emit("PlayerDash", jetPos, backDir);
+        } else {
+            // 弾の飛翔軌道に沿ってらせん状シリンダーエフェクトを発生させる
+            Vector3 spawnPos{
+                prevPos.x + moveVec.x * 0.2f,
+                prevPos.y + moveVec.y * 0.2f,
+                prevPos.z + moveVec.z * 0.2f
+            };
+            GpuParticleManager::GetInstance()->Emit("BulletSpiral", spawnPos, forward);
+        }
     }
 
     // 6. 消滅直前（残り6フレーム）は曳光剤が燃え尽きるように弾体を細く収束させる
@@ -253,6 +375,9 @@ Vector3 Projectile::GetWorldPosition() const {
 
 void Projectile::OnCollision(GameObject* other) {
     other; // 使わない場合は警告回避のために記述
+    if (isRocketPunch_ && !isDead_) {
+        GpuParticleManager::GetInstance()->Emit("EnemyDefeat", GetWorldPosition());
+    }
     isDead_ = true; // 敵に当たったら1回で確実に消滅（貫通しない）
 }
 

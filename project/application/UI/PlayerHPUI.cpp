@@ -244,10 +244,13 @@ void PlayerHPUI::Update() {
   bool meleeSlotCooldown = isMeleeAttacking;
   bool useGaugeColor = false;
 
-  if (isDashAttackIcon) {
+  if (isDashAttackIcon &&
+      !(hasDisposable &&
+        dispType == Player::DisposableWeaponType::RocketPunchMissile)) {
     targetMeleeTex = meleeIcon_.iconTexIndexAlt;
   } else if (hasDisposable &&
-             dispType == Player::DisposableWeaponType::MachineGun) {
+             (dispType == Player::DisposableWeaponType::MachineGun ||
+              dispType == Player::DisposableWeaponType::RocketPunchMissile)) {
     targetMeleeTex = meleeTexIndexDisposableMG_;
     const int maxAmmo = (std::max)(1, player_->GetDisposableWeaponMaxAmmo());
     meleeSlotRatio =

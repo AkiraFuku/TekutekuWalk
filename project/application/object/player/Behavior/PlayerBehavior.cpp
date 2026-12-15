@@ -60,6 +60,12 @@ bool HandleAttackOrDropCommand(Player *player, CommandType type) {
     return true;
   }
   if (type == CommandType::Attack) {
+    if (player->HasDisposableWeapon() &&
+        player->GetDisposableWeaponType() ==
+            Player::DisposableWeaponType::RocketPunchMissile) {
+      player->UseDisposableWeapon();
+      return true;
+    }
     bool hasLockTarget = (player->GetLockedTarget() != nullptr &&
                           !player->GetLockedTarget()->IsDead());
     if (hasLockTarget) {

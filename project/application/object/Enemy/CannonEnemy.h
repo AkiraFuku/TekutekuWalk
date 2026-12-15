@@ -38,6 +38,7 @@ public:
     void Initialize() override;
     void Update() override;
     void Draw() override;
+    bool GetWeaponDropInfo(PlayerDisposableWeaponType& outType, int& outAmmo) const override;
 
 private:
     void InitializeTurretParts();

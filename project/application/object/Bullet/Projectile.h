@@ -7,6 +7,7 @@
 using namespace F9Engine;
 class RailMover;
 class RailPath;
+class Enemy;
 namespace F9Engine { class Camera; }
 namespace F9Engine { class Scene; }
 /// <summary>
@@ -27,12 +28,29 @@ public:
 
         // 砲台弾などの個別カスタマイズ用（false の場合はグローバル設定 sConfig を使用）
         bool useCustomParams = false;
+        std::string modelPath = "";
         Vector3 scale = { 0.32f, 0.32f, 0.32f };
         float radius = 0.32f;
         int lifeTimer = 180;
         float gravity = 0.0f;
         float drag = 1.0f;
         Vector4 color = { 1.0f, 0.32f, 0.1f, 1.0f };
+
+        // 3Dフリー移動・誘導ミサイル用（レール外の敵にも対応）
+        bool useFree3DMove = false;
+        Vector3 worldStartPos = { 0.0f, 0.0f, 0.0f };
+        Vector3 initialDirection3D = { 0.0f, 0.0f, 1.0f };
+        float speed3D = 0.0f;
+        bool isHoming = false;
+        Enemy* homingTarget = nullptr;
+        float homingTurnRate = 0.14f;
+        float homingAccel = 0.0f;
+        float homingMaxSpeed = 0.0f;
+
+        // 威力・演出カスタマイズ用
+        int damage = 1;
+        int damagePopup = 25;
+        bool isRocketPunch = false;
     };
 
     struct ProjectileConfig {
@@ -77,6 +95,10 @@ public:
     void SetTimeScale(float timeScale) { timeScale_ = timeScale; }
     ProjectileOwner GetOwner() const { return owner_; }
     const RailMover* GetRailMover() const { return railMover_.get(); }
+    int GetDamage() const { return damage_; }
+    int GetDamagePopupValue() const { return damagePopup_; }
+    bool IsRocketPunch() const { return isRocketPunch_; }
+    bool IsFree3DMove() const { return useFree3DMove_; }
 protected:
     std::unique_ptr<RailMover> railMover_;
     std::unique_ptr<Object3d> object_;
@@ -93,6 +115,21 @@ protected:
     float timeScale_ = 1.0f;
     float lifeAccum_ = 0.0f;
     Scene* scene_ = nullptr;
+
+    // 3Dフリー移動・誘導ミサイル用状態
+    bool useFree3DMove_ = false;
+    Vector3 worldPos_ = { 0.0f, 0.0f, 0.0f };
+    Vector3 velocity3D_ = { 0.0f, 0.0f, 0.0f };
+    bool isHoming_ = false;
+    Enemy* homingTarget_ = nullptr;
+    float homingTurnRate_ = 0.14f;
+    float homingAccel_ = 0.0f;
+    float homingMaxSpeed_ = 0.0f;
+
+    // 威力・演出フラグ
+    int damage_ = 1;
+    int damagePopup_ = 25;
+    bool isRocketPunch_ = false;
 
     // 地形・壁との衝突判定
     bool CheckMapCollision(const Vector3& prevPos, const Vector3& finalPos);
