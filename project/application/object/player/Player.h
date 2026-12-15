@@ -373,6 +373,11 @@ public:
   void PlayHitSE() {
     playHundle_ = Audio::GetInstance()->PlayAudio(hitSE_, false, 1.0f);
   }
+  void PlayPickupSE() {
+    if (pickupSE_ != 0) {
+      playHundle_ = Audio::GetInstance()->PlayAudio(pickupSE_, false, 0.85f);
+    }
+  }
 
   Object3d *GetObject3d() const { return object_.get(); }
   void ImGuiDrawDebugInfo();
@@ -485,6 +490,7 @@ private:
 
   Audio::SoundHandle hitSE_ = 0;
   Audio::SoundHandle damageSE_ = 0;
+  Audio::SoundHandle pickupSE_ = 0;
   Audio::VoiceHandle playHundle_ = 0;
 
   bool isDashStepActive_ = false;

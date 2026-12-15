@@ -100,8 +100,9 @@ void TitleScene::Initialize() {
   LoadSceneConfig();
 }
 void TitleScene::Finalize() {
-  if (Audio::GetInstance()->IsPlaying(bgmHandle_)) {
+  if (bgmHandle_ != 0) {
     Audio::GetInstance()->StopAudio(bgmHandle_);
+    bgmHandle_ = 0;
   }
 }
 void TitleScene::Update() {

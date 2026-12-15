@@ -8,6 +8,7 @@
 #include "RailPath.h"
 #include "Projectile.h"
 #include "Enemy.h"
+#include "DisposableWeaponDrop.h"
 #include "StageManager.h"
 
 using namespace F9Engine;
@@ -60,6 +61,13 @@ void PlayPhase::Update(Scene* scene)
             enemy->Update();
         }
     }
+
+    const auto& weaponDrops = gameScene->GetWeaponDrops();
+    for (auto& drop : weaponDrops) {
+        if (drop) {
+            drop->Update(playerScaledDt);
+        }
+    }
     // ※同様にここでの erase も削除します。
      // --- 衝突判定の実行 ---
     CollisionManager* colManager = CollisionManager::GetInstance();
@@ -100,6 +108,14 @@ void PlayPhase::Update(Scene* scene)
     if (goal_) {
         if (Collider* col = goal_->GetCollider()) {
             colliders.push_back(col);
+        }
+    }
+
+    for (auto& drop : weaponDrops) {
+        if (drop && !drop->IsDead() && !drop->IsCollected()) {
+            if (Collider* col = drop->GetCollider()) {
+                colliders.push_back(col);
+            }
         }
     }
 

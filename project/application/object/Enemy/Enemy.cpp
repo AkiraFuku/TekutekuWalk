@@ -14,6 +14,7 @@
 #include "GpuParticleManager.h"
 #include "Physics.h"
 #include "Player.h"
+#include "PlayerDisposableWeapon.h"
 #include "PrimitiveDrawer.h"
 #include "Projectile.h"
 #include "RailMover.h"
@@ -490,6 +491,20 @@ void Enemy::HandleKnockback() {
     knockbackTilt_ = 0.0f;
     if (stateHolder_ && stateHolder_.Get()->IsDead()) {
       isDeathFinished_ = true; // 演出完了により消滅可能フラグON
+      if (!hasDroppedWeapon_) {
+        PlayerDisposableWeaponType dropType = PlayerDisposableWeaponType::None;
+        int dropAmmo = 0;
+        if (GetWeaponDropInfo(dropType, dropAmmo) &&
+            dropType != PlayerDisposableWeaponType::None) {
+          if (auto *gameScene = dynamic_cast<GameScene *>(scene_)) {
+            Vector3 railPos = railMover_ ? railMover_->GetCurrentPosition()
+                                         : GetWorldPosition();
+            Vector3 dropPos = {railPos.x, worldY_, railPos.z};
+            gameScene->SpawnWeaponDrop(dropPos, dropType, dropAmmo);
+            hasDroppedWeapon_ = true;
+          }
+        }
+      }
     }
   }
 }

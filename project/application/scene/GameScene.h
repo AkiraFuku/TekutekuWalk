@@ -13,6 +13,7 @@
 #include "Projectile.h"
 #include "Animation.h"
 #include "Enemy.h"
+#include "DisposableWeaponDrop.h"
 #include "GaidUI.h"
 #include "FixedSlot.h"
 #include "StageSpawner.h"
@@ -63,6 +64,9 @@ public:
     const std::vector<std::unique_ptr<Projectile>>& GetProjectile() {
         return projectiles_;
     }
+    const std::vector<std::unique_ptr<DisposableWeaponDrop>>& GetWeaponDrops() const {
+        return weaponDrops_;
+    }
     const std::vector<Triangle>& GetTriangle() const override;
     GoalObject* GetGoal() {
         return goal_.get();
@@ -94,6 +98,7 @@ public:
 
     Enemy* AddEnemy(Vector2 pos, Enemy::EnemyType enemyType = Enemy::EnemyType::Normal, const std::unordered_map<std::string, std::string>& properties = {});
     void AddProjectile(const Projectile::ProjectileSpawnParam& param, Projectile::ProjectileOwner owner);
+    void SpawnWeaponDrop(const Vector3& worldPos, PlayerDisposableWeaponType type, int ammo = 30);
     void AddTriangles(std::vector<Triangle> triangles);
 
     Audio::SoundHandle GetBGMSoundHandle() {
@@ -133,6 +138,8 @@ private:
     Audio::SoundHandle handle_ = 0;
     // 投射物リスト
     std::vector<std::unique_ptr<Projectile>> projectiles_;
+    // 使い捨て武器ドロップアイテムリスト
+    std::vector<std::unique_ptr<DisposableWeaponDrop>> weaponDrops_;
     //シーン内三角形リスト
     std::vector<Triangle>triangles_;
 

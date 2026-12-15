@@ -407,7 +407,7 @@ void DefeatPhase::Draw(Scene* scene)
 
 void DefeatPhase::Finalize(Scene* scene)
 {
-    if (play_ != 0 && Audio::GetInstance()->IsPlaying(play_)) {
+    if (play_ != 0) {
         Audio::GetInstance()->StopAudio(play_);
     }
     play_ = 0;

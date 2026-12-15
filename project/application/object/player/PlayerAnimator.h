@@ -25,6 +25,7 @@ public:
     bool hasDisposableWeapon = false;
     float disposableRecoilTimer = 0.0f;
     float discardAnimTimer = 0.0f;
+    float acquireAnimTimer = 0.0f;
   };
 
   void TriggerSquashStretch(float intensityY, float duration);

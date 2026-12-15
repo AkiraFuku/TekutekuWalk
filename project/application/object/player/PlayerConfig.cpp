@@ -13,6 +13,7 @@ bool LoadPlayerConfig(PlayerConfig &config, const std::string &filePath) {
           JsonConfigHelper::ReadValue(jp, "texture", config.paths.texture);
           JsonConfigHelper::ReadValue(jp, "hitSE", config.paths.hitSE);
           JsonConfigHelper::ReadValue(jp, "damageSE", config.paths.damageSE);
+          JsonConfigHelper::ReadValue(jp, "pickupSE", config.paths.pickupSE);
         });
 
         JsonConfigHelper::ReadSection(j, "movement", [&](const JsonManager::json &jm) {
@@ -143,7 +144,8 @@ bool SavePlayerConfig(const PlayerConfig &config, const std::string &filePath) {
                       {"modelFile", config.paths.modelFile},
                       {"texture", config.paths.texture},
                       {"hitSE", config.paths.hitSE},
-                      {"damageSE", config.paths.damageSE}};
+                      {"damageSE", config.paths.damageSE},
+                      {"pickupSE", config.paths.pickupSE}};
 
         j["movement"] = {
             {"walkSpeed", config.movement.walkSpeed},

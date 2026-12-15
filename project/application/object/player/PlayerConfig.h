@@ -12,6 +12,7 @@ struct PlayerConfig {
     std::string texture = "resources/player/player.png";
     std::string hitSE = "resources/Audio/SE/Hit.mp3";
     std::string damageSE = "resources/Audio/SE/Damage.mp3";
+    std::string pickupSE = "resources/Audio/SE/Hit.mp3";
   } paths;
 
   struct Movement {

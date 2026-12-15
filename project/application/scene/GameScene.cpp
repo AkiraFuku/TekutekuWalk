@@ -811,13 +811,15 @@ void GameScene::Finalize() {
         currentPhase_.reset();
     }
 
-    if (Audio::GetInstance()->IsPlaying(bgmHandle_))
+    if (bgmHandle_ != 0)
     {
         Audio::GetInstance()->StopAudio(bgmHandle_);
+        bgmHandle_ = 0;
     }
     bannerSprite_.reset();
     pauseMenu_.reset();
     tutorialManager_.reset();
+    weaponDrops_.clear();
 }
 
 void GameScene::Update() {
@@ -871,6 +873,7 @@ void GameScene::Update() {
         auto reloadStage = [this](const char* path) {
             enemies_.clear();
             enemySpawnTriggers_.clear();
+            weaponDrops_.clear();
             stageManager_->Load(path, activeCamera_,
                 [this](const LevelObjectData& data) {
                     Enemy::EnemyType type = Enemy::EnemyType::Normal;
@@ -1107,6 +1110,13 @@ void GameScene::Update() {
         enemies_.end()
     );
 
+    // 取得演出完了または消滅したドロップ武器を削除
+    weaponDrops_.erase(
+        std::remove_if(weaponDrops_.begin(), weaponDrops_.end(),
+            [](const std::unique_ptr<DisposableWeaponDrop>& d) { return !d || d->IsDead(); }),
+        weaponDrops_.end()
+    );
+
 
     skyBox_->SetTranslate(activeCamera_->GetTranslate());
     skyBox_->Update();
@@ -1190,6 +1200,13 @@ void GameScene::Draw3D() {
     // 全ての敵を描画
     for (auto& enemy : enemies_) {
         enemy->Draw();
+    }
+
+    // 全ての使い捨て武器ドロップを描画
+    for (auto& drop : weaponDrops_) {
+        if (drop) {
+            drop->Draw();
+        }
     }
 
     // 箱オブジェクトの描画
@@ -1386,6 +1403,15 @@ void GameScene::AddProjectile(const Projectile::ProjectileSpawnParam& param, Pro
 
         projectiles_.push_back(std::move(newProjectile));
     }
+}
+
+void GameScene::SpawnWeaponDrop(const Vector3& worldPos, PlayerDisposableWeaponType type, int ammo) {
+    if (type == PlayerDisposableWeaponType::None) {
+        return;
+    }
+    auto drop = std::make_unique<DisposableWeaponDrop>();
+    drop->Initialize(type, ammo, worldPos, this, activeCamera_);
+    weaponDrops_.push_back(std::move(drop));
 }
 
 void GameScene::AddTriangles(std::vector<Triangle> triangles)
@@ -1585,6 +1611,11 @@ void GameScene::UpdateDropShadows()
             pushShadow(enemy->GetWorldPosition(), 0.55f);
         }
     }
+    for (const auto& drop : weaponDrops_) {
+        if (drop && !drop->IsDead() && !drop->IsCollected()) {
+            pushShadow(drop->GetWorldPosition(), 0.40f);
+        }
+    }
 }
 
 bool GameScene::IsGameTimeStopped() const {
@@ -1606,11 +1637,21 @@ void GameScene::SetUsingDebugCamera(bool use) {
         if (cameraMap_.count("Debug") && cameraMap_["Debug"]) {
             ChangeActiveCamera(cameraMap_["Debug"].get());
             PrimitiveDrawer::GetInstance()->SetCamera(cameraMap_["Debug"].get());
+            for (auto& drop : weaponDrops_) {
+                if (drop) {
+                    drop->SetCamera(cameraMap_["Debug"].get());
+                }
+            }
         }
     } else {
         if (cameraMap_.count("Main") && cameraMap_["Main"]) {
             ChangeActiveCamera(cameraMap_["Main"].get());
             PrimitiveDrawer::GetInstance()->SetCamera(cameraMap_["Main"].get());
+            for (auto& drop : weaponDrops_) {
+                if (drop) {
+                    drop->SetCamera(cameraMap_["Main"].get());
+                }
+            }
         }
     }
 }

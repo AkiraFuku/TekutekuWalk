@@ -158,7 +158,7 @@ void ClearScene::Initialize()
 
     // ステージクリアBGM・SE
     clearBGM_ = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/Stageclear.mp3");
-    clearBGMVoice_ = Audio::GetInstance()->PlayAudio(clearBGM_, false, 0.35f, "SE");
+    clearBGMVoice_ = Audio::GetInstance()->PlayAudio(clearBGM_, false, 0.35f, "BGM");
     decisionSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
 
     LoadSceneConfig();
@@ -696,8 +696,9 @@ void ClearScene::Draw()
 
 void ClearScene::Finalize()
 {
-    if (Audio::GetInstance()->IsPlaying(clearBGMVoice_)) {
+    if (clearBGMVoice_ != 0) {
         Audio::GetInstance()->StopAudio(clearBGMVoice_);
+        clearBGMVoice_ = 0;
     }
     if (playerObject_) {
         playerObject_->ResetSubParts();

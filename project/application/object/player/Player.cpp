@@ -118,6 +118,7 @@ void Player::Initialize() {
 
   hitSE_ = Audio::GetInstance()->LoadAudio(config_.paths.hitSE);
   damageSE_ = Audio::GetInstance()->LoadAudio(config_.paths.damageSE);
+  pickupSE_ = Audio::GetInstance()->LoadAudio(config_.paths.pickupSE);
 
   // ロックオンカーソル＆マウスアイコンUIの初期化
   lockOn_.Initialize();
@@ -1909,6 +1910,7 @@ void Player::UpdateSubPartAnimation() {
   ctx.hasDisposableWeapon = disposableWeapon_.HasWeapon();
   ctx.disposableRecoilTimer = disposableWeapon_.GetRecoilTimer();
   ctx.discardAnimTimer = disposableWeapon_.GetDiscardAnimTimer();
+  ctx.acquireAnimTimer = disposableWeapon_.GetAcquireAnimTimer();
   animator_.UpdateSubPartAnimation(ctx);
 }
 
@@ -2021,6 +2023,8 @@ void Player::MoveTowardWorldY(float targetY, float speed, float dt) {
 
 void Player::AcquireDisposableWeapon(DisposableWeaponType type, int ammo) {
   disposableWeapon_.Acquire(type, ammo);
+  TriggerSquashStretch(0.16f, 0.28f);
+  PlayPickupSE();
   // 取得直後にプレイヤーの左手の定位置へトランスフォームを同期する
   disposableWeapon_.UpdateVisualTransform(
       object_.get(), animator_.GetLeftHandAnim(), animator_.GetDisplayAngle(),

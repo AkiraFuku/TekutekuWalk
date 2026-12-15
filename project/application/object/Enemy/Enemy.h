@@ -54,6 +54,7 @@ class IEnemyBehavior; // 前方宣言
 class IEnemyState; // 前方宣言
 class Player; // Enemy.h の場合
 class Robot; // Enemy.h の場合
+enum class PlayerDisposableWeaponType;
 namespace F9Engine { class ParticleEmitter; } // Enemy.h の場合
 
 class Enemy : public GameObject
@@ -80,6 +81,11 @@ public:
     }
     virtual void OnCollision(GameObject* other) override; // Enemy側
     virtual void OnCollideWithPlayer(Player* player);     // プレイヤーと通常接触（体当たり）した際のコールバック
+    virtual bool GetWeaponDropInfo(PlayerDisposableWeaponType& outType, int& outAmmo) const {
+        (void)outType;
+        (void)outAmmo;
+        return false;
+    }
     Vector3 GetWorldPosition() const override {
         return object_->GetTranslate();
     }
@@ -313,6 +319,7 @@ private:
     float knockbackTilt_ = 0.0f;             // 後ろへののけぞり角度（度数法）
     float knockbackRoll_ = 0.0f;             // 撃破時の回転角度
     bool isDeathFinished_ = false;           // やられ演出完了フラグ
+    bool hasDroppedWeapon_ = false;          // 使い捨て武器ドロップ済みフラグ
     bool isTutorialDummy_ = false;           // チュートリアル用無敵リアクションダミーフラグ
     bool isStationary_ = false;              // 自発移動停止フラグ（チュートリアル敵用）
     // 基底クラスで保持するように変更

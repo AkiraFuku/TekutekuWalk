@@ -275,6 +275,9 @@
     <ClCompile Include="application\object\Item\Coin.cpp">
       <Filter>application\object\Item</Filter>
     </ClCompile>
+    <ClCompile Include="application\object\Item\DisposableWeaponDrop.cpp">
+      <Filter>application\object\Item</Filter>
+    </ClCompile>
     <ClCompile Include="engine\base\OffScreen.cpp">
       <Filter>engine\base</Filter>
     </ClCompile>
@@ -639,6 +642,9 @@
       <Filter>application\object\Goal</Filter>
     </ClInclude>
     <ClInclude Include="application\object\Item\Coin.h">
+      <Filter>application\object\Item</Filter>
+    </ClInclude>
+    <ClInclude Include="application\object\Item\DisposableWeaponDrop.h">
       <Filter>application\object\Item</Filter>
     </ClInclude>
     <ClInclude Include="engine\base\OffScreen.h">

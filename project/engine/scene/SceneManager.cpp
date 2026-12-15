@@ -9,6 +9,7 @@
 #include "EffectManager.h"
 #include "EditorManager.h"
 #include "Fade.h"
+#include "Audio.h"
 
 namespace F9Engine {
 
@@ -30,6 +31,7 @@ void SceneManager::Update() {
     if (nextScene_) {
         if (scene_) {
             scene_->Finalize();
+            Audio::GetInstance()->StopCategory("BGM");
             LightManager::GetInstance()->ClearLights();
             ParticleManager::GetInstance()->ReleaseAllParticleGroupSets();
             GpuParticleManager::GetInstance()->ResetParticles();

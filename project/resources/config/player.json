@@ -4,7 +4,8 @@
     "modelFile": "player.obj",
     "texture": "resources/player/player.png",
     "hitSE": "resources/Audio/SE/Hit.mp3",
-    "damageSE": "resources/Audio/SE/Damage.mp3"
+    "damageSE": "resources/Audio/SE/Damage.mp3",
+    "pickupSE": "resources/Audio/SE/Hit.mp3"
   },
   "movement": {
     "walkSpeed": 7.5,

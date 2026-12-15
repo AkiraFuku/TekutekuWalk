@@ -44,6 +44,8 @@ public:
   int GetMaxAmmo() const { return state_.maxAmmo; }
   float GetRecoilTimer() const { return state_.recoilTimer; }
   float GetDiscardAnimTimer() const { return discardAnimTimer_; }
+  float GetAcquireAnimTimer() const { return acquireAnimTimer_; }
+  static constexpr float kAcquireAnimDuration = 0.42f;
 
 private:
   struct WeaponState {
@@ -71,5 +73,7 @@ private:
   WeaponState state_;
   DiscardedVisual discarded_;
   float discardAnimTimer_ = 0.0f;
+  float acquireAnimTimer_ = 0.0f;
+  F9Engine::Vector3 baseScale_ = {0.17f, 0.19f, 0.52f};
   bool isVisualReady_ = false;
 };

@@ -44,11 +44,13 @@ void PlayerDisposableWeapon::Acquire(PlayerDisposableWeaponType type, int ammo) 
   state_.fireCooldown = 0.0f;
   state_.recoilTimer = 0.0f;
   state_.shotCount = 0;
+  acquireAnimTimer_ = kAcquireAnimDuration;
   isVisualReady_ = false;
 
   if (weaponObject_ && type == PlayerDisposableWeaponType::MachineGun) {
+    baseScale_ = {0.17f, 0.19f, 0.52f};
     weaponObject_->SetModelColor({0.95f, 0.55f, 0.15f, 1.0f});
-    weaponObject_->SetScale({0.17f, 0.19f, 0.52f});
+    weaponObject_->SetScale(baseScale_);
   }
 }
 
@@ -88,6 +90,7 @@ void PlayerDisposableWeapon::Discard(const Player &owner,
   }
 
   discardAnimTimer_ = 0.28f;
+  acquireAnimTimer_ = 0.0f;
 
   state_.type = PlayerDisposableWeaponType::None;
   state_.ammo = 0;
@@ -157,6 +160,9 @@ void PlayerDisposableWeapon::Update(float deltaTime) {
   if (discardAnimTimer_ > 0.0f) {
     discardAnimTimer_ = (std::max)(0.0f, discardAnimTimer_ - deltaTime);
   }
+  if (acquireAnimTimer_ > 0.0f) {
+    acquireAnimTimer_ = (std::max)(0.0f, acquireAnimTimer_ - deltaTime);
+  }
 
   if (discarded_.isActive) {
     discarded_.timer += deltaTime;
@@ -178,11 +184,34 @@ void PlayerDisposableWeapon::UpdateVisualTransform(
     bool isFiringDisposable = (state_.recoilTimer > 0.0f);
     float forwardOffset = isFiringDisposable ? 0.26f : 0.16f;
     float verticalOffset = isFiringDisposable ? 0.02f : -0.04f;
+    float scaleFactor = 1.0f;
+    float spinZ = 0.0f;
+
+    if (acquireAnimTimer_ > 0.0f) {
+      float p = 1.0f - std::clamp(acquireAnimTimer_ / kAcquireAnimDuration,
+                                  0.0f, 1.0f);
+      if (p < 0.45f) {
+        float t = p / 0.45f;
+        float easeOut = 1.0f - std::pow(1.0f - t, 3.0f);
+        scaleFactor = 0.35f + (1.22f - 0.35f) * easeOut;
+      } else {
+        float t = (p - 0.45f) / 0.55f;
+        float smooth = t * t * (3.0f - 2.0f * t);
+        scaleFactor = 1.22f + (1.0f - 1.22f) * smooth;
+      }
+      float spinProgress = std::clamp(p / 0.55f, 0.0f, 1.0f);
+      float spinEaseOut = 1.0f - std::pow(1.0f - spinProgress, 3.0f);
+      spinZ = (1.0f - spinEaseOut) * 2.2f;
+    }
+
+    weaponObject_->SetScale({baseScale_.x * scaleFactor,
+                             baseScale_.y * scaleFactor,
+                             baseScale_.z * scaleFactor});
     weaponObject_->SetTranslate(leftHandPos + forward * forwardOffset +
                                 Vector3{0.0f, verticalOffset, 0.0f});
     weaponObject_->SetRotate(
         {leftHandAnim.rotate.x + lockOnLookPitch, displayAngle,
-         leftHandAnim.rotate.z});
+         leftHandAnim.rotate.z + spinZ});
     weaponObject_->Update();
     isVisualReady_ = true;
   } else {

@@ -24,6 +24,7 @@ public:
     void Update() override;
     void Draw() override;
     void OnCollideWithPlayer(Player* player) override; // プレイヤー接触時の退避処理
+    bool GetWeaponDropInfo(PlayerDisposableWeaponType& outType, int& outAmmo) const override;
     void ApplyProperties(const std::unordered_map<std::string, std::string>& properties) override;
 
     // 追跡パラメータのゲッター・セッター

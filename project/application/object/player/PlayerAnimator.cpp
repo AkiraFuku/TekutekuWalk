@@ -320,6 +320,30 @@ void PlayerAnimator::UpdateSubPartAnimation(const SubPartUpdateContext &ctx) {
       targetLeftHand.translate = {-0.08f - 0.08f * p, 0.06f + 0.14f * p,
                                   0.14f - 0.34f * p};
       targetLeftHand.rotate = {-0.9f + 1.85f * p, 0.0f, -0.35f - 0.55f * p};
+    } else if (ctx.acquireAnimTimer > 0.0f && ctx.hasDisposableWeapon) {
+      leftArmBlendSpeed = 28.0f;
+      float p = 1.0f - std::clamp(ctx.acquireAnimTimer / 0.42f, 0.0f, 1.0f);
+      const Vector3 kStartTrans = {-0.06f, -0.02f, 0.05f};
+      const Vector3 kStartRot = {0.20f, 0.0f, 0.20f};
+      const Vector3 kRaiseTrans = {-0.08f, 0.24f, 0.14f};
+      const Vector3 kRaiseRot = {-2.35f, 0.0f, 0.25f};
+      const Vector3 kHoldTrans = {0.04f, 0.05f, 0.20f};
+      const Vector3 kHoldRot = {-1.25f, 0.0f, 0.0f};
+
+      if (p < 0.55f) {
+        float t = p / 0.55f;
+        float easeOut = 1.0f - std::pow(1.0f - t, 3.0f);
+        targetLeftHand.translate = LerpVec3(kStartTrans, kRaiseTrans, easeOut);
+        targetLeftHand.rotate = LerpVec3(kStartRot, kRaiseRot, easeOut);
+        float arc = std::sin(t * std::numbers::pi_v<float>);
+        targetBounceY += 0.06f * arc;
+        targetLeanPitch -= 0.10f * arc;
+      } else {
+        float t = (p - 0.55f) / 0.45f;
+        float smooth = t * t * (3.0f - 2.0f * t);
+        targetLeftHand.translate = LerpVec3(kRaiseTrans, kHoldTrans, smooth);
+        targetLeftHand.rotate = LerpVec3(kRaiseRot, kHoldRot, smooth);
+      }
     } else if (ctx.hasDisposableWeapon) {
       bool firingDisp = (ctx.disposableRecoilTimer > 0.0f);
       leftArmBlendSpeed = firingDisp ? 35.0f : 18.0f;

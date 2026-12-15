@@ -5,6 +5,7 @@
 #include "EnemyState.h"
 #include "PrimitiveDrawer.h"
 #include "Player.h"
+#include "PlayerDisposableWeapon.h"
 #include "JsonManager.h"
 #include "Logger.h"
 
@@ -128,6 +129,12 @@ void ChaseEnemy::OnCollideWithPlayer(Player* player) {
         if (isRetreating_) return;
         StartRetreat(player);
     }
+}
+
+bool ChaseEnemy::GetWeaponDropInfo(PlayerDisposableWeaponType& outType, int& outAmmo) const {
+    outType = PlayerDisposableWeaponType::MachineGun;
+    outAmmo = 30;
+    return true;
 }
 
 void ChaseEnemy::StartRetreat(Player* player) {

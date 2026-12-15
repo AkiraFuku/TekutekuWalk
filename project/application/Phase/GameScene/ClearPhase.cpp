@@ -41,7 +41,7 @@ void ClearPhase::Initialize(Scene* scene)
     // ステージBGMを停止
     if (gameScene) {
         Audio::VoiceHandle bgmHandle = gameScene->GetBGMPlayHundle();
-        if (bgmHandle != 0 && Audio::GetInstance()->IsPlaying(bgmHandle)) {
+        if (bgmHandle != 0) {
             Audio::GetInstance()->StopAudio(bgmHandle);
         }
     }
@@ -703,12 +703,12 @@ void ClearPhase::Draw(Scene* scene)
 
 void ClearPhase::Finalize(Scene* scene)
 {
-    if (goalSEVoice_ != 0 && Audio::GetInstance()->IsPlaying(goalSEVoice_)) {
+    if (goalSEVoice_ != 0) {
         Audio::GetInstance()->StopAudio(goalSEVoice_);
     }
     goalSEVoice_ = 0;
 
-    if (clearBGMVoice_ != 0 && Audio::GetInstance()->IsPlaying(clearBGMVoice_)) {
+    if (clearBGMVoice_ != 0) {
         Audio::GetInstance()->StopAudio(clearBGMVoice_);
     }
     clearBGMVoice_ = 0;
