@@ -1,5 +1,6 @@
 #include "PlayerHPUI.h"
 #include "Input.h"
+#include "JsonConfigHelper.h"
 #include "Player.h"
 #include "PlayerState.h"
 #include "Sprite.h"
@@ -10,28 +11,106 @@
 
 using namespace F9Engine;
 
+namespace {
+
+void ReadVec2(const JsonManager::json &obj, const char *key, Vector2 &out) {
+  if (obj.contains(key) && obj[key].is_array() && obj[key].size() >= 2) {
+    out.x = obj[key][0].get<float>();
+    out.y = obj[key][1].get<float>();
+  }
+}
+
+void ReadVec4(const JsonManager::json &obj, const char *key, Vector4 &out) {
+  if (obj.contains(key) && obj[key].is_array() && obj[key].size() >= 4) {
+    out.x = obj[key][0].get<float>();
+    out.y = obj[key][1].get<float>();
+    out.z = obj[key][2].get<float>();
+    out.w = obj[key][3].get<float>();
+  }
+}
+
+} // namespace
+
+void PlayerHPUI::LoadConfig(const std::string &filePath) {
+  JsonConfigHelper::LoadConfig(
+      "PlayerHPUIConfig", filePath, "PlayerHPUI",
+      [this](const JsonManager::json &root) {
+        JsonConfigHelper::ReadSection(
+            root, "bar", [this](const JsonManager::json &s) {
+              ReadVec2(s, "position", position_);
+              JsonConfigHelper::ReadValue(s, "width", hpSpriteWidth_);
+              JsonConfigHelper::ReadValue(s, "height", uiConfig_.barHeight);
+              JsonConfigHelper::ReadValue(s, "trimHeight", uiConfig_.trimHeight);
+              ReadVec4(s, "color", uiConfig_.barColor);
+              ReadVec4(s, "trimColor", uiConfig_.trimColor);
+            });
+
+        JsonConfigHelper::ReadSection(
+            root, "hpCounter", [this](const JsonManager::json &s) {
+              ReadVec2(s, "offset", counterOffset_);
+              JsonConfigHelper::ReadValue(s, "spacing", counterSpacing_);
+              ReadVec2(s, "size", counterSize_);
+            });
+
+        JsonConfigHelper::ReadSection(
+            root, "stateCard", [this](const JsonManager::json &s) {
+              ReadVec2(s, "cardOffset", uiConfig_.stateCardOffset);
+              ReadVec2(s, "cardSize", uiConfig_.stateCardSize);
+              ReadVec4(s, "cardColor", uiConfig_.stateCardColor);
+              ReadVec2(s, "markOffset", uiConfig_.stateMarkOffset);
+              JsonConfigHelper::ReadValue(s, "markSize", markSize_);
+            });
+
+        JsonConfigHelper::ReadSection(
+            root, "weaponSlots", [this](const JsonManager::json &s) {
+              JsonConfigHelper::ReadValue(s, "startX", uiConfig_.slotStartX);
+              JsonConfigHelper::ReadValue(s, "spacing", uiConfig_.slotSpacing);
+              JsonConfigHelper::ReadValue(s, "centerY", uiConfig_.slotCenterY);
+              ReadVec2(s, "cardSize", weaponIconCardSize_);
+              ReadVec2(s, "iconSize", weaponIconBaseSize_);
+              ReadVec2(s, "btnMarkOffset", weaponBtnMarkOffset_);
+              ReadVec2(s, "btnMarkSize", weaponBtnMarkSize_);
+              ReadVec2(s, "jumpBtnMarkSizeKeyMouse",
+                       uiConfig_.jumpBtnMarkSizeKeyMouse);
+              ReadVec2(s, "jumpBtnMarkOffset", uiConfig_.jumpBtnMarkOffset);
+              JsonConfigHelper::ReadValue(s, "popScale", uiConfig_.popScale);
+              JsonConfigHelper::ReadValue(s, "popReturnSpeed",
+                                          uiConfig_.popReturnSpeed);
+              JsonConfigHelper::ReadValue(s, "lowEnergyThreshold",
+                                          uiConfig_.lowEnergyThreshold);
+              ReadVec4(s, "cardBgColor", uiConfig_.cardBgColor);
+              ReadVec4(s, "cardFillNormalColor", uiConfig_.cardFillNormalColor);
+              ReadVec4(s, "cardFillLowColor", uiConfig_.cardFillLowColor);
+              ReadVec4(s, "cardFillCooldownColor",
+                       uiConfig_.cardFillCooldownColor);
+              ReadVec4(s, "iconCooldownColor", uiConfig_.iconCooldownColor);
+              ReadVec4(s, "markCooldownColor", uiConfig_.markCooldownColor);
+            });
+      });
+}
 
 void PlayerHPUI::Initialize(Player *player) {
   if (!player) {
     return;
   }
   player_ = player;
+  LoadConfig("resources/config/player_hp_ui.json");
 
   // 1. カービィ64風 下部UIベースバー（木目調の温かみのあるゴールド・オーカー色）
   hpSprite_ = std::make_unique<Sprite>();
   hpSprite_->Initialize("resources/white.png");
-  hpSprite_->SetColor({0.78f, 0.58f, 0.26f, 0.95f});
+  hpSprite_->SetColor(uiConfig_.barColor);
   hpSprite_->SetAnchorPoint({Anchor::TopLeft});
   hpSprite_->SetPosition({position_.x, position_.y});
-  hpSprite_->SetSize({hpSpriteWidth_, 90.0f});
+  hpSprite_->SetSize({hpSpriteWidth_, uiConfig_.barHeight});
 
   // バー上部の木枠トリムライン（濃い茶色）
   barTrimSprite_ = std::make_unique<Sprite>();
   barTrimSprite_->Initialize("resources/white.png");
-  barTrimSprite_->SetColor({0.32f, 0.20f, 0.10f, 1.0f});
+  barTrimSprite_->SetColor(uiConfig_.trimColor);
   barTrimSprite_->SetAnchorPoint({Anchor::TopLeft});
   barTrimSprite_->SetPosition({position_.x, position_.y});
-  barTrimSprite_->SetSize({hpSpriteWidth_, 4.0f});
+  barTrimSprite_->SetSize({hpSpriteWidth_, uiConfig_.trimHeight});
 
   // 2. HPカウンター（卵型アイコン）の雛形
   baseCounterSprite_ = std::make_unique<Sprite>();
@@ -57,10 +136,12 @@ void PlayerHPUI::Initialize(Player *player) {
   // 3. カービィ64風 右側：コピー能力（形態）表示カード枠（白カード）
   stateCardSprite_ = std::make_unique<Sprite>();
   stateCardSprite_->Initialize("resources/white.png");
-  stateCardSprite_->SetColor({0.96f, 0.96f, 0.96f, 0.95f});
+  stateCardSprite_->SetColor(uiConfig_.stateCardColor);
   stateCardSprite_->SetAnchorPoint({Anchor::TopLeft});
-  stateCardSprite_->SetPosition({1145.0f, position_.y + 12.0f});
-  stateCardSprite_->SetSize({95.0f, 66.0f});
+  stateCardSprite_->SetPosition(
+      {position_.x + uiConfig_.stateCardOffset.x,
+       position_.y + uiConfig_.stateCardOffset.y});
+  stateCardSprite_->SetSize(uiConfig_.stateCardSize);
 
   // 形態アイコンスプライト
   stateSprite_ = std::make_unique<Sprite>();
@@ -68,23 +149,24 @@ void PlayerHPUI::Initialize(Player *player) {
   stateSprite_->RegisterTexture("resources/Mark/JumpMark.png");
   stateSprite_->RegisterTexture("resources/Mark/BulletMark.png");
   stateSprite_->SetAnchorPoint({Anchor::TopLeft});
-  stateSprite_->SetPosition({1162.0f, position_.y + 15.0f});
+  stateSprite_->SetPosition(
+      {position_.x + uiConfig_.stateMarkOffset.x,
+       position_.y + uiConfig_.stateMarkOffset.y});
   stateSprite_->SetSize({markSize_, markSize_});
 
-  // 4. 操作・武器アイコンUI（移動・ジャンプ・ダッシュ・近接攻撃・マシンガン）
-  wasMoving_ = player_->IsMoving();
-  InitializeWeaponSlot(
-      moveIcon_, {500.0f, 50.0f}, "resources/UI/MoveIcon.png",
-      "resources/UI/BtnKeyAD.png", "resources/UI/BtnPadLStick.png", 1.0f);
+  // 4. 操作・武器アイコンUI（ジャンプ・ダッシュ・近接攻撃・マシンガン）
+  const float slotStartX = uiConfig_.slotStartX;
+  const float slotSpacing = uiConfig_.slotSpacing;
+  const float slotCenterY = uiConfig_.slotCenterY;
 
   wasAirborne_ = !player_->IsGround();
   wasHoverIconActive_ = player_->IsHoverIconActive();
   InitializeWeaponSlot(
-      jumpIcon_, {596.0f, 50.0f}, "resources/UI/JumpIcon.png",
-      "resources/UI/BtnKeySpace.png", "resources/UI/BtnPadA.png",
-      player_->GetHoverEnergyRatio());
-  jumpIcon_.btnMarkSizeKeyMouse = {64.0f, 34.0f};
-  jumpIcon_.btnMarkOffset = {0.0f, -46.0f};
+      jumpIcon_, {slotStartX + slotSpacing * 0.0f, slotCenterY},
+      "resources/UI/JumpIcon.png", "resources/UI/BtnKeySpace.png",
+      "resources/UI/BtnPadA.png", player_->GetHoverEnergyRatio());
+  jumpIcon_.btnMarkSizeKeyMouse = uiConfig_.jumpBtnMarkSizeKeyMouse;
+  jumpIcon_.btnMarkOffset = uiConfig_.jumpBtnMarkOffset;
   if (jumpIcon_.buttonMarkSprite && !jumpIcon_.isBtnGamepad) {
     jumpIcon_.buttonMarkSprite->SetSize(jumpIcon_.btnMarkSizeKeyMouse);
     jumpIcon_.buttonMarkSprite->SetPosition(
@@ -101,18 +183,18 @@ void PlayerHPUI::Initialize(Player *player) {
 
   wasDashStepping_ = player_->IsDashStepActive();
   InitializeWeaponSlot(
-      dashIcon_, {692.0f, 50.0f}, "resources/UI/DashIcon.png",
-      "resources/UI/BtnKeyShift.png", "resources/UI/BtnPadRB.png",
-      player_->GetDashStepRecoveryRatio());
+      dashIcon_, {slotStartX + slotSpacing * 1.0f, slotCenterY},
+      "resources/UI/DashIcon.png", "resources/UI/BtnKeyShift.png",
+      "resources/UI/BtnPadRB.png", player_->GetDashStepRecoveryRatio());
 
   wasMeleeAttacking_ = player_->IsAttacking();
   wasDashAttackIcon_ = player_->IsDashing() || player_->IsDashAttackActive();
   wasHasDisposableWeapon_ = player_->HasDisposableWeapon();
   prevDisposableAmmo_ = player_->GetDisposableWeaponAmmo();
   InitializeWeaponSlot(
-      meleeIcon_, {788.0f, 50.0f}, "resources/UI/MeleeIcon.png",
-      "resources/UI/BtnMouseLeft.png", "resources/UI/BtnPadB.png",
-      player_->GetMeleeRecoveryRatio());
+      meleeIcon_, {slotStartX + slotSpacing * 2.0f, slotCenterY},
+      "resources/UI/MeleeIcon.png", "resources/UI/BtnMouseLeft.png",
+      "resources/UI/BtnPadB.png", player_->GetMeleeRecoveryRatio());
   meleeIcon_.iconTexIndexDefault = 0;
   if (std::filesystem::exists("resources/UI/DashAttackIcon.png")) {
     meleeIcon_.iconTexIndexAlt =
@@ -131,9 +213,9 @@ void PlayerHPUI::Initialize(Player *player) {
   prevShootEnergyRatio_ = player_->GetShootEnergyRatio();
   wasShootOverheated_ = player_->IsShootOverheated();
   InitializeWeaponSlot(
-      shootIcon_, {884.0f, 50.0f}, "resources/UI/MachineGunIcon.png",
-      "resources/UI/BtnMouseRight.png", "resources/UI/BtnPadX.png",
-      prevShootEnergyRatio_);
+      shootIcon_, {slotStartX + slotSpacing * 3.0f, slotCenterY},
+      "resources/UI/MachineGunIcon.png", "resources/UI/BtnMouseRight.png",
+      "resources/UI/BtnPadX.png", prevShootEnergyRatio_);
 }
 
 void PlayerHPUI::Update() {
@@ -197,12 +279,6 @@ void PlayerHPUI::Update() {
 
   // --- 操作・武器アイコンUI更新 ---
   const float dt = player_->GetDeltaTime();
-
-  // 移動
-  const bool isMoving = player_->IsMoving();
-  const bool movePop = (!wasMoving_ && isMoving);
-  wasMoving_ = isMoving;
-  UpdateWeaponSlot(moveIcon_, dt, 1.0f, false, movePop, false);
 
   // ジャンプ / ホバージャンプ（ホバー発動条件を満たすかホバー中は専用アイコンへ切替＆ゲージ消費）
   const bool isAirborne = !player_->IsGround();
@@ -314,7 +390,6 @@ void PlayerHPUI::Draw() {
     stateSprite_->Draw();
   }
 
-  DrawWeaponSlot(moveIcon_, 1.0f);
   DrawWeaponSlot(jumpIcon_, player_->GetHoverEnergyRatio());
   DrawWeaponSlot(dashIcon_, player_->GetDashStepRecoveryRatio());
   DrawWeaponSlot(meleeIcon_, player_->GetMeleeRecoveryRatio());
@@ -340,7 +415,7 @@ void PlayerHPUI::InitializeWeaponSlot(WeaponIconSlot &slot,
   // 1. 後ろの暗い下地枠
   slot.cardBgSprite = std::make_unique<Sprite>();
   slot.cardBgSprite->Initialize("resources/white.png");
-  slot.cardBgSprite->SetColor({0.18f, 0.18f, 0.20f, 0.90f});
+  slot.cardBgSprite->SetColor(uiConfig_.cardBgColor);
   slot.cardBgSprite->SetAnchorPoint(Anchor::Center);
   slot.cardBgSprite->SetPosition(iconCenter);
   slot.cardBgSprite->SetSize(weaponIconCardSize_);
@@ -348,7 +423,7 @@ void PlayerHPUI::InitializeWeaponSlot(WeaponIconSlot &slot,
   // 2. 後ろの白いゲージ本体（下基準で高さが ratio に応じて増減）
   slot.cardFillSprite = std::make_unique<Sprite>();
   slot.cardFillSprite->Initialize("resources/white.png");
-  slot.cardFillSprite->SetColor({0.96f, 0.96f, 0.96f, 0.95f});
+  slot.cardFillSprite->SetColor(uiConfig_.cardFillNormalColor);
   slot.cardFillSprite->SetAnchorPoint(Anchor::BottomMin);
   slot.cardFillSprite->SetPosition(
       {iconCenter.x, iconCenter.y + weaponIconCardSize_.y * 0.5f});
@@ -386,9 +461,10 @@ void PlayerHPUI::UpdateWeaponSlot(WeaponIconSlot &slot, float dt, float ratio,
                                   bool isCooldown, bool triggerPop,
                                   bool lowEnergyWarning) {
   if (triggerPop) {
-    slot.scale = 1.18f;
+    slot.scale = uiConfig_.popScale;
   }
-  slot.scale += (1.0f - slot.scale) * std::min(1.0f, dt * 12.0f);
+  slot.scale += (1.0f - slot.scale) *
+                (std::min)(1.0f, dt * uiConfig_.popReturnSpeed);
 
   const float clampedRatio = std::clamp(ratio, 0.0f, 1.0f);
   const Vector2 iconCenter = {position_.x + slot.centerOffset.x,
@@ -400,15 +476,15 @@ void PlayerHPUI::UpdateWeaponSlot(WeaponIconSlot &slot, float dt, float ratio,
 
   const Vector4 cardFillColor =
       isCooldown
-          ? Vector4{0.55f, 0.55f, 0.58f, 0.92f}
-          : ((lowEnergyWarning && clampedRatio <= 0.30f)
-                 ? Vector4{1.0f, 0.80f, 0.20f, 0.95f}
-                 : Vector4{0.96f, 0.96f, 0.96f, 0.95f});
+          ? uiConfig_.cardFillCooldownColor
+          : ((lowEnergyWarning && clampedRatio <= uiConfig_.lowEnergyThreshold)
+                 ? uiConfig_.cardFillLowColor
+                 : uiConfig_.cardFillNormalColor);
   const Vector4 iconColor = isCooldown
-                                ? Vector4{0.48f, 0.48f, 0.52f, 0.95f}
+                                ? uiConfig_.iconCooldownColor
                                 : Vector4{1.0f, 1.0f, 1.0f, 1.0f};
   const Vector4 markColor = isCooldown
-                                ? Vector4{0.50f, 0.50f, 0.53f, 0.90f}
+                                ? uiConfig_.markCooldownColor
                                 : Vector4{1.0f, 1.0f, 1.0f, 1.0f};
 
   if (slot.cardBgSprite) {

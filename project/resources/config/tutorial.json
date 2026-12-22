@@ -1,0 +1,75 @@
+{
+  "plate": {
+    "halfWidth": 1.9,
+    "halfHeight": 0.95,
+    "posX": -2.8,
+    "posY": 2.15,
+    "baseScale": [1.0, 1.0, 1.0],
+    "poleOffsetX": -0.12,
+    "polePosY": 0.9,
+    "poleScale": [0.16, 2.4, 0.16],
+    "poleColor": [0.35, 0.38, 0.44, 1.0],
+    "clearPlateColor": [0.45, 1.0, 0.55, 1.0],
+    "clearPoleColor": [0.35, 0.9, 0.45, 1.0],
+    "clearPopAmplitude": 0.22,
+    "clearPopDecay": 5.0
+  },
+  "rules": {
+    "zoneHalfLength": 14.0,
+    "moveRequiredDistance": 2.5,
+    "disposableAmmo": 20,
+    "clearSE": "resources/Audio/SE/Hit.mp3",
+    "clearSEVolume": 0.9,
+    "grantSEVolume": 0.8
+  },
+  "goNextUI": {
+    "texture": "resources/Tutorial/go_next.png",
+    "size": [320.0, 92.0],
+    "offsetFromRight": 210.0,
+    "posY": 230.0,
+    "displayDuration": 3.5,
+    "fadeOutDuration": 0.5,
+    "earlyFadeDuration": 0.25,
+    "earlyFadeBeforeNextZ": 6.0,
+    "bounceSpeed": 8.0,
+    "bounceAmplitude": 14.0
+  },
+  "plates": [
+    {
+      "type": "Move",
+      "zPos": 6.0,
+      "keyTex": "resources/Tutorial/plate_move_key.png",
+      "padTex": "resources/Tutorial/plate_move_pad.png"
+    },
+    {
+      "type": "Jump",
+      "zPos": 22.0,
+      "keyTex": "resources/Tutorial/plate_jump_key.png",
+      "padTex": "resources/Tutorial/plate_jump_pad.png"
+    },
+    {
+      "type": "Shoot",
+      "zPos": 40.0,
+      "keyTex": "resources/Tutorial/plate_shoot_key.png",
+      "padTex": "resources/Tutorial/plate_shoot_pad.png"
+    },
+    {
+      "type": "Dodge",
+      "zPos": 60.0,
+      "keyTex": "resources/Tutorial/plate_dodge_key.png",
+      "padTex": "resources/Tutorial/plate_dodge_pad.png"
+    },
+    {
+      "type": "LockOnMelee",
+      "zPos": 80.0,
+      "keyTex": "resources/Tutorial/plate_lockon_key.png",
+      "padTex": "resources/Tutorial/plate_lockon_pad.png"
+    },
+    {
+      "type": "DisposableWeapon",
+      "zPos": 98.0,
+      "keyTex": "resources/Tutorial/plate_disposable_key.png",
+      "padTex": "resources/Tutorial/plate_disposable_pad.png"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "bar": {
+    "position": [0.0, 630.0],
+    "width": 1280.0,
+    "height": 90.0,
+    "trimHeight": 4.0,
+    "color": [0.78, 0.58, 0.26, 0.95],
+    "trimColor": [0.32, 0.2, 0.1, 1.0]
+  },
+  "hpCounter": {
+    "offset": [155.0, 18.0],
+    "spacing": 48.0,
+    "size": [40.0, 54.0]
+  },
+  "stateCard": {
+    "cardOffset": [1145.0, 12.0],
+    "cardSize": [95.0, 66.0],
+    "cardColor": [0.96, 0.96, 0.96, 0.95],
+    "markOffset": [1162.0, 15.0],
+    "markSize": 60.0
+  },
+  "weaponSlots": {
+    "startX": 548.0,
+    "spacing": 96.0,
+    "centerY": 50.0,
+    "cardSize": [68.0, 68.0],
+    "iconSize": [56.0, 56.0],
+    "btnMarkOffset": [0.0, -44.0],
+    "btnMarkSize": [30.0, 30.0],
+    "jumpBtnMarkSizeKeyMouse": [64.0, 34.0],
+    "jumpBtnMarkOffset": [0.0, -46.0],
+    "popScale": 1.18,
+    "popReturnSpeed": 12.0,
+    "lowEnergyThreshold": 0.3,
+    "cardBgColor": [0.18, 0.18, 0.2, 0.9],
+    "cardFillNormalColor": [0.96, 0.96, 0.96, 0.95],
+    "cardFillLowColor": [1.0, 0.8, 0.2, 0.95],
+    "cardFillCooldownColor": [0.55, 0.55, 0.58, 0.92],
+    "iconCooldownColor": [0.48, 0.48, 0.52, 0.95],
+    "markCooldownColor": [0.5, 0.5, 0.53, 0.9]
+  }
+}

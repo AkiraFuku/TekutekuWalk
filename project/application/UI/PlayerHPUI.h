@@ -79,7 +79,39 @@ public:
     }
 
 private:
+    struct UIConfig {
+        // 下部バー
+        float barHeight = 90.0f;
+        float trimHeight = 4.0f;
+        Vector4 barColor = { 0.78f, 0.58f, 0.26f, 0.95f };
+        Vector4 trimColor = { 0.32f, 0.20f, 0.10f, 1.0f };
 
+        // 右側：形態表示カード
+        Vector2 stateCardOffset = { 1145.0f, 12.0f };
+        Vector2 stateCardSize = { 95.0f, 66.0f };
+        Vector4 stateCardColor = { 0.96f, 0.96f, 0.96f, 0.95f };
+        Vector2 stateMarkOffset = { 1162.0f, 15.0f };
+
+        // 操作・武器アイコンスロット（ジャンプ・ダッシュ・近接・マシンガン）
+        float slotStartX = 548.0f;
+        float slotSpacing = 96.0f;
+        float slotCenterY = 50.0f;
+        Vector2 jumpBtnMarkSizeKeyMouse = { 64.0f, 34.0f };
+        Vector2 jumpBtnMarkOffset = { 0.0f, -46.0f };
+        float popScale = 1.18f;
+        float popReturnSpeed = 12.0f;
+        float lowEnergyThreshold = 0.30f;
+        Vector4 cardBgColor = { 0.18f, 0.18f, 0.20f, 0.90f };
+        Vector4 cardFillNormalColor = { 0.96f, 0.96f, 0.96f, 0.95f };
+        Vector4 cardFillLowColor = { 1.0f, 0.80f, 0.20f, 0.95f };
+        Vector4 cardFillCooldownColor = { 0.55f, 0.55f, 0.58f, 0.92f };
+        Vector4 iconCooldownColor = { 0.48f, 0.48f, 0.52f, 0.95f };
+        Vector4 markCooldownColor = { 0.50f, 0.50f, 0.53f, 0.90f };
+    };
+
+    void LoadConfig(const std::string& filePath);
+
+    UIConfig uiConfig_;
     Vector2 position_ = { 0.0f, 630.0f }; // 下部バー基準位置
     float scale_ = 1.0f;                  // HP UIのスケール
 
@@ -156,8 +188,7 @@ private:
 
     void DrawWeaponSlot(const WeaponIconSlot& slot, float ratio) const;
 
-    // 操作・武器アイコンUI（移動・ジャンプ・ダッシュ・近接攻撃・マシンガン）
-    WeaponIconSlot moveIcon_;
+    // 操作・武器アイコンUI（ジャンプ・ダッシュ・近接攻撃・マシンガン）
     WeaponIconSlot jumpIcon_;
     WeaponIconSlot dashIcon_;
     WeaponIconSlot meleeIcon_;
@@ -168,7 +199,6 @@ private:
     Vector2 weaponBtnMarkOffset_ = { 0.0f, -44.0f };
     Vector2 weaponBtnMarkSize_ = { 30.0f, 30.0f };
 
-    bool wasMoving_ = false;            // 前フレームの移動状態
     bool wasAirborne_ = false;          // 前フレームの空中状態
     bool wasHoverIconActive_ = false;   // 前フレームのホバーアイコン状態
     bool wasDashStepping_ = false;      // 前フレームのステップ状態
@@ -182,4 +212,3 @@ private:
     bool wasShootOverheated_ = false;   // 前フレームのオーバーヒート状態
 
 };
-
