@@ -1,10 +1,38 @@
 #include "Physics.h"
 #include "Collider.h"
 #include "GameObject.h"
+#include "JsonConfigHelper.h"
 #include <cmath>
 #include <algorithm>
 
 using namespace F9Engine;
+
+namespace {
+
+struct TerrainPhysicsConfig {
+    float groundNormalMinY = 0.7f;
+    float sphereCastRadiusMarginSq = 1.05f;
+};
+
+const TerrainPhysicsConfig& GetTerrainPhysicsConfig() {
+    static TerrainPhysicsConfig sCfg;
+    static bool sLoaded = false;
+    if (!sLoaded) {
+        sLoaded = true;
+        JsonConfigHelper::LoadConfig(
+            "PhysicsConfig", "resources/config/physics.json", "Physics",
+            [](const JsonManager::json& root) {
+                JsonConfigHelper::ReadSection(
+                    root, "terrain", [](const JsonManager::json& s) {
+                        JsonConfigHelper::ReadValue(s, "groundNormalMinY", sCfg.groundNormalMinY);
+                        JsonConfigHelper::ReadValue(s, "sphereCastRadiusMarginSq", sCfg.sphereCastRadiusMarginSq);
+                    });
+            });
+    }
+    return sCfg;
+}
+
+} // namespace
 
 
 const std::vector<Triangle>* Physics::sTriangles_ = nullptr;
@@ -27,8 +55,8 @@ uint32_t Physics::GetTriangleLayer(const Triangle& tri, const Vector3& normal) {
     if (tri.isOneway) {
         return CollisionLayer::OneWay;
     }
-    // 緩やかな上面（歩行可能面、cos約45度以上）はGround
-    if (normal.y >= 0.7f) {
+    // 緩やかな上面（歩行可能面）はGround
+    if (normal.y >= GetTerrainPhysicsConfig().groundNormalMinY) {
         return CollisionLayer::Ground;
     }
     // 垂直壁または急斜面はWall
@@ -652,7 +680,7 @@ bool Physics::SphereCast(const Vector3& origin, float radius, const Vector3& dir
             Vector3 closest = ClosestPointOnTriangle(sphereCenterAtT, tri);
             Vector3 diff = Subtract(sphereCenterAtT, closest);
 
-            if (Dot(diff, diff) <= (radius * radius * 1.05f)) {
+            if (Dot(diff, diff) <= (radius * radius * GetTerrainPhysicsConfig().sphereCastRadiusMarginSq)) {
                 closestDist = t;
                 found = true;
 

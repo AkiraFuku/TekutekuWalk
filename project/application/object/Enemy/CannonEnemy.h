@@ -19,6 +19,8 @@ public:
         float telegraphDuration = 0.6f;     // 発射前の予兆時間 (秒)
         float recoilDuration = 0.35f;       // 発射後の反動硬直時間 (秒)
         float fireCooldown = 2.2f;          // 次の発射までのクールダウン (秒)
+        float initialCooldown = 0.8f;       // 初期射撃クールダウン (秒)
+        float ledgeTurnCooldown = 0.25f;    // 崖反転後の連続反転防止 (秒)
         float bulletSpeed = 0.24f;          // 弾の速度（レール移動量/frame）
         float muzzleOffset = 0.85f;         // 砲口の前方オフセット (m)
         float muzzleHeightOffset = 0.62f;   // 砲身の高さオフセット (m)
@@ -26,6 +28,7 @@ public:
         int bulletLifeTimer = 180;          // 敵弾の寿命（フレーム）
         float shakePosAmplitude = 0.08f;    // 予兆時の揺れ幅
         float shakeFrequency = 48.0f;       // 予兆時の揺れ周波数
+        int dropAmmo = 1;                   // 撃破時ドロップ弾数
     };
 
     static void LoadGlobalConfig(const std::string& filePath = "resources/config/enemy_types.json");

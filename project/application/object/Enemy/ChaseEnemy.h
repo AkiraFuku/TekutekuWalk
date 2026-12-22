@@ -14,6 +14,7 @@ public:
         float patrolSpeed = 2.0f;
         float retreatSpeed = 4.5f;
         float retreatDuration = 2.0f;
+        int dropAmmo = 30;
     };
 
     static void LoadGlobalConfig(const std::string& filePath = "resources/config/enemy_types.json");

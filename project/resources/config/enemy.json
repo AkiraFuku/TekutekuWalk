@@ -22,6 +22,28 @@
     "knockbackSpeed": 7.0,
     "knockbackJumpForce": 13.0
   },
+  "hitFeedback": {
+    "meleeHitStop": 0.1,
+    "meleeShakeDuration": 0.09,
+    "meleeShakeIntensity": 3.0,
+    "meleeDamagePopup": 100,
+    "rocketPunchHitStop": 0.1,
+    "rocketPunchShakeDuration": 0.1,
+    "rocketPunchShakeIntensity": 3.2,
+    "defaultBulletDamage": 1,
+    "defaultBulletPopup": 25,
+    "popupOffsetY": 1.2,
+    "bulletKnockbackDuration": 0.1,
+    "bulletKnockbackTilt": -20.0,
+    "deadlyKnockbackTilt": -35.0,
+    "deadlyFlashDuration": 0.48,
+    "hitFlashDuration": 0.24,
+    "flashInterval": 0.04,
+    "deathRollSpeed": 360.0,
+    "knockbackTiltReturnSpeed": 8.0,
+    "knockbackLandEndRatio": 0.7,
+    "stanDuration": 3.0
+  },
   "collider": {
     "radius": 0.5
   }

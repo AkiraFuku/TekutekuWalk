@@ -6,7 +6,8 @@
     "chaseSpeed": 5.5,
     "patrolSpeed": 2.0,
     "retreatSpeed": 4.5,
-    "retreatDuration": 2.0
+    "retreatDuration": 2.0,
+    "dropAmmo": 30
   },
   "hover": {
     "texture": "resources/taru/taru2.png",
@@ -41,13 +42,16 @@
     "telegraphDuration": 0.6,
     "recoilDuration": 0.35,
     "fireCooldown": 2.2,
+    "initialCooldown": 0.8,
+    "ledgeTurnCooldown": 0.25,
     "bulletSpeed": 0.24,
     "muzzleOffset": 0.85,
     "muzzleHeightOffset": 0.62,
-    "bulletRadius": 0.30,
+    "bulletRadius": 0.3,
     "bulletLifeTimer": 180,
     "shakePosAmplitude": 0.08,
-    "shakeFrequency": 48.0
+    "shakeFrequency": 48.0,
+    "dropAmmo": 1
   },
   "melee": {
     "texture": "resources/taru/taru3.png",
@@ -59,6 +63,8 @@
     "attackDuration": 0.25,
     "recoveryDuration": 0.5,
     "attackCooldown": 1.5,
+    "initialCooldown": 0.5,
+    "ledgeTurnCooldown": 0.25,
     "lungeSpeed": 7.5,
     "punchReach": 1.45,
     "attackHitOffset": 1.25,
@@ -66,5 +72,12 @@
     "attackHitRadius": 0.85,
     "shakePosAmplitude": 0.09,
     "shakeFrequency": 50.0
+  },
+  "shield": {
+    "texture": "resources/taru/taru.png",
+    "guardInvincibilityDuration": 0.35
+  },
+  "test": {
+    "moveSpeed": 2.5
   }
 }

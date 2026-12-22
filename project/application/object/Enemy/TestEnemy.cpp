@@ -4,6 +4,7 @@
 #include "Player.h"
 #include "PlayerState.h"
 #include "EnemyState.h"
+#include "JsonManager.h"
 
 using namespace F9Engine;
 
@@ -19,8 +20,16 @@ void TestEnemy::Initialize() {
     // 基底クラスのメソッドを使ってロボットを登録するだけ
     SetRobot(std::make_unique<TestRobot>());
 
-    // テストエネミーの移動速度を低速（2.5f）に設定
-    SetMoveSpeed(2.5f);
+    // テストエネミーの移動速度を enemy_types.json の "test" から読み込み
+    float testMoveSpeed = GetMoveSpeed();
+    auto* jsonMgr = JsonManager::GetInstance();
+    if (jsonMgr->Load("EnemyTypesConfig", "resources/config/enemy_types.json")) {
+        const auto& root = jsonMgr->Get("EnemyTypesConfig");
+        if (root.contains("test")) {
+            testMoveSpeed = root["test"].value("moveSpeed", testMoveSpeed);
+        }
+    }
+    SetMoveSpeed(testMoveSpeed);
 }
 
 void TestEnemy::Update() {

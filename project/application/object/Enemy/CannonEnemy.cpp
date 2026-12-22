@@ -54,6 +54,8 @@ void CannonEnemy::LoadGlobalConfig(const std::string& filePath) {
     sConfig.telegraphDuration = j.value("telegraphDuration", sConfig.telegraphDuration);
     sConfig.recoilDuration = j.value("recoilDuration", sConfig.recoilDuration);
     sConfig.fireCooldown = j.value("fireCooldown", sConfig.fireCooldown);
+    sConfig.initialCooldown = j.value("initialCooldown", sConfig.initialCooldown);
+    sConfig.ledgeTurnCooldown = j.value("ledgeTurnCooldown", sConfig.ledgeTurnCooldown);
     sConfig.bulletSpeed = j.value("bulletSpeed", sConfig.bulletSpeed);
     sConfig.muzzleOffset = j.value("muzzleOffset", sConfig.muzzleOffset);
     sConfig.muzzleHeightOffset = j.value("muzzleHeightOffset", sConfig.muzzleHeightOffset);
@@ -61,6 +63,7 @@ void CannonEnemy::LoadGlobalConfig(const std::string& filePath) {
     sConfig.bulletLifeTimer = j.value("bulletLifeTimer", sConfig.bulletLifeTimer);
     sConfig.shakePosAmplitude = j.value("shakePosAmplitude", sConfig.shakePosAmplitude);
     sConfig.shakeFrequency = j.value("shakeFrequency", sConfig.shakeFrequency);
+    sConfig.dropAmmo = j.value("dropAmmo", sConfig.dropAmmo);
 }
 
 void CannonEnemy::SaveGlobalConfig(const std::string& filePath) {
@@ -79,13 +82,16 @@ void CannonEnemy::SaveGlobalConfig(const std::string& filePath) {
         {"telegraphDuration", sConfig.telegraphDuration},
         {"recoilDuration", sConfig.recoilDuration},
         {"fireCooldown", sConfig.fireCooldown},
+        {"initialCooldown", sConfig.initialCooldown},
+        {"ledgeTurnCooldown", sConfig.ledgeTurnCooldown},
         {"bulletSpeed", sConfig.bulletSpeed},
         {"muzzleOffset", sConfig.muzzleOffset},
         {"muzzleHeightOffset", sConfig.muzzleHeightOffset},
         {"bulletRadius", sConfig.bulletRadius},
         {"bulletLifeTimer", sConfig.bulletLifeTimer},
         {"shakePosAmplitude", sConfig.shakePosAmplitude},
-        {"shakeFrequency", sConfig.shakeFrequency}
+        {"shakeFrequency", sConfig.shakeFrequency},
+        {"dropAmmo", sConfig.dropAmmo}
     };
 
     jsonMgr->Save(filePath, root);
@@ -228,7 +234,7 @@ void CannonEnemy::Draw() {
 
 bool CannonEnemy::GetWeaponDropInfo(PlayerDisposableWeaponType& outType, int& outAmmo) const {
     outType = PlayerDisposableWeaponType::RocketPunchMissile;
-    outAmmo = 1;
+    outAmmo = sConfig.dropAmmo;
     return true;
 }
 
@@ -239,7 +245,7 @@ bool CannonEnemy::GetWeaponDropInfo(PlayerDisposableWeaponType& outType, int& ou
 void EnemyBehaviorCannon::Initialize(Enemy* enemy) {
     phase_ = CannonPhase::Patrol;
     phaseTimer_ = 0.0f;
-    cooldownTimer_ = 0.8f;
+    cooldownTimer_ = CannonEnemy::GetGlobalConfig().initialCooldown;
     ledgeTurnCooldown_ = 0.0f;
     shakeTime_ = 0.0f;
     visualPosOffset_ = { 0.0f, 0.0f, 0.0f };
@@ -420,7 +426,7 @@ void EnemyBehaviorCannon::Update(Enemy* enemy) {
         // 崖・段差検知：足場の端なら落ちずに反転（赤ノコノコ挙動）
         if (ledgeTurnCooldown_ <= 0.0f && IsLedgeAhead(enemy)) {
             enemy->Turn();
-            ledgeTurnCooldown_ = 0.25f;
+            ledgeTurnCooldown_ = cfg.ledgeTurnCooldown;
         }
 
         enemy->SetMoveSpeed(cfg.patrolSpeed);

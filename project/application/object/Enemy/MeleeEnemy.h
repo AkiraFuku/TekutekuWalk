@@ -20,6 +20,8 @@ public:
         float attackDuration = 0.25f;       // パンチ攻撃の持続時間 (秒)
         float recoveryDuration = 0.50f;     // 攻撃後の硬直（隙）時間 (秒)
         float attackCooldown = 1.50f;       // 次の攻撃までのクールダウン (秒)
+        float initialCooldown = 0.50f;      // 初期攻撃クールダウン (秒)
+        float ledgeTurnCooldown = 0.25f;    // 崖反転後の連続反転防止 (秒)
         float lungeSpeed = 7.5f;            // パンチ時の前方踏み込み初速 (m/s)
         float punchReach = 1.45f;           // パンチ時の握りこぶし最大突き出し距離 (m)
         float attackHitOffset = 1.25f;      // 近接攻撃判定の前方オフセット (m)

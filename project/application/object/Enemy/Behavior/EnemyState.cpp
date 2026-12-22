@@ -32,9 +32,11 @@ void StateEnemyStan::Initialize(Enemy* enemy) {
 }
 
 void StateEnemyStan::Update(Enemy* enemy) {
-    timer_ += 1.0f / 60.0f; // 毎フレーム時間を進める（60FPS想定）
+    const float dt = enemy ? enemy->GetDeltaTime() : (1.0f / 60.0f);
+    const float stanDuration = enemy ? enemy->GetConfig().hitFeedback.stanDuration : 3.0f;
+    timer_ += dt;
 
-    if (timer_ >= kStanDuration) {
+    if (timer_ >= stanDuration) {
         // スタン時間終了後、通常状態へ復帰
         // 注：このメソッド内ではChangeStateを呼ばない
         // 呼び出し側でEnemyの状態遷移を管理すること

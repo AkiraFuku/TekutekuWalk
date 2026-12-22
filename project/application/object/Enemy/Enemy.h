@@ -43,6 +43,29 @@ struct EnemyConfig {
         float knockbackJumpForce = 13.0f;
     } combat;
 
+    struct HitFeedback {
+        float meleeHitStop = 0.10f;
+        float meleeShakeDuration = 0.09f;
+        float meleeShakeIntensity = 3.0f;
+        int meleeDamagePopup = 100;
+        float rocketPunchHitStop = 0.10f;
+        float rocketPunchShakeDuration = 0.10f;
+        float rocketPunchShakeIntensity = 3.2f;
+        int defaultBulletDamage = 1;
+        int defaultBulletPopup = 25;
+        float popupOffsetY = 1.2f;
+        float bulletKnockbackDuration = 0.10f;
+        float bulletKnockbackTilt = -20.0f;
+        float deadlyKnockbackTilt = -35.0f;
+        float deadlyFlashDuration = 0.48f;
+        float hitFlashDuration = 0.24f;
+        float flashInterval = 0.04f;
+        float deathRollSpeed = 360.0f;
+        float knockbackTiltReturnSpeed = 8.0f;
+        float knockbackLandEndRatio = 0.70f;
+        float stanDuration = 3.0f;
+    } hitFeedback;
+
     struct ColliderConfig {
         float radius = 0.5f;
     } collider;

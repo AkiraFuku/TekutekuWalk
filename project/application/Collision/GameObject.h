@@ -9,10 +9,11 @@ using namespace F9Engine;
 
 // 地面レイキャスト判定パラメータ（Player / Enemy 共通）
 struct GroundRayParam {
+    GroundRayParam();
     float groundY = 0.0f;
     float rayOffset = 1.0f;
-    const float minY = -10.0f;     // 地面の最低Y座標
-    const float kRayOffset = 2.0f; // レイの始点を上に持ち上げるオフセット
+    float minY = -10.0f;     // 地面の最低Y座標
+    float kRayOffset = 2.0f; // レイの始点を上に持ち上げるオフセット
 };
 
 // 1本のレイの定義と判定結果

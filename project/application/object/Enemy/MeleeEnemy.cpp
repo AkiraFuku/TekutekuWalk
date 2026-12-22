@@ -58,6 +58,8 @@ void MeleeEnemy::LoadGlobalConfig(const std::string& filePath) {
     sConfig.attackDuration = j.value("attackDuration", sConfig.attackDuration);
     sConfig.recoveryDuration = j.value("recoveryDuration", sConfig.recoveryDuration);
     sConfig.attackCooldown = j.value("attackCooldown", sConfig.attackCooldown);
+    sConfig.initialCooldown = j.value("initialCooldown", sConfig.initialCooldown);
+    sConfig.ledgeTurnCooldown = j.value("ledgeTurnCooldown", sConfig.ledgeTurnCooldown);
     sConfig.lungeSpeed = j.value("lungeSpeed", sConfig.lungeSpeed);
     sConfig.punchReach = j.value("punchReach", sConfig.punchReach);
     sConfig.attackHitOffset = j.value("attackHitOffset", sConfig.attackHitOffset);
@@ -84,6 +86,8 @@ void MeleeEnemy::SaveGlobalConfig(const std::string& filePath) {
         {"attackDuration", sConfig.attackDuration},
         {"recoveryDuration", sConfig.recoveryDuration},
         {"attackCooldown", sConfig.attackCooldown},
+        {"initialCooldown", sConfig.initialCooldown},
+        {"ledgeTurnCooldown", sConfig.ledgeTurnCooldown},
         {"lungeSpeed", sConfig.lungeSpeed},
         {"punchReach", sConfig.punchReach},
         {"attackHitOffset", sConfig.attackHitOffset},
@@ -290,7 +294,7 @@ void MeleeEnemy::Draw() {
 void EnemyBehaviorMelee::Initialize(Enemy* enemy) {
     phase_ = MeleePhase::Patrol;
     phaseTimer_ = 0.0f;
-    cooldownTimer_ = 0.5f;
+    cooldownTimer_ = MeleeEnemy::GetGlobalConfig().initialCooldown;
     ledgeTurnCooldown_ = 0.0f;
     shakeTime_ = 0.0f;
     hasHitPlayerThisAttack_ = false;
@@ -465,7 +469,7 @@ void EnemyBehaviorMelee::Update(Enemy* enemy) {
     {
         if (ledgeTurnCooldown_ <= 0.0f && IsLedgeAhead(enemy)) {
             enemy->Turn();
-            ledgeTurnCooldown_ = 0.25f;
+            ledgeTurnCooldown_ = cfg.ledgeTurnCooldown;
         }
 
         enemy->SetMoveSpeed(cfg.patrolSpeed);

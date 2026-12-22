@@ -1,0 +1,23 @@
+{
+  "groundRay": {
+    "rayOffset": 1.0,
+    "minY": -10.0,
+    "rayStartLift": 2.0
+  },
+  "terrain": {
+    "groundNormalMinY": 0.7,
+    "sphereCastRadiusMarginSq": 1.05
+  },
+  "layerPriorities": {
+    "kCollectible": 120,
+    "kPlayerAttack": 110,
+    "kCollisionObject": 100,
+    "kAttackable": 100,
+    "kInvincibleEnemy": 100,
+    "kEnemy": 100,
+    "kPlayer": 80,
+    "kPlayerProjectile": 50,
+    "kEnemyProjectile": 50,
+    "kGoal": 10
+  }
+}

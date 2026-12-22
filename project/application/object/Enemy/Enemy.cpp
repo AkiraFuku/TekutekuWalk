@@ -78,6 +78,29 @@ void Enemy::LoadConfig(const std::string &filePath) {
           JsonConfigHelper::ReadValue(jc, "knockbackJumpForce", config_.combat.knockbackJumpForce);
         });
 
+        JsonConfigHelper::ReadSection(j, "hitFeedback", [&](const JsonManager::json &jh) {
+          JsonConfigHelper::ReadValue(jh, "meleeHitStop", config_.hitFeedback.meleeHitStop);
+          JsonConfigHelper::ReadValue(jh, "meleeShakeDuration", config_.hitFeedback.meleeShakeDuration);
+          JsonConfigHelper::ReadValue(jh, "meleeShakeIntensity", config_.hitFeedback.meleeShakeIntensity);
+          JsonConfigHelper::ReadValue(jh, "meleeDamagePopup", config_.hitFeedback.meleeDamagePopup);
+          JsonConfigHelper::ReadValue(jh, "rocketPunchHitStop", config_.hitFeedback.rocketPunchHitStop);
+          JsonConfigHelper::ReadValue(jh, "rocketPunchShakeDuration", config_.hitFeedback.rocketPunchShakeDuration);
+          JsonConfigHelper::ReadValue(jh, "rocketPunchShakeIntensity", config_.hitFeedback.rocketPunchShakeIntensity);
+          JsonConfigHelper::ReadValue(jh, "defaultBulletDamage", config_.hitFeedback.defaultBulletDamage);
+          JsonConfigHelper::ReadValue(jh, "defaultBulletPopup", config_.hitFeedback.defaultBulletPopup);
+          JsonConfigHelper::ReadValue(jh, "popupOffsetY", config_.hitFeedback.popupOffsetY);
+          JsonConfigHelper::ReadValue(jh, "bulletKnockbackDuration", config_.hitFeedback.bulletKnockbackDuration);
+          JsonConfigHelper::ReadValue(jh, "bulletKnockbackTilt", config_.hitFeedback.bulletKnockbackTilt);
+          JsonConfigHelper::ReadValue(jh, "deadlyKnockbackTilt", config_.hitFeedback.deadlyKnockbackTilt);
+          JsonConfigHelper::ReadValue(jh, "deadlyFlashDuration", config_.hitFeedback.deadlyFlashDuration);
+          JsonConfigHelper::ReadValue(jh, "hitFlashDuration", config_.hitFeedback.hitFlashDuration);
+          JsonConfigHelper::ReadValue(jh, "flashInterval", config_.hitFeedback.flashInterval);
+          JsonConfigHelper::ReadValue(jh, "deathRollSpeed", config_.hitFeedback.deathRollSpeed);
+          JsonConfigHelper::ReadValue(jh, "knockbackTiltReturnSpeed", config_.hitFeedback.knockbackTiltReturnSpeed);
+          JsonConfigHelper::ReadValue(jh, "knockbackLandEndRatio", config_.hitFeedback.knockbackLandEndRatio);
+          JsonConfigHelper::ReadValue(jh, "stanDuration", config_.hitFeedback.stanDuration);
+        });
+
         JsonConfigHelper::ReadSection(j, "collider", [&](const JsonManager::json &jc) {
           JsonConfigHelper::ReadValue(jc, "radius", config_.collider.radius);
         });
@@ -110,6 +133,28 @@ void Enemy::SaveConfig(const std::string &filePath) {
       {"knockbackDuration", config_.combat.knockbackDuration},
       {"knockbackSpeed", config_.combat.knockbackSpeed},
       {"knockbackJumpForce", config_.combat.knockbackJumpForce}};
+
+  j["hitFeedback"] = {
+      {"meleeHitStop", config_.hitFeedback.meleeHitStop},
+      {"meleeShakeDuration", config_.hitFeedback.meleeShakeDuration},
+      {"meleeShakeIntensity", config_.hitFeedback.meleeShakeIntensity},
+      {"meleeDamagePopup", config_.hitFeedback.meleeDamagePopup},
+      {"rocketPunchHitStop", config_.hitFeedback.rocketPunchHitStop},
+      {"rocketPunchShakeDuration", config_.hitFeedback.rocketPunchShakeDuration},
+      {"rocketPunchShakeIntensity", config_.hitFeedback.rocketPunchShakeIntensity},
+      {"defaultBulletDamage", config_.hitFeedback.defaultBulletDamage},
+      {"defaultBulletPopup", config_.hitFeedback.defaultBulletPopup},
+      {"popupOffsetY", config_.hitFeedback.popupOffsetY},
+      {"bulletKnockbackDuration", config_.hitFeedback.bulletKnockbackDuration},
+      {"bulletKnockbackTilt", config_.hitFeedback.bulletKnockbackTilt},
+      {"deadlyKnockbackTilt", config_.hitFeedback.deadlyKnockbackTilt},
+      {"deadlyFlashDuration", config_.hitFeedback.deadlyFlashDuration},
+      {"hitFlashDuration", config_.hitFeedback.hitFlashDuration},
+      {"flashInterval", config_.hitFeedback.flashInterval},
+      {"deathRollSpeed", config_.hitFeedback.deathRollSpeed},
+      {"knockbackTiltReturnSpeed", config_.hitFeedback.knockbackTiltReturnSpeed},
+      {"knockbackLandEndRatio", config_.hitFeedback.knockbackLandEndRatio},
+      {"stanDuration", config_.hitFeedback.stanDuration}};
 
   j["collider"] = {{"radius", config_.collider.radius}};
 
@@ -198,10 +243,10 @@ void Enemy::Update() {
         object_->SetModelColor({1.0f, 1.0f, 1.0f, 1.0f});
       }
     } else if (object_) {
-      // 0.04秒間隔で鮮やかな赤と通常色を高速点滅
-      const float kFlashInterval = 0.04f;
+      // 設定間隔で鮮やかな赤と通常色を高速点滅
+      const float flashInterval = (std::max)(0.005f, config_.hitFeedback.flashInterval);
       bool isRedPhase =
-          std::fmod(damageFlashTimer_, kFlashInterval * 2.0f) > kFlashInterval;
+          std::fmod(damageFlashTimer_, flashInterval * 2.0f) > flashInterval;
       object_->SetModelColor(isRedPhase ? Vector4{1.0f, 0.15f, 0.15f, 1.0f}
                                         : Vector4{1.0f, 1.0f, 1.0f, 1.0f});
     }
@@ -481,10 +526,11 @@ void Enemy::TakeDamage(float knockbackDirection, bool isDeadly) {
   isGrounded_ = false;
 
   // 後ろへののけぞり姿勢を設定（仰け反る角度）
-  knockbackTilt_ = -35.0f;
+  knockbackTilt_ = config_.hitFeedback.deadlyKnockbackTilt;
   knockbackRoll_ = 0.0f;
 
-  damageFlashTimer_ = isDeadly ? 0.48f : 0.24f;
+  damageFlashTimer_ = isDeadly ? config_.hitFeedback.deadlyFlashDuration
+                               : config_.hitFeedback.hitFlashDuration;
   if (object_) {
     object_->SetModelColor({1.0f, 0.15f, 0.15f, 1.0f});
   }
@@ -516,9 +562,10 @@ void Enemy::HandleKnockback() {
 
   // 死亡時はきりもみ回転、生存時は徐々にのけぞり姿勢から復帰
   if (stateHolder_ && stateHolder_.Get()->IsDead()) {
-    knockbackRoll_ += 360.0f * deltaTime_;
+    knockbackRoll_ += config_.hitFeedback.deathRollSpeed * deltaTime_;
   } else {
-    knockbackTilt_ += (0.0f - knockbackTilt_) * (8.0f * deltaTime_);
+    knockbackTilt_ += (0.0f - knockbackTilt_) *
+                      (config_.hitFeedback.knockbackTiltReturnSpeed * deltaTime_);
   }
 
   knockbackTimer_ -= deltaTime_;
@@ -526,7 +573,8 @@ void Enemy::HandleKnockback() {
   // 地面に着地したか、または滞空時間が終了したらノックバック完了
   if (knockbackTimer_ <= 0.0f ||
       (isGrounded_ && velocity_.y <= 0.0f &&
-       knockbackTimer_ < config_.combat.knockbackDuration * 0.7f)) {
+       knockbackTimer_ < config_.combat.knockbackDuration *
+                             config_.hitFeedback.knockbackLandEndRatio)) {
     isKnockback_ = false;
     knockbackTilt_ = 0.0f;
     if (stateHolder_ && stateHolder_.Get()->IsDead()) {
@@ -576,15 +624,20 @@ void Enemy::OnCollision(GameObject *other) {
 
       // シーンのポリモーフィックなヒットストップとシェイクを要求
       if (scene_) {
-        scene_->TriggerHitStop(0.1f);
-        scene_->RequestCameraShake(0.09f, 3.0f);
+        scene_->TriggerHitStop(config_.hitFeedback.meleeHitStop);
+        scene_->RequestCameraShake(config_.hitFeedback.meleeShakeDuration,
+                                   config_.hitFeedback.meleeShakeIntensity);
       }
 
       // プレイヤー側に攻撃ヒット（突進停止＆硬直解除）を通知
       player->OnAttackHit(this);
 
-      // ダメージポップアップ要求をキューに追加（近接攻撃: 100）
-      DamagePopupManager::GetInstance()->AddDamagePopupFromWorld(100, GetWorldPosition() + Vector3{ 0.0f, 1.2f, 0.0f }, camera_);
+      // ダメージポップアップ要求をキューに追加
+      DamagePopupManager::GetInstance()->AddDamagePopupFromWorld(
+          config_.hitFeedback.meleeDamagePopup,
+          GetWorldPosition() +
+              Vector3{0.0f, config_.hitFeedback.popupOffsetY, 0.0f},
+          camera_);
 
       // プレイヤーから見て後ろへ吹き飛ぶ向きを計算
       float hitDir = -1.0f;
@@ -607,8 +660,8 @@ void Enemy::OnCollision(GameObject *other) {
   // 弾カテゴリの判定
   if (other->GetCategory() == CollisionCategory::kPlayerProjectile) {
     float hitDir = -moveDirection_;
-    int damage = 1;
-    int popupValue = 25;
+    int damage = config_.hitFeedback.defaultBulletDamage;
+    int popupValue = config_.hitFeedback.defaultBulletPopup;
     if (auto *proj = dynamic_cast<Projectile *>(other)) {
       damage = proj->GetDamage();
       popupValue = proj->GetDamagePopupValue();
@@ -623,8 +676,9 @@ void Enemy::OnCollision(GameObject *other) {
         hitDir = (Dot(diff, railDir) >= 0.0f) ? 1.0f : -1.0f;
       }
       if (proj->IsRocketPunch() && scene_) {
-        scene_->TriggerHitStop(0.10f);
-        scene_->RequestCameraShake(0.10f, 3.2f);
+        scene_->TriggerHitStop(config_.hitFeedback.rocketPunchHitStop);
+        scene_->RequestCameraShake(config_.hitFeedback.rocketPunchShakeDuration,
+                                   config_.hitFeedback.rocketPunchShakeIntensity);
       }
     }
     TakeBulletDamage(hitDir, damage, popupValue);
@@ -636,13 +690,16 @@ void Enemy::TakeBulletDamage(float knockbackDirection, int damage, int popupValu
     return;
 
   hitPoints_.Consume((std::max)(1, damage));
-  damageFlashTimer_ = 0.24f;
+  damageFlashTimer_ = config_.hitFeedback.hitFlashDuration;
   if (object_) {
     object_->SetModelColor({1.0f, 0.15f, 0.15f, 1.0f});
   }
 
   // 弾被弾時のダメージ要求をキューに追加
-  DamagePopupManager::GetInstance()->AddDamagePopupFromWorld(popupValue, GetWorldPosition() + Vector3{ 0.0f, 1.2f, 0.0f }, camera_);
+  DamagePopupManager::GetInstance()->AddDamagePopupFromWorld(
+      popupValue,
+      GetWorldPosition() + Vector3{0.0f, config_.hitFeedback.popupOffsetY, 0.0f},
+      camera_);
 
   // 耐久値が0になったら大吹き飛ばしで撃破！
   if (hitPoints_.IsEmpty()) {
@@ -655,8 +712,8 @@ void Enemy::TakeBulletDamage(float knockbackDirection, int damage, int popupValu
   PlayDamagedEffect(knockbackDirection);
   isKnockback_ = true;
   knockbackDirection_ = knockbackDirection;
-  knockbackTimer_ = 0.10f;
-  knockbackTilt_ = -20.0f;
+  knockbackTimer_ = config_.hitFeedback.bulletKnockbackDuration;
+  knockbackTilt_ = config_.hitFeedback.bulletKnockbackTilt;
 }
 
 void Enemy::OnCollideWithPlayer(Player *player) {

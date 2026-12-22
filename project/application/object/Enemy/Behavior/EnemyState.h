@@ -37,7 +37,6 @@ public:
     const char* GetName() const override { return "Stan"; }
 private:
     float timer_ = 0.0f;
-    const float kStanDuration = 3.0f; // 3秒で復帰
 };
 
 // 死亡状態（爆発エフェクトや削除待ち）

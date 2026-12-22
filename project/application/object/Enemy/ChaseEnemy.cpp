@@ -32,6 +32,7 @@ void ChaseEnemy::LoadGlobalConfig(const std::string& filePath) {
     sConfig.patrolSpeed = j.value("patrolSpeed", sConfig.patrolSpeed);
     sConfig.retreatSpeed = j.value("retreatSpeed", sConfig.retreatSpeed);
     sConfig.retreatDuration = j.value("retreatDuration", sConfig.retreatDuration);
+    sConfig.dropAmmo = j.value("dropAmmo", sConfig.dropAmmo);
 }
 
 void ChaseEnemy::SaveGlobalConfig(const std::string& filePath) {
@@ -48,7 +49,8 @@ void ChaseEnemy::SaveGlobalConfig(const std::string& filePath) {
         {"chaseSpeed", sConfig.chaseSpeed},
         {"patrolSpeed", sConfig.patrolSpeed},
         {"retreatSpeed", sConfig.retreatSpeed},
-        {"retreatDuration", sConfig.retreatDuration}
+        {"retreatDuration", sConfig.retreatDuration},
+        {"dropAmmo", sConfig.dropAmmo}
     };
 
     jsonMgr->Save(filePath, root);
@@ -133,7 +135,7 @@ void ChaseEnemy::OnCollideWithPlayer(Player* player) {
 
 bool ChaseEnemy::GetWeaponDropInfo(PlayerDisposableWeaponType& outType, int& outAmmo) const {
     outType = PlayerDisposableWeaponType::MachineGun;
-    outAmmo = 30;
+    outAmmo = sConfig.dropAmmo;
     return true;
 }
 
