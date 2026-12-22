@@ -1,4 +1,5 @@
 #include "StageManager.h"
+#include "JsonConfigHelper.h"
 #include "Enemy.h"
 #include "ModelManager.h"
 #include "TextureManager.h"
@@ -40,9 +41,10 @@ void StageManager::Load(const std::string& jsonPath, Camera* camera, SpawnEnemyF
     playerSpawnRailPos_ = { 0.0f, 0.0f };
     goalPos_            = { 0.0f, 0.0f, 0.0f };
     goalRailPos_        = { 0.0f, 0.0f };
-    stageCameraDrawDistance_ = 500.0f;
-    stageCameraDistance_ = 7.5f;
-    stageCameraHeight_   = 2.5f;
+    LoadGenerationConfig();
+    stageCameraDrawDistance_ = genConfig_.defaultCamDrawDistance;
+    stageCameraDistance_ = genConfig_.defaultCamDistance;
+    stageCameraHeight_   = genConfig_.defaultCamHeight;
     prevPlayerPos_       = { 0.0f, 0.0f, 0.0f };
     hasPrevPlayerPos_    = false;
 
@@ -61,7 +63,7 @@ void StageManager::Load(const std::string& jsonPath, Camera* camera, SpawnEnemyF
     // ステージレールがあれば道テクスチャを適用＆奥側背景ポリゴンメッシュを生成
     if (stageRail_) {
         if (terrain_) {
-            terrain_->ApplyRailRoad(stageRail_.get(), 2.5f);
+            terrain_->ApplyRailRoad(stageRail_.get(), genConfig_.roadHalfWidth);
         }
         stageBackground_ = std::make_unique<StageBackground>();
         stageBackground_->Initialize(stageRail_.get(), camera, backgroundConfig_);
@@ -321,14 +323,14 @@ bool StageManager::ResolveSpawnHeight(const Vector3& worldPos, float clearanceY,
     bool adjusted = false;
 
     // 1. ブロック・床の内部に埋まっているか上向きレイ（BackFace判定）で反復チェック
-    constexpr int kMaxEscapeIterations = 3;
-    for (int iter = 0; iter < kMaxEscapeIterations; ++iter) {
+    const int maxEscapeIterations = (std::max)(1, genConfig_.spawnMaxEscapeIterations);
+    for (int iter = 0; iter < maxEscapeIterations; ++iter) {
         Ray upRay;
-        upRay.origin = { worldPos.x, currentY - clearanceY + 0.05f, worldPos.z };
+        upRay.origin = { worldPos.x, currentY - clearanceY + genConfig_.spawnUpRayStartOffset, worldPos.z };
         upRay.diff = { 0.0f, 1.0f, 0.0f };
 
         std::vector<RaycastHit> hits =
-            Physics::RaycastAll(upRay, allTriangles_, 10.0f, CollisionLayer::All);
+            Physics::RaycastAll(upRay, allTriangles_, genConfig_.spawnUpRayLength, CollisionLayer::All);
         if (hits.empty()) {
             break;
         }
@@ -354,7 +356,7 @@ bool StageManager::ResolveSpawnHeight(const Vector3& worldPos, float clearanceY,
                 Vector3 crossN = Cross(v01, v12);
                 if (Length(crossN) > 1e-5f) {
                     Vector3 geoNormal = Normalize(crossN);
-                    if (geoNormal.y >= 0.5f) {
+                    if (geoNormal.y >= genConfig_.spawnFloorNormalMinY) {
                         currentY = hit.point.y + clearanceY;
                         adjusted = true;
                         escapedThisIter = true;
@@ -370,18 +372,18 @@ bool StageManager::ResolveSpawnHeight(const Vector3& worldPos, float clearanceY,
 
     // 2. 直下の床面より足元がわずかに沈んでいる場合も床上面 + clearanceY へ引き上げ
     Ray downRay;
-    downRay.origin = { worldPos.x, currentY + 0.25f, worldPos.z };
+    downRay.origin = { worldPos.x, currentY + genConfig_.spawnDownRayStartOffset, worldPos.z };
     downRay.diff = { 0.0f, -1.0f, 0.0f };
 
     std::vector<RaycastHit> downHits =
-        Physics::RaycastAll(downRay, allTriangles_, clearanceY + 0.5f, CollisionLayer::All);
+        Physics::RaycastAll(downRay, allTriangles_, clearanceY + genConfig_.spawnDownRayExtraLength, CollisionLayer::All);
     if (!downHits.empty()) {
         std::sort(downHits.begin(), downHits.end(),
                   [](const RaycastHit& a, const RaycastHit& b) {
                       return a.distance < b.distance;
                   });
         for (const RaycastHit& hit : downHits) {
-            if (hit.normal.y >= 0.5f) {
+            if (hit.normal.y >= genConfig_.spawnFloorNormalMinY) {
                 float minSafeY = hit.point.y + clearanceY;
                 if (currentY < minSafeY) {
                     currentY = minSafeY;
@@ -410,11 +412,13 @@ void StageManager::AdjustSpawnPositions(std::vector<LevelObjectData>& pendingEne
         return fallbackWorld;
     };
 
+    const float clearanceY = genConfig_.spawnDefaultClearanceY;
+
     // 1. プレイヤー生成地点の埋まり自動修正
     {
         Vector3 probePos = resolveWorldForRail(playerSpawnRailPos_, playerSpawnPos_);
         float fixedY = probePos.y;
-        if (ResolveSpawnHeight(probePos, 0.5f, fixedY)) {
+        if (ResolveSpawnHeight(probePos, clearanceY, fixedY)) {
             OutputDebugStringA(std::format(
                 "[StageManager] Auto-adjusted PlayerSpawn Y: {:.3f} -> {:.3f}\n",
                 probePos.y, fixedY).c_str());
@@ -427,7 +431,7 @@ void StageManager::AdjustSpawnPositions(std::vector<LevelObjectData>& pendingEne
     {
         Vector3 probePos = resolveWorldForRail(goalRailPos_, goalPos_);
         float fixedY = probePos.y;
-        if (ResolveSpawnHeight(probePos, 0.5f, fixedY)) {
+        if (ResolveSpawnHeight(probePos, clearanceY, fixedY)) {
             OutputDebugStringA(std::format(
                 "[StageManager] Auto-adjusted Goal Y: {:.3f} -> {:.3f}\n",
                 probePos.y, fixedY).c_str());
@@ -440,7 +444,7 @@ void StageManager::AdjustSpawnPositions(std::vector<LevelObjectData>& pendingEne
     for (auto& enemyData : pendingEnemies) {
         Vector3 probePos = resolveWorldForRail(enemyData.railPos, enemyData.transform.translation);
         float fixedY = probePos.y;
-        if (ResolveSpawnHeight(probePos, 0.5f, fixedY)) {
+        if (ResolveSpawnHeight(probePos, clearanceY, fixedY)) {
             OutputDebugStringA(std::format(
                 "[StageManager] Auto-adjusted Enemy '{}' ({}) Y: {:.3f} -> {:.3f}\n",
                 enemyData.name, enemyData.enemyType, probePos.y, fixedY).c_str());
@@ -499,14 +503,14 @@ void StageManager::Update(const Vector3& playerPos)
     // PBD 布更新（プレイヤーのスフィアコライダーを渡して接触反応させる）
     Vector3 playerVel = { 0.0f, 0.0f, 0.0f };
     if (hasPrevPlayerPos_) {
-        playerVel = (playerPos - prevPlayerPos_) * 60.0f;
+        playerVel = (playerPos - prevPlayerPos_) * genConfig_.clothVelocityFpsMult;
     }
     prevPlayerPos_ = playerPos;
     hasPrevPlayerPos_ = true;
 
     Sphere playerClothSphere{};
-    playerClothSphere.center = playerPos + Vector3{ 0.0f, 0.85f, 0.0f };
-    playerClothSphere.radius = 1.05f;
+    playerClothSphere.center = playerPos + Vector3{ 0.0f, genConfig_.clothPlayerSphereOffsetY, 0.0f };
+    playerClothSphere.radius = genConfig_.clothPlayerSphereRadius;
 
     for (auto& cloth : cloths_) {
         cloth->ClearSphereColliders();
@@ -535,11 +539,11 @@ void StageManager::Draw()
     }
 
     // カメラの描画距離範囲による距離カリング
-    float maxDistSq = 1000000.0f;
+    float maxDistSq = genConfig_.cullingFallbackMaxDistSq;
     Vector3 camPos = { 0.0f, 0.0f, 0.0f };
     if (camera_) {
         camPos = camera_->GetTranslate();
-        float drawDist = camera_->GetDrawDistance() + 5.0f; // 境界マージン
+        float drawDist = camera_->GetDrawDistance() + genConfig_.cullingDrawDistanceMargin; // 境界マージン
         maxDistSq = drawDist * drawDist;
     }
 
@@ -594,6 +598,71 @@ void StageManager::DebugDraw()
     }
 }
 
+void StageManager::LoadGenerationConfig(const std::string& filePath)
+{
+    JsonConfigHelper::LoadConfig(
+        "StageGenConfig", filePath, "StageManager",
+        [this](const JsonManager::json& root) {
+            JsonConfigHelper::ReadValue(root, "roadHalfWidth", genConfig_.roadHalfWidth);
+            JsonConfigHelper::ReadSection(root, "defaultCamera", [this](const JsonManager::json& s) {
+                JsonConfigHelper::ReadValue(s, "drawDistance", genConfig_.defaultCamDrawDistance);
+                JsonConfigHelper::ReadValue(s, "distance", genConfig_.defaultCamDistance);
+                JsonConfigHelper::ReadValue(s, "height", genConfig_.defaultCamHeight);
+            });
+            JsonConfigHelper::ReadSection(root, "culling", [this](const JsonManager::json& s) {
+                JsonConfigHelper::ReadValue(s, "fallbackMaxDistSq", genConfig_.cullingFallbackMaxDistSq);
+                JsonConfigHelper::ReadValue(s, "drawDistanceMargin", genConfig_.cullingDrawDistanceMargin);
+            });
+            JsonConfigHelper::ReadSection(root, "spawnResolve", [this](const JsonManager::json& s) {
+                JsonConfigHelper::ReadValue(s, "maxEscapeIterations", genConfig_.spawnMaxEscapeIterations);
+                JsonConfigHelper::ReadValue(s, "upRayStartOffset", genConfig_.spawnUpRayStartOffset);
+                JsonConfigHelper::ReadValue(s, "upRayLength", genConfig_.spawnUpRayLength);
+                JsonConfigHelper::ReadValue(s, "downRayStartOffset", genConfig_.spawnDownRayStartOffset);
+                JsonConfigHelper::ReadValue(s, "downRayExtraLength", genConfig_.spawnDownRayExtraLength);
+                JsonConfigHelper::ReadValue(s, "floorNormalMinY", genConfig_.spawnFloorNormalMinY);
+                JsonConfigHelper::ReadValue(s, "defaultClearanceY", genConfig_.spawnDefaultClearanceY);
+            });
+            JsonConfigHelper::ReadSection(root, "pbdClothCollision", [this](const JsonManager::json& s) {
+                JsonConfigHelper::ReadValue(s, "playerSphereOffsetY", genConfig_.clothPlayerSphereOffsetY);
+                JsonConfigHelper::ReadValue(s, "playerSphereRadius", genConfig_.clothPlayerSphereRadius);
+                JsonConfigHelper::ReadValue(s, "velocityFpsMultiplier", genConfig_.clothVelocityFpsMult);
+            });
+            JsonConfigHelper::ReadSection(root, "defaultProps", [this](const JsonManager::json& s) {
+                JsonConfigHelper::ReadValue(s, "minRailLength", genConfig_.propsMinRailLength);
+                int skipCount = static_cast<int>(genConfig_.propsSkipIfExistingCount);
+                JsonConfigHelper::ReadValue(s, "skipIfExistingPropCount", skipCount);
+                genConfig_.propsSkipIfExistingCount = static_cast<size_t>((std::max)(0, skipCount));
+                JsonConfigHelper::ReadValue(s, "fallbackGroundY", genConfig_.propsFallbackGroundY);
+                JsonConfigHelper::ReadValue(s, "cliffExcludeDropY", genConfig_.propsCliffExcludeDropY);
+                JsonConfigHelper::ReadValue(s, "minSurfaceNormalY", genConfig_.propsMinSurfaceNormalY);
+                JsonConfigHelper::ReadValue(s, "railMargin", genConfig_.propsRailMargin);
+                JsonConfigHelper::ReadValue(s, "stepInterval", genConfig_.propsStepInterval);
+                JsonConfigHelper::ReadValue(s, "fenceThreshold", genConfig_.propsFenceThreshold);
+                JsonConfigHelper::ReadValue(s, "fenceFarDist", genConfig_.propsFenceFarDist);
+                JsonConfigHelper::ReadValue(s, "grassFarBaseDist", genConfig_.propsGrassFarBaseDist);
+                JsonConfigHelper::ReadValue(s, "grassFarRandRange", genConfig_.propsGrassFarRandRange);
+                JsonConfigHelper::ReadValue(s, "grassScaleBase", genConfig_.propsGrassScaleBase);
+                JsonConfigHelper::ReadValue(s, "grassScaleRandRange", genConfig_.propsGrassScaleRandRange);
+                JsonConfigHelper::ReadValue(s, "flowerThreshold", genConfig_.propsFlowerThreshold);
+                JsonConfigHelper::ReadValue(s, "flowerNearThreshold", genConfig_.propsFlowerNearThreshold);
+                JsonConfigHelper::ReadValue(s, "flowerNearBaseDist", genConfig_.propsFlowerNearBaseDist);
+                JsonConfigHelper::ReadValue(s, "flowerNearRandRange", genConfig_.propsFlowerNearRandRange);
+                JsonConfigHelper::ReadValue(s, "flowerFarBaseDist", genConfig_.propsFlowerFarBaseDist);
+                JsonConfigHelper::ReadValue(s, "flowerFarRandRange", genConfig_.propsFlowerFarRandRange);
+                JsonConfigHelper::ReadValue(s, "flowerScaleBase", genConfig_.propsFlowerScaleBase);
+                JsonConfigHelper::ReadValue(s, "flowerScaleRandRange", genConfig_.propsFlowerScaleRandRange);
+                int cubeMod = static_cast<int>(genConfig_.propsCubeIntervalMod);
+                JsonConfigHelper::ReadValue(s, "cubeIntervalMod", cubeMod);
+                genConfig_.propsCubeIntervalMod = static_cast<uint32_t>((std::max)(1, cubeMod));
+                JsonConfigHelper::ReadValue(s, "cubeFarBaseDist", genConfig_.propsCubeFarBaseDist);
+                JsonConfigHelper::ReadValue(s, "cubeFarRandRange", genConfig_.propsCubeFarRandRange);
+                JsonConfigHelper::ReadValue(s, "cubeScaleBase", genConfig_.propsCubeScaleBase);
+                JsonConfigHelper::ReadValue(s, "cubeScaleRandRange", genConfig_.propsCubeScaleRandRange);
+                JsonConfigHelper::ReadValue(s, "cubeHeightScaleMult", genConfig_.propsCubeHeightScaleMult);
+            });
+        });
+}
+
 // ─────────────────────────────────────────────────────────────────────
 // レール周辺の仮置き装飾（柵・草・花・チェック柄キューブ）自動配置
 // ─────────────────────────────────────────────────────────────────────
@@ -601,12 +670,12 @@ void StageManager::PopulateDefaultProps(Camera* camera)
 {
     if (!stageRail_) return;
     float totalLen = stageRail_->GetTotalLength();
-    if (totalLen < 4.0f) return;
+    if (totalLen < genConfig_.propsMinRailLength) return;
 
     // 既に多数のPropがJSONで配置されている場合は追加しない
-    if (props_.size() >= 10) return;
+    if (props_.size() >= genConfig_.propsSkipIfExistingCount) return;
 
-    float baseGroundY = terrain_ ? terrain_->GetTranslate().y : -0.5f;
+    float baseGroundY = terrain_ ? terrain_->GetTranslate().y : genConfig_.propsFallbackGroundY;
     float flipSign = backgroundConfig_.flipSide ? -1.0f : 1.0f;
 
     // 地形三角形から正確な地面高さと法線Yを取得（穴や急斜面は false を返す）
@@ -668,7 +737,7 @@ void StageManager::PopulateDefaultProps(Camera* camera)
 
         if (!found) return false;
         // 崖スカート底や急斜面には配置しない
-        if (bestY < baseGroundY - 1.8f || bestNY < 0.85f) return false;
+        if (bestY < baseGroundY - genConfig_.propsCliffExcludeDropY || bestNY < genConfig_.propsMinSurfaceNormalY) return false;
 
         outY = bestY;
         outNormalY = bestNY;
@@ -702,8 +771,9 @@ void StageManager::PopulateDefaultProps(Camera* camera)
     const char* flowerIds[] = { "prop_flower_pink", "prop_flower_white", "prop_flower_purple" };
     const char* checkerCols[] = { "pink", "yellow", "blue" };
 
+    const float stepInterval = (std::max)(0.5f, genConfig_.propsStepInterval);
     uint32_t idx = 0;
-    for (float dist = 2.0f; dist < totalLen - 2.0f; dist += 4.8f) {
+    for (float dist = genConfig_.propsRailMargin; dist < totalLen - genConfig_.propsRailMargin; dist += stepInterval) {
         float t = stageRail_->GetTFromDistance(dist);
         Vector3 railPos = stageRail_->GetPosition(t);
         Vector3 fwd = stageRail_->GetDirection(t);
@@ -721,9 +791,9 @@ void StageManager::PopulateDefaultProps(Camera* camera)
         float ny = 1.0f;
 
         // 1. コース奥側のみに白い柵を配置（手前側はクリアフェーズ等でカメラに被るため配置しない）
-        if (hash01(idx * 13 + 1) > 0.25f) {
-            float fx = railPos.x + farDir.x * 3.8f;
-            float fz = railPos.z + farDir.z * 3.8f;
+        if (hash01(idx * 13 + 1) > genConfig_.propsFenceThreshold) {
+            float fx = railPos.x + farDir.x * genConfig_.propsFenceFarDist;
+            float fz = railPos.z + farDir.z * genConfig_.propsFenceFarDist;
             if (sampleTerrainSurface(fx, fz, hitY, ny)) {
                 spawnProp("prop_fence", { fx, hitY, fz }, faceRotY);
             }
@@ -731,33 +801,37 @@ void StageManager::PopulateDefaultProps(Camera* camera)
 
         // 2. ギザギザ草・クローバー・花を奥側と手前側に散りばめる
         float rGrass = hash01(idx * 13 + 3);
-        float offsetFar = 4.8f + rGrass * 11.2f;
+        float offsetFar = genConfig_.propsGrassFarBaseDist + rGrass * genConfig_.propsGrassFarRandRange;
         {
             float gx = railPos.x + farDir.x * offsetFar;
             float gz = railPos.z + farDir.z * offsetFar;
             if (sampleTerrainSurface(gx, gz, hitY, ny)) {
-                spawnProp((idx % 2 == 0) ? "prop_grass" : "prop_clover", { gx, hitY, gz }, faceRotY, 1.1f + rGrass * 0.45f);
+                spawnProp((idx % 2 == 0) ? "prop_grass" : "prop_clover", { gx, hitY, gz }, faceRotY,
+                          genConfig_.propsGrassScaleBase + rGrass * genConfig_.propsGrassScaleRandRange);
             }
         }
 
         float rFlower = hash01(idx * 13 + 4);
-        if (rFlower > 0.30f) {
-            float fDist = (rFlower > 0.65f) ? -(2.8f + rFlower * 1.7f) : (4.2f + rFlower * 7.0f);
+        if (rFlower > genConfig_.propsFlowerThreshold) {
+            float fDist = (rFlower > genConfig_.propsFlowerNearThreshold)
+                              ? -(genConfig_.propsFlowerNearBaseDist + rFlower * genConfig_.propsFlowerNearRandRange)
+                              : (genConfig_.propsFlowerFarBaseDist + rFlower * genConfig_.propsFlowerFarRandRange);
             float flx = railPos.x + farDir.x * fDist;
             float flz = railPos.z + farDir.z * fDist;
             if (sampleTerrainSurface(flx, flz, hitY, ny)) {
-                spawnProp(flowerIds[idx % 3], { flx, hitY, flz }, faceRotY, 1.0f + rFlower * 0.45f);
+                spawnProp(flowerIds[idx % 3], { flx, hitY, flz }, faceRotY,
+                          genConfig_.propsFlowerScaleBase + rFlower * genConfig_.propsFlowerScaleRandRange);
             }
         }
 
         // 3. 奥側の草原にチェック柄装飾キューブを点在させる
-        if (idx % 3 == 1) {
-            float cubeDist = 9.0f + hash01(idx * 13 + 5) * 11.0f;
-            float cubeScale = 1.5f + hash01(idx * 13 + 6) * 0.9f;
+        if (idx % genConfig_.propsCubeIntervalMod == 1) {
+            float cubeDist = genConfig_.propsCubeFarBaseDist + hash01(idx * 13 + 5) * genConfig_.propsCubeFarRandRange;
+            float cubeScale = genConfig_.propsCubeScaleBase + hash01(idx * 13 + 6) * genConfig_.propsCubeScaleRandRange;
             float cx = railPos.x + farDir.x * cubeDist;
             float cz = railPos.z + farDir.z * cubeDist;
             if (sampleTerrainSurface(cx, cz, hitY, ny)) {
-                spawnProp("deco_cube", { cx, hitY + cubeScale * 1.8f, cz }, faceRotY, cubeScale, checkerCols[idx % 3]);
+                spawnProp("deco_cube", { cx, hitY + cubeScale * genConfig_.propsCubeHeightScaleMult, cz }, faceRotY, cubeScale, checkerCols[idx % 3]);
             }
         }
 

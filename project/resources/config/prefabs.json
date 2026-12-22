@@ -1,0 +1,107 @@
+{
+  "prefabs": [
+    {
+      "prefabId": "standard_block",
+      "aliases": ["box"],
+      "modelName": "box",
+      "modelDir": "resources",
+      "texturePath": "resources/checker/checker_gray.png",
+      "defaultScale": [3.2, 2.2, 3.2],
+      "isOneway": false,
+      "collisionEnabled": true
+    },
+    {
+      "prefabId": "oneway_platform",
+      "modelName": "box",
+      "modelDir": "resources",
+      "texturePath": "resources/checker/checker_yellow.png",
+      "defaultScale": [3.6, 0.4, 2.6],
+      "isOneway": true,
+      "collisionEnabled": true,
+      "defaultProperties": {
+        "is_oneway": "true"
+      }
+    },
+    {
+      "prefabId": "floating_island",
+      "modelName": "box",
+      "modelDir": "resources",
+      "texturePath": "resources/checker/checker_blue.png",
+      "defaultScale": [4.8, 1.5, 3.6],
+      "isOneway": false,
+      "collisionEnabled": true
+    },
+    {
+      "prefabId": "stair_step",
+      "modelName": "box",
+      "modelDir": "resources",
+      "texturePath": "resources/checker/checker_green.png",
+      "defaultScale": [3.4, 0.8, 2.6],
+      "isOneway": false,
+      "collisionEnabled": true
+    },
+    {
+      "prefabId": "deco_cube",
+      "modelName": "box",
+      "modelDir": "resources",
+      "texturePath": "resources/checker/checker_pink.png",
+      "defaultScale": [3.6, 3.6, 3.6],
+      "isOneway": false,
+      "collisionEnabled": false
+    },
+    {
+      "prefabId": "prop_fence",
+      "modelName": "prop_plane",
+      "modelDir": "resources",
+      "texturePath": "resources/props/fence.png",
+      "defaultScale": [3.2, 1.9, 1.0],
+      "isOneway": false,
+      "collisionEnabled": false
+    },
+    {
+      "prefabId": "prop_grass",
+      "modelName": "prop_plane",
+      "modelDir": "resources",
+      "texturePath": "resources/props/grass_tuft.png",
+      "defaultScale": [2.1, 1.6, 1.0],
+      "isOneway": false,
+      "collisionEnabled": false
+    },
+    {
+      "prefabId": "prop_clover",
+      "modelName": "prop_plane",
+      "modelDir": "resources",
+      "texturePath": "resources/props/clover.png",
+      "defaultScale": [1.8, 1.8, 1.0],
+      "isOneway": false,
+      "collisionEnabled": false
+    },
+    {
+      "prefabId": "prop_flower_pink",
+      "modelName": "prop_plane",
+      "modelDir": "resources",
+      "texturePath": "resources/props/flower_pink.png",
+      "defaultScale": [1.8, 1.8, 1.0],
+      "isOneway": false,
+      "collisionEnabled": false
+    },
+    {
+      "prefabId": "prop_flower_white",
+      "modelName": "prop_plane",
+      "modelDir": "resources",
+      "texturePath": "resources/props/flower_white.png",
+      "defaultScale": [1.7, 1.7, 1.0],
+      "isOneway": false,
+      "collisionEnabled": false
+    },
+    {
+      "prefabId": "prop_flower_purple",
+      "modelName": "prop_plane",
+      "modelDir": "resources",
+      "texturePath": "resources/props/flower_purple.png",
+      "defaultScale": [1.9, 1.9, 1.0],
+      "isOneway": false,
+      "collisionEnabled": false
+    }
+  ]
+}

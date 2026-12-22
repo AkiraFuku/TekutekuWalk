@@ -1,0 +1,55 @@
+{
+  "roadHalfWidth": 2.5,
+  "defaultCamera": {
+    "drawDistance": 500.0,
+    "distance": 7.5,
+    "height": 2.5
+  },
+  "culling": {
+    "fallbackMaxDistSq": 1000000.0,
+    "drawDistanceMargin": 5.0
+  },
+  "spawnResolve": {
+    "maxEscapeIterations": 3,
+    "upRayStartOffset": 0.05,
+    "upRayLength": 10.0,
+    "downRayStartOffset": 0.25,
+    "downRayExtraLength": 0.5,
+    "floorNormalMinY": 0.5,
+    "defaultClearanceY": 0.5
+  },
+  "pbdClothCollision": {
+    "playerSphereOffsetY": 0.85,
+    "playerSphereRadius": 1.05,
+    "velocityFpsMultiplier": 60.0
+  },
+  "defaultProps": {
+    "minRailLength": 4.0,
+    "skipIfExistingPropCount": 10,
+    "fallbackGroundY": -0.5,
+    "cliffExcludeDropY": 1.8,
+    "minSurfaceNormalY": 0.85,
+    "railMargin": 2.0,
+    "stepInterval": 4.8,
+    "fenceThreshold": 0.25,
+    "fenceFarDist": 3.8,
+    "grassFarBaseDist": 4.8,
+    "grassFarRandRange": 11.2,
+    "grassScaleBase": 1.1,
+    "grassScaleRandRange": 0.45,
+    "flowerThreshold": 0.3,
+    "flowerNearThreshold": 0.65,
+    "flowerNearBaseDist": 2.8,
+    "flowerNearRandRange": 1.7,
+    "flowerFarBaseDist": 4.2,
+    "flowerFarRandRange": 7.0,
+    "flowerScaleBase": 1.0,
+    "flowerScaleRandRange": 0.45,
+    "cubeIntervalMod": 3,
+    "cubeFarBaseDist": 9.0,
+    "cubeFarRandRange": 11.0,
+    "cubeScaleBase": 1.5,
+    "cubeScaleRandRange": 0.9,
+    "cubeHeightScaleMult": 1.8
+  }
+}

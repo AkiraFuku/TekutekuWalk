@@ -1,4 +1,5 @@
 #include "PrefabManager.h"
+#include "JsonConfigHelper.h"
 
 using namespace F9Engine;
 
@@ -96,6 +97,53 @@ void PrefabManager::Initialize()
     registerProp("prop_flower_pink",   "resources/props/flower_pink.png",   { 1.8f, 1.8f, 1.0f });
     registerProp("prop_flower_white",  "resources/props/flower_white.png",  { 1.7f, 1.7f, 1.0f });
     registerProp("prop_flower_purple", "resources/props/flower_purple.png", { 1.9f, 1.9f, 1.0f });
+
+    // JSON設定が存在すれば上書き・追加登録
+    JsonConfigHelper::LoadConfig(
+        "PrefabsConfig", "resources/config/prefabs.json", "PrefabManager",
+        [this](const JsonManager::json& root) {
+            if (!root.contains("prefabs") || !root["prefabs"].is_array()) {
+                return;
+            }
+            for (const auto& item : root["prefabs"]) {
+                if (!item.contains("prefabId") || !item["prefabId"].is_string()) {
+                    continue;
+                }
+                BlockPrefabDefinition def;
+                def.prefabId = item["prefabId"].get<std::string>();
+                JsonConfigHelper::ReadValue(item, "modelName", def.modelName);
+                JsonConfigHelper::ReadValue(item, "modelDir", def.modelDir);
+                JsonConfigHelper::ReadValue(item, "texturePath", def.texturePath);
+                if (item.contains("defaultScale") && item["defaultScale"].is_array() &&
+                    item["defaultScale"].size() >= 3) {
+                    def.defaultScale = {
+                        item["defaultScale"][0].get<float>(),
+                        item["defaultScale"][1].get<float>(),
+                        item["defaultScale"][2].get<float>()
+                    };
+                }
+                JsonConfigHelper::ReadValue(item, "isOneway", def.isOneway);
+                JsonConfigHelper::ReadValue(item, "collisionEnabled", def.collisionEnabled);
+                if (item.contains("defaultProperties") && item["defaultProperties"].is_object()) {
+                    for (auto it = item["defaultProperties"].begin(); it != item["defaultProperties"].end(); ++it) {
+                        if (it.value().is_string()) {
+                            def.defaultProperties[it.key()] = it.value().get<std::string>();
+                        }
+                    }
+                }
+                RegisterPrefab(def);
+
+                if (item.contains("aliases") && item["aliases"].is_array()) {
+                    for (const auto& alias : item["aliases"]) {
+                        if (alias.is_string()) {
+                            BlockPrefabDefinition aliasDef = def;
+                            aliasDef.prefabId = alias.get<std::string>();
+                            RegisterPrefab(aliasDef);
+                        }
+                    }
+                }
+            }
+        });
 }
 
 void PrefabManager::RegisterPrefab(const BlockPrefabDefinition& def)

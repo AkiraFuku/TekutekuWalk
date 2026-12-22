@@ -118,6 +118,66 @@ public:
     bool ResolveSpawnHeight(const Vector3& worldPos, float clearanceY, float& outY) const;
 
 private:
+    struct GenerationConfig {
+        float roadHalfWidth = 2.5f;
+
+        // Default camera fallback
+        float defaultCamDrawDistance = 500.0f;
+        float defaultCamDistance = 7.5f;
+        float defaultCamHeight = 2.5f;
+
+        // Culling
+        float cullingFallbackMaxDistSq = 1000000.0f;
+        float cullingDrawDistanceMargin = 5.0f;
+
+        // Spawn resolve
+        int spawnMaxEscapeIterations = 3;
+        float spawnUpRayStartOffset = 0.05f;
+        float spawnUpRayLength = 10.0f;
+        float spawnDownRayStartOffset = 0.25f;
+        float spawnDownRayExtraLength = 0.5f;
+        float spawnFloorNormalMinY = 0.5f;
+        float spawnDefaultClearanceY = 0.5f;
+
+        // PBD cloth collision
+        float clothPlayerSphereOffsetY = 0.85f;
+        float clothPlayerSphereRadius = 1.05f;
+        float clothVelocityFpsMult = 60.0f;
+
+        // Auto default props
+        float propsMinRailLength = 4.0f;
+        size_t propsSkipIfExistingCount = 10;
+        float propsFallbackGroundY = -0.5f;
+        float propsCliffExcludeDropY = 1.8f;
+        float propsMinSurfaceNormalY = 0.85f;
+        float propsRailMargin = 2.0f;
+        float propsStepInterval = 4.8f;
+        float propsFenceThreshold = 0.25f;
+        float propsFenceFarDist = 3.8f;
+        float propsGrassFarBaseDist = 4.8f;
+        float propsGrassFarRandRange = 11.2f;
+        float propsGrassScaleBase = 1.1f;
+        float propsGrassScaleRandRange = 0.45f;
+        float propsFlowerThreshold = 0.30f;
+        float propsFlowerNearThreshold = 0.65f;
+        float propsFlowerNearBaseDist = 2.8f;
+        float propsFlowerNearRandRange = 1.7f;
+        float propsFlowerFarBaseDist = 4.2f;
+        float propsFlowerFarRandRange = 7.0f;
+        float propsFlowerScaleBase = 1.0f;
+        float propsFlowerScaleRandRange = 0.45f;
+        uint32_t propsCubeIntervalMod = 3;
+        float propsCubeFarBaseDist = 9.0f;
+        float propsCubeFarRandRange = 11.0f;
+        float propsCubeScaleBase = 1.5f;
+        float propsCubeScaleRandRange = 0.9f;
+        float propsCubeHeightScaleMult = 1.8f;
+    };
+
+    void LoadGenerationConfig(const std::string& filePath = "resources/config/stage_generation.json");
+
+    GenerationConfig genConfig_;
+
     /// LevelObjectData ツリーを再帰的に処理して各マネージャーへ配分する
     void ProcessObject(const LevelObjectData& data, Camera* camera, std::vector<LevelObjectData>& pendingEnemies);
 
