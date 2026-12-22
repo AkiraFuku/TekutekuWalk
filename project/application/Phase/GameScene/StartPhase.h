@@ -24,10 +24,14 @@ private:
     float timer_ = 0.0f;
     float runProgress_ = 0.0f;          // プレイヤーの移動進行度 (0.0f -> 1.0f)
     float bannerTimer_ = 0.0f;          // スプライト専用の独立タイマー
-    const float kBannerDuration_ = 4.0f; // スプライトが画面を通過する時間（秒）
-    const float kRunDuration_ = 2.4f;   // 走ってくる時間（秒）
-    const float kWaitDuration_ = 0.5f;  // 到着後の短いタメ（秒）
-    const float kFadeDuration_ = 0.8f;  // フェードイン時間（秒）
+    float kBannerDuration_ = 4.0f; // スプライトが画面を通過する時間（秒）
+    float kRunDuration_ = 2.4f;    // 走ってくる時間（秒）
+    float kWaitDuration_ = 0.5f;   // 到着後の短いタメ（秒）
+    float kFadeDuration_ = 0.8f;   // フェードイン時間（秒）
+    float bannerMargin_ = 50.0f;
+    float runInDistance_ = 14.0f;
+    float runInDuration_ = 2.0f;
+    float stickThreshold_ = 0.2f;
 
     Vector3 startWorldPos_{};
     Vector3 targetWorldPos_{};

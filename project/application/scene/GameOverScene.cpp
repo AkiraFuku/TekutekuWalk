@@ -5,6 +5,7 @@
 #include "SceneManager.h"
 #include "Input.h"
 #include "Fade.h"
+#include "JsonConfigHelper.h"
 #include "TextureManager.h"
 #include "Object3dCommon.h"
 #include "LightManager.h"
@@ -20,30 +21,101 @@
 
 using namespace F9Engine;
 
+namespace {
+
+void ReadVec2(const JsonManager::json& obj, const char* key, Vector2& out) {
+    if (obj.contains(key) && obj[key].is_array() && obj[key].size() >= 2) {
+        out = { obj[key][0].get<float>(), obj[key][1].get<float>() };
+    }
+}
+
+void ReadVec3(const JsonManager::json& obj, const char* key, Vector3& out) {
+    if (obj.contains(key) && obj[key].is_array() && obj[key].size() >= 3) {
+        out = { obj[key][0].get<float>(), obj[key][1].get<float>(), obj[key][2].get<float>() };
+    }
+}
+
+void ReadVec4(const JsonManager::json& obj, const char* key, Vector4& out) {
+    if (obj.contains(key) && obj[key].is_array() && obj[key].size() >= 4) {
+        out = { obj[key][0].get<float>(), obj[key][1].get<float>(), obj[key][2].get<float>(), obj[key][3].get<float>() };
+    }
+}
+
+} // namespace
+
+void GameOverScene::LoadConfig(const std::string& filePath)
+{
+    JsonConfigHelper::LoadConfig("GameOverSceneConfig", filePath, "GameOverScene", [this](const JsonManager::json& root) {
+        JsonConfigHelper::ReadSection(root, "camera", [this](const JsonManager::json& s) {
+            ReadVec3(s, "position", config_.camPos);
+            ReadVec3(s, "rotate", config_.camRot);
+        });
+        JsonConfigHelper::ReadSection(root, "lighting", [this](const JsonManager::json& s) {
+            ReadVec4(s, "dirColor", config_.dirColor);
+            ReadVec3(s, "dirDirection", config_.dirDirection);
+            JsonConfigHelper::ReadValue(s, "dirIntensity", config_.dirIntensity);
+            ReadVec4(s, "spotColor", config_.spotColor);
+            ReadVec3(s, "spotPos", config_.spotPos);
+            JsonConfigHelper::ReadValue(s, "spotIntensity", config_.spotIntensity);
+            ReadVec3(s, "spotDir", config_.spotDir);
+            JsonConfigHelper::ReadValue(s, "spotDistance", config_.spotDistance);
+            JsonConfigHelper::ReadValue(s, "spotDecay", config_.spotDecay);
+            JsonConfigHelper::ReadValue(s, "spotAngleRad", config_.spotAngleRad);
+            JsonConfigHelper::ReadValue(s, "spotFalloffRad", config_.spotFalloffRad);
+        });
+        JsonConfigHelper::ReadSection(root, "environment", [this](const JsonManager::json& s) {
+            JsonConfigHelper::ReadValue(s, "terrainPosY", config_.terrainPosY);
+            JsonConfigHelper::ReadValue(s, "terrainSize", config_.terrainSize);
+            ReadVec4(s, "terrainColor", config_.terrainColor);
+            ReadVec3(s, "bgDarkenMul", config_.bgDarkenMul);
+            ReadVec3(s, "playerRotate", config_.playerRotate);
+        });
+        JsonConfigHelper::ReadSection(root, "ui", [this](const JsonManager::json& s) {
+            ReadVec2(s, "logoSize", gameOverLogoBaseSize_);
+            ReadVec2(s, "logoPosRatio", config_.logoPosRatio);
+            ReadVec2(s, "stageSelectBtnSize", stageSelectBaseSize_);
+            ReadVec2(s, "stageSelectBtnPosRatio", config_.stageSelectBtnPosRatio);
+            ReadVec2(s, "titleBtnSize", titleBaseSize_);
+            ReadVec2(s, "titleBtnPosRatio", config_.titleBtnPosRatio);
+            JsonConfigHelper::ReadValue(s, "pulseAmp", config_.pulseAmp);
+            JsonConfigHelper::ReadValue(s, "pulseSpeed", config_.pulseSpeed);
+            JsonConfigHelper::ReadValue(s, "selectedScale", config_.selectedScale);
+            JsonConfigHelper::ReadValue(s, "unselectedScale", config_.unselectedScale);
+            ReadVec4(s, "unselectedColor", config_.unselectedColor);
+        });
+        JsonConfigHelper::ReadSection(root, "transition", [this](const JsonManager::json& s) {
+            JsonConfigHelper::ReadValue(s, "fadeInDuration", config_.fadeInDuration);
+            JsonConfigHelper::ReadValue(s, "fadeOutDuration", config_.fadeOutDuration);
+            JsonConfigHelper::ReadValue(s, "decisionSEVolume", config_.decisionSEVolume);
+        });
+    });
+}
 
 GameOverScene::GameOverScene() = default;
 GameOverScene::~GameOverScene() = default;
 
 void GameOverScene::Initialize()
 {
+    LoadConfig();
+
     camera_ = std::make_unique<Camera>();
-    camera_->SetTranslate({ 0.0f, 1.35f, -4.2f });
-    camera_->SetRotate({ 0.18f, 0.0f, 0.0f });
+    camera_->SetTranslate(config_.camPos);
+    camera_->SetRotate(config_.camRot);
     cameraMap_["Main"] = std::move(camera_);
     ChangeActiveCamera(cameraMap_["Main"].get());
 
     // シーン全体を暗くし、プレイヤー直上からのスポットライト＋ヴィネットで周囲を暗転させる
     dirLightId_ = LightManager::GetInstance()->AddDirectionalLight(
-        { 0.22f, 0.25f, 0.40f, 1.0f }, { 0.35f, -0.85f, 0.40f }, 0.20f);
+        config_.dirColor, config_.dirDirection, config_.dirIntensity);
     spotLightId_ = LightManager::GetInstance()->AddSpotLight(
-        { 0.90f, 0.94f, 1.0f, 1.0f },
-        { 0.0f, 3.8f, -0.4f },
-        3.0f,
-        { 0.0f, -1.0f, 0.1f },
-        9.0f,
-        2.2f,
-        std::cos(0.45f),
-        std::cos(0.22f));
+        config_.spotColor,
+        config_.spotPos,
+        config_.spotIntensity,
+        config_.spotDir,
+        config_.spotDistance,
+        config_.spotDecay,
+        std::cos(config_.spotAngleRad),
+        std::cos(config_.spotFalloffRad));
 
     OffScreen::GetInstance()->EnableEffect(PostEffectFlag::Vignette);
 
@@ -54,17 +126,17 @@ void GameOverScene::Initialize()
     Object3dCommon::GetInstance()->SetDefaultSkyBox(skyBox_.get());
 
     // 暗い草原テラインの生成
-    terrain_ = Terrain::CreatePlain(activeCamera_, { 0.0f, -0.50f, 0.0f }, 160.0f, 160.0f, 0, 2.0f);
+    terrain_ = Terrain::CreatePlain(activeCamera_, { 0.0f, config_.terrainPosY, 0.0f }, config_.terrainSize, config_.terrainSize, 0, 2.0f);
     if (terrain_) {
-        terrain_->SetColor({ 0.14f, 0.16f, 0.24f, 1.0f });
+        terrain_->SetColor(config_.terrainColor);
     }
 
     // 暗色の背景シリンダ（夜の山並み・暗空）の生成
     auto bgConfig = StageBackground::CreateDefaultConfig();
     for (auto& layer : bgConfig.layers) {
-        layer.color.x *= 0.16f;
-        layer.color.y *= 0.18f;
-        layer.color.z *= 0.28f;
+        layer.color.x *= config_.bgDarkenMul.x;
+        layer.color.y *= config_.bgDarkenMul.y;
+        layer.color.z *= config_.bgDarkenMul.z;
     }
     stageBackground_ = std::make_unique<StageBackground>();
     stageBackground_->Initialize(nullptr, activeCamera_, bgConfig);
@@ -77,12 +149,12 @@ void GameOverScene::Initialize()
     playerObject_->SetTexture("resources/player/player.png");
     Player::BindDefaultSubParts(playerObject_.get());
     playerObject_->SetTranslate({ 0.0f, 0.0f, 0.0f });
-    playerObject_->SetRotate({ 0.22f, 0.35f, 0.0f });
+    playerObject_->SetRotate(config_.playerRotate);
     playerObject_->SetCamera(activeCamera_);
     Player::ApplySubPartDownPose(playerObject_.get());
     equipmentVisual_.Initialize(activeCamera_);
 
-    Fade::GetInstance()->StartFadeIn(1.0f);
+    Fade::GetInstance()->StartFadeIn(config_.fadeInDuration);
 
     isTransitioning_ = false;
     selectedMenu_ = MenuItem::StageSelect;
@@ -92,7 +164,7 @@ void GameOverScene::Initialize()
     gameOverLogo_ = std::make_unique<Sprite>();
     gameOverLogo_->Initialize("resources/GAMOVER/tekutekuGameOver.png");
     gameOverLogo_->SetSize(gameOverLogoBaseSize_);
-    gameOverLogo_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * 0.5f, static_cast<float>(WinApp::kClientHeight) * 0.32f });
+    gameOverLogo_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * config_.logoPosRatio.x, static_cast<float>(WinApp::kClientHeight) * config_.logoPosRatio.y });
     gameOverLogo_->SetAnchorPoint({ 0.5f, 0.5f });
     gameOverLogo_->Update();
 
@@ -100,7 +172,7 @@ void GameOverScene::Initialize()
     stageSelectButtonSprite_ = std::make_unique<Sprite>();
     stageSelectButtonSprite_->Initialize("resources/GAMOVER/StageSerect.png");
     stageSelectButtonSprite_->SetSize(stageSelectBaseSize_);
-    stageSelectButtonSprite_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * 0.36f, static_cast<float>(WinApp::kClientHeight) * 0.72f });
+    stageSelectButtonSprite_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * config_.stageSelectBtnPosRatio.x, static_cast<float>(WinApp::kClientHeight) * config_.stageSelectBtnPosRatio.y });
     stageSelectButtonSprite_->SetAnchorPoint({ 0.5f, 0.5f });
     stageSelectButtonSprite_->Update();
 
@@ -108,7 +180,7 @@ void GameOverScene::Initialize()
     titleButtonSprite_ = std::make_unique<Sprite>();
     titleButtonSprite_->Initialize("resources/GAMOVER/GoToTitle.png");
     titleButtonSprite_->SetSize(titleBaseSize_);
-    titleButtonSprite_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * 0.64f, static_cast<float>(WinApp::kClientHeight) * 0.72f });
+    titleButtonSprite_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * config_.titleBtnPosRatio.x, static_cast<float>(WinApp::kClientHeight) * config_.titleBtnPosRatio.y });
     titleButtonSprite_->SetAnchorPoint({ 0.5f, 0.5f });
     titleButtonSprite_->Update();
 
@@ -183,19 +255,19 @@ void GameOverScene::Update()
     }
 
     // 選択ボタンのアニメーション（拡大パルス演出＆明暗ハイライト）
-    float pulse = 1.0f + 0.04f * std::sin(blinkTimer_ * 6.0f);
+    float pulse = 1.0f + config_.pulseAmp * std::sin(blinkTimer_ * config_.pulseSpeed);
     if (stageSelectButtonSprite_) {
         bool isSelected = (selectedMenu_ == MenuItem::StageSelect);
-        float scale = isSelected ? (1.12f * pulse) : 0.95f;
+        float scale = isSelected ? (config_.selectedScale * pulse) : config_.unselectedScale;
         stageSelectButtonSprite_->SetSize(stageSelectBaseSize_ * scale);
-        stageSelectButtonSprite_->SetColor(isSelected ? Vector4{ 1.0f, 1.0f, 1.0f, 1.0f } : Vector4{ 0.55f, 0.55f, 0.55f, 0.75f });
+        stageSelectButtonSprite_->SetColor(isSelected ? Vector4{ 1.0f, 1.0f, 1.0f, 1.0f } : config_.unselectedColor);
         stageSelectButtonSprite_->Update();
     }
     if (titleButtonSprite_) {
         bool isSelected = (selectedMenu_ == MenuItem::Title);
-        float scale = isSelected ? (1.12f * pulse) : 0.95f;
+        float scale = isSelected ? (config_.selectedScale * pulse) : config_.unselectedScale;
         titleButtonSprite_->SetSize(titleBaseSize_ * scale);
-        titleButtonSprite_->SetColor(isSelected ? Vector4{ 1.0f, 1.0f, 1.0f, 1.0f } : Vector4{ 0.55f, 0.55f, 0.55f, 0.75f });
+        titleButtonSprite_->SetColor(isSelected ? Vector4{ 1.0f, 1.0f, 1.0f, 1.0f } : config_.unselectedColor);
         titleButtonSprite_->Update();
     }
 
@@ -236,9 +308,9 @@ void GameOverScene::Update()
         if (isPressed) {
             isTransitioning_ = true;
             if (decisionSE_ != 0) {
-                Audio::GetInstance()->PlayAudio(decisionSE_, false, 0.8f, "SE");
+                Audio::GetInstance()->PlayAudio(decisionSE_, false, config_.decisionSEVolume, "SE");
             }
-            Fade::GetInstance()->StartFadeOut(1.0f);
+            Fade::GetInstance()->StartFadeOut(config_.fadeOutDuration);
         }
     } else {
         if (!Fade::GetInstance()->IsFading()) {

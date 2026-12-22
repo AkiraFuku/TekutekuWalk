@@ -53,14 +53,23 @@ private:
 
     // ── スプライト降下用パラメータ ──
     float dropTimer_ = 0.0f;
-    const float kDropDuration_ = 0.65f;
+    float dropDuration_ = 0.65f;
     float spriteStartY_ = -200.0f;
     float spriteTargetY_ = 0.0f;
 
     // ── 死亡演出用ダークフェード ──
     std::unique_ptr<Sprite> darkFadeSprite_;
     float darkFadeAlpha_ = 0.0f;
-    const float kMaxDarkFadeAlpha_ = 0.65f; // 薄っすら暗くする最大アルファ値
+    float maxDarkFadeAlpha_ = 0.65f; // 薄っすら暗くする最大アルファ値
+    float darkFadeSpeed_ = 0.6f;
+    float fallDeathThresholdY_ = -5.0f;
+    float knockbackVelY_ = 11.5f;
+    float knockbackVelX_ = 4.5f;
+    float gravity_ = -28.0f;
+    float defeatSEVolume_ = 0.25f;
+    float dropSEVolume_ = 0.5f;
+    float decisionSEVolume_ = 0.8f;
+    float fadeOutDuration_ = 1.0f;
 
     // コンテニュー？スプライト (QContenue.png)
     std::unique_ptr<Sprite> defeatSprite_;

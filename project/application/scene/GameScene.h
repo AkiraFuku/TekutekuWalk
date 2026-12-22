@@ -158,6 +158,34 @@ private:
     std::vector<std::unique_ptr<Object3d>> shadowObjects_;
     size_t activeShadowCount_ = 0;
     void UpdateDropShadows();
+
+    struct SceneVisualConfig {
+        float bgmVolume = 0.25f;
+        float loopStageFadeInDuration = 0.5f;
+        float defaultEnemySpawnTriggerDistance = 25.0f;
+
+        Vector4 dirLightColor = { 1.0f, 0.98f, 0.92f, 1.0f };
+        Vector3 dirLightDirection = { 0.35f, -0.85f, 0.40f };
+        float dirLightIntensity = 1.05f;
+
+        float slowMinScale = 0.1f;
+        float slowCooldownExtraDuration = 1.0f;
+        float slowRadialBlurStrength = 0.025f;
+
+        float shadowFallbackGroundY = -0.5f;
+        float shadowGroundSearchToleranceY = 0.35f;
+        float shadowMaxHeightDiff = 12.0f;
+        float shadowMinScaleFactor = 0.45f;
+        float shadowScaleDecayPerMeter = 0.06f;
+        float shadowMinAlpha = 0.18f;
+        float shadowAlphaDecayPerMeter = 0.08f;
+        float shadowGroundOffsetY = 0.03f;
+        float shadowRadiusScaleMultiplier = 2.1f;
+        float shadowPlayerRadius = 0.55f;
+        float shadowEnemyRadius = 0.55f;
+        float shadowDropItemRadius = 0.40f;
+    };
+    SceneVisualConfig sceneConfig_;
     //ステージマネージャー（LevelLoader経由でステージ・敵等を統括）
     std::unique_ptr<StageManager> stageManager_;
     std::unique_ptr<TutorialManager> tutorialManager_;

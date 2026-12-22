@@ -157,11 +157,11 @@ void ClearScene::Initialize()
     prevStickRight_ = false;
 
     // ステージクリアBGM・SE
-    clearBGM_ = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/Stageclear.mp3");
-    clearBGMVoice_ = Audio::GetInstance()->PlayAudio(clearBGM_, false, 0.35f, "BGM");
-    decisionSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
-
     LoadSceneConfig();
+
+    clearBGM_ = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/Stageclear.mp3");
+    clearBGMVoice_ = Audio::GetInstance()->PlayAudio(clearBGM_, false, bgmVolume_, "BGM");
+    decisionSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
 }
 
 void ClearScene::InitializeConfetti()
@@ -622,9 +622,9 @@ void ClearScene::Update()
         if (isPressed) {
             isTransitioning_ = true;
             if (decisionSE_ != 0) {
-                Audio::GetInstance()->PlayAudio(decisionSE_, false, 0.8f, "SE");
+                Audio::GetInstance()->PlayAudio(decisionSE_, false, decisionSEVolume_, "SE");
             }
-            Fade::GetInstance()->StartFadeOut(1.0f);
+            Fade::GetInstance()->StartFadeOut(fadeOutDuration_);
         }
     }
     else if (isTransitioning_) {
@@ -729,6 +729,9 @@ bool ClearScene::SaveSceneConfig()
     root["floorScale"]           = { floorScale_.x, floorScale_.y, floorScale_.z };
     root["backdropColor"]        = { backdropColor_.x, backdropColor_.y, backdropColor_.z, backdropColor_.w };
     root["floorColor"]           = { floorColor_.x, floorColor_.y, floorColor_.z, floorColor_.w };
+    root["bgmVolume"]            = bgmVolume_;
+    root["decisionSEVolume"]     = decisionSEVolume_;
+    root["fadeOutDuration"]      = fadeOutDuration_;
     return JsonManager::GetInstance()->Save("resources/config/scenes/ClearScene.json", root);
 }
 
@@ -757,5 +760,8 @@ bool ClearScene::LoadSceneConfig()
     loadVec3("floorScale", floorScale_);
     loadVec4("backdropColor", backdropColor_);
     loadVec4("floorColor", floorColor_);
+    if (root.contains("bgmVolume"))        bgmVolume_        = root["bgmVolume"].get<float>();
+    if (root.contains("decisionSEVolume")) decisionSEVolume_ = root["decisionSEVolume"].get<float>();
+    if (root.contains("fadeOutDuration"))  fadeOutDuration_  = root["fadeOutDuration"].get<float>();
     return true;
 }

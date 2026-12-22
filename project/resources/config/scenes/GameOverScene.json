@@ -1,0 +1,44 @@
+{
+  "camera": {
+    "position": [0.0, 1.35, -4.2],
+    "rotate": [0.18, 0.0, 0.0]
+  },
+  "lighting": {
+    "dirColor": [0.22, 0.25, 0.4, 1.0],
+    "dirDirection": [0.35, -0.85, 0.4],
+    "dirIntensity": 0.2,
+    "spotColor": [0.9, 0.94, 1.0, 1.0],
+    "spotPos": [0.0, 3.8, -0.4],
+    "spotIntensity": 3.0,
+    "spotDir": [0.0, -1.0, 0.1],
+    "spotDistance": 9.0,
+    "spotDecay": 2.2,
+    "spotAngleRad": 0.45,
+    "spotFalloffRad": 0.22
+  },
+  "environment": {
+    "terrainPosY": -0.5,
+    "terrainSize": 160.0,
+    "terrainColor": [0.14, 0.16, 0.24, 1.0],
+    "bgDarkenMul": [0.16, 0.18, 0.28],
+    "playerRotate": [0.22, 0.35, 0.0]
+  },
+  "ui": {
+    "logoSize": [500.0, 272.0],
+    "logoPosRatio": [0.5, 0.32],
+    "stageSelectBtnSize": [330.0, 106.0],
+    "stageSelectBtnPosRatio": [0.36, 0.72],
+    "titleBtnSize": [300.0, 126.0],
+    "titleBtnPosRatio": [0.64, 0.72],
+    "pulseAmp": 0.04,
+    "pulseSpeed": 6.0,
+    "selectedScale": 1.12,
+    "unselectedScale": 0.95,
+    "unselectedColor": [0.55, 0.55, 0.55, 0.75]
+  },
+  "transition": {
+    "fadeInDuration": 1.0,
+    "fadeOutDuration": 1.0,
+    "decisionSEVolume": 0.8
+  }
+}

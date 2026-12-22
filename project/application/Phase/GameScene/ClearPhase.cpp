@@ -1,4 +1,5 @@
 #include "ClearPhase.h"
+#include "JsonConfigHelper.h"
 #include "Sprite.h"
 #include "WinApp.h"
 #include "SceneManager.h"
@@ -23,6 +24,18 @@ using namespace F9Engine;
 
 void ClearPhase::Initialize(Scene* scene)
 {
+    JsonConfigHelper::LoadConfig(
+        "PhasesConfig", "resources/config/phases.json", "ClearPhase",
+        [this](const JsonManager::json& root) {
+            JsonConfigHelper::ReadSection(root, "clearPhase", [this](const JsonManager::json& s) {
+                JsonConfigHelper::ReadValue(s, "zoomDuration", zoomDuration_);
+                JsonConfigHelper::ReadValue(s, "irisDuration", irisDuration_);
+                JsonConfigHelper::ReadValue(s, "goalHoistOffsetY", goalHoistOffsetY_);
+                JsonConfigHelper::ReadValue(s, "goalSEVolume", goalSEVolume_);
+                JsonConfigHelper::ReadValue(s, "clearBGMVolume", clearBGMVolume_);
+            });
+        });
+
     step_ = Step::GoalZoom;
     timer_ = 0.0f;
     irisProgress_ = 0.0f;
@@ -119,12 +132,12 @@ void ClearPhase::Initialize(Scene* scene)
     // ゴール到達SE・クリアBGMの再生
     goalSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
     if (goalSE_ != 0) {
-        goalSEVoice_ = Audio::GetInstance()->PlayAudio(goalSE_, false, 0.7f, "SE");
+        goalSEVoice_ = Audio::GetInstance()->PlayAudio(goalSE_, false, goalSEVolume_, "SE");
     }
 
     clearBGM_ = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/Stageclear.mp3");
     if (clearBGM_ != 0) {
-        clearBGMVoice_ = Audio::GetInstance()->PlayAudio(clearBGM_, false, 0.35f, "BGM");
+        clearBGMVoice_ = Audio::GetInstance()->PlayAudio(clearBGM_, false, clearBGMVolume_, "BGM");
     }
 }
 
@@ -490,7 +503,7 @@ void ClearPhase::UpdateCameraAndPlayer(Scene* scene, float dt)
     GoalObject* goal = gameScene->GetGoal();
     CameraController* camCtrl = gameScene->GetCamera();
 
-    float t = std::clamp(timer_ / kZoomDuration_, 0.0f, 1.0f);
+    float t = std::clamp(timer_ / (std::max)(0.01f, zoomDuration_), 0.0f, 1.0f);
     // EaseOutCubic で滑らかにカメラが寄る
     float easeOut = 1.0f - std::pow(1.0f - t, 3.0f);
     // プレイヤーの振り向きは最初の0.28秒で完了させる
@@ -664,13 +677,13 @@ void ClearPhase::Update(Scene* scene)
     if (step_ == Step::GoalZoom) {
         UpdateCameraAndPlayer(scene, dt);
 
-        if (timer_ >= kZoomDuration_ || isSkip) {
+        if (timer_ >= zoomDuration_ || isSkip) {
             step_ = Step::IrisClose;
             timer_ = 0.0f;
         }
     }
     else if (step_ == Step::IrisClose) {
-        irisProgress_ = std::clamp(timer_ / kIrisDuration_, 0.0f, 1.0f);
+        irisProgress_ = std::clamp(timer_ / (std::max)(0.01f, irisDuration_), 0.0f, 1.0f);
         UpdateIrisSprites(irisProgress_);
 
         if (irisProgress_ >= 1.0f) {

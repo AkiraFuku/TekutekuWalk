@@ -1,0 +1,47 @@
+{
+  "titlePhase": {
+    "blinkSpeed": 4.0,
+    "fastBlinkSpeed": 35.0,
+    "startBaseWidth": 200.0,
+    "posYRatio": 0.83,
+    "spaceKeyOffsetX": -44.0,
+    "padAOffsetX": 30.0,
+    "minAlpha": 0.35,
+    "pulseAmp": 0.04,
+    "fastOffAlpha": 0.08,
+    "fastScale": 1.15,
+    "decisionSEVolume": 0.8,
+    "fadeOutDuration": 1.2
+  },
+  "startPhase": {
+    "bannerDuration": 4.0,
+    "runDuration": 2.4,
+    "waitDuration": 0.5,
+    "fadeDuration": 0.8,
+    "bannerStartY": 120.0,
+    "bannerMargin": 50.0,
+    "runInDistance": 14.0,
+    "runInDuration": 2.0,
+    "stickThreshold": 0.2
+  },
+  "clearPhase": {
+    "zoomDuration": 1.55,
+    "irisDuration": 0.6,
+    "goalHoistOffsetY": 1.25,
+    "goalSEVolume": 0.7,
+    "clearBGMVolume": 0.35
+  },
+  "defeatPhase": {
+    "dropDuration": 0.65,
+    "maxDarkFadeAlpha": 0.65,
+    "darkFadeSpeed": 0.6,
+    "fallDeathThresholdY": -5.0,
+    "knockbackVelY": 11.5,
+    "knockbackVelX": 4.5,
+    "gravity": -28.0,
+    "defeatSEVolume": 0.25,
+    "dropSEVolume": 0.5,
+    "decisionSEVolume": 0.8,
+    "fadeOutDuration": 1.0
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "ringCenter": [0.0, 2.2, 1.0],
+  "ringRadius": 2.6,
+  "cubeSelectedScale": 0.42,
+  "cubeNormalScale": 0.25,
+  "playerPos": [0.0, 0.232, 2.5],
+  "playerRotate": [0.0, 1.5707963, 0.0],
+  "fadeInDuration": 0.5,
+  "fadeOutDuration": 0.5
+}

@@ -1,0 +1,15 @@
+{
+  "playerBasePos": [0.0, -0.35, 0.0],
+  "playerBaseScale": [1.0, 1.0, 1.0],
+  "rightHandRaiseOffset": [-0.08, 0.78, 0.05],
+  "starOffsetFromHand": [0.0, 0.56, 0.0],
+  "useScreenRightHand": false,
+  "goalRotateSpeed": 4.5,
+  "floorPos": [0.0, -1.35, 0.5],
+  "floorScale": [5.2, 0.5, 3.6],
+  "backdropColor": [1.0, 0.92, 0.78, 1.0],
+  "floorColor": [0.94, 0.62, 0.42, 1.0],
+  "bgmVolume": 0.35,
+  "decisionSEVolume": 0.8,
+  "fadeOutDuration": 1.0
+}

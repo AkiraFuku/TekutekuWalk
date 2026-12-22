@@ -52,8 +52,10 @@ private:
     Step step_ = Step::GoalZoom;
     float timer_ = 0.0f;
 
-    static constexpr float kZoomDuration_ = 1.55f;
-    static constexpr float kIrisDuration_ = 0.60f;
+    float zoomDuration_ = 1.55f;
+    float irisDuration_ = 0.60f;
+    float goalSEVolume_ = 0.7f;
+    float clearBGMVolume_ = 0.35f;
 
     // カメラズーム補間用
     Vector3 startCamPos_ = { 0.0f, 0.0f, -10.0f };

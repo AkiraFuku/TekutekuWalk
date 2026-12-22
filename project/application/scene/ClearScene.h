@@ -130,4 +130,7 @@ private:
     bool imguiTriggerStageSelect_ = false;
     bool imguiTriggerTitle_ = false;
     bool imguiTriggerGoalDemo_ = false;
+    float bgmVolume_ = 0.35f;
+    float decisionSEVolume_ = 0.8f;
+    float fadeOutDuration_ = 1.0f;
 };

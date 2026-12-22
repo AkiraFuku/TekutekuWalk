@@ -24,6 +24,7 @@ TitleScene::TitleScene() = default;
 TitleScene::~TitleScene() = default;
 
 void TitleScene::Initialize() {
+  LoadSceneConfig();
 
   // 1. メインカメラの生成
   camera_ = std::make_unique<Camera>();
@@ -55,7 +56,7 @@ void TitleScene::Initialize() {
   skyBox->SetTextureByFilePath("resources/output_skybox.dds");
   Object3dCommon::GetInstance()->SetDefaultSkyBox(skyBox.get());
 
-  Fade::GetInstance()->StartFadeIn(5.0f);
+  Fade::GetInstance()->StartFadeIn(fadeInDuration_);
 
   // 平原テライン（Z軸方向に道を通した広大な草原）の生成
   terrain_ = Terrain::CreatePlain(
@@ -95,9 +96,7 @@ void TitleScene::Initialize() {
 
   handle_ = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/bgm.mp3");
 
-  bgmHandle_ = Audio::GetInstance()->PlayAudio(handle_, true, 0.5f, "BGM");
-
-  LoadSceneConfig();
+  bgmHandle_ = Audio::GetInstance()->PlayAudio(handle_, true, bgmVolume_, "BGM");
 }
 void TitleScene::Finalize() {
   if (bgmHandle_ != 0) {
@@ -256,6 +255,9 @@ bool TitleScene::SaveSceneConfig() {
   root["characterPos"]       = { characterPos_.x, characterPos_.y, characterPos_.z };
   root["cloth2DPos"]         = { cloth2DPos_.x, cloth2DPos_.y };
   root["cloth2DSize"]        = { cloth2DSize_.x, cloth2DSize_.y };
+  root["terrainScrollSpeed"] = terrainScrollSpeed_;
+  root["fadeInDuration"]     = fadeInDuration_;
+  root["bgmVolume"]          = bgmVolume_;
   return JsonManager::GetInstance()->Save("resources/config/scenes/TitleScene.json", root);
 }
 
@@ -267,6 +269,9 @@ bool TitleScene::LoadSceneConfig() {
   if (root.contains("cameraOrbitRadius"))  cameraOrbitRadius_  = root["cameraOrbitRadius"].get<float>();
   if (root.contains("cameraHeight"))       cameraHeight_       = root["cameraHeight"].get<float>();
   if (root.contains("cameraTargetHeight")) cameraTargetHeight_ = root["cameraTargetHeight"].get<float>();
+  if (root.contains("terrainScrollSpeed")) terrainScrollSpeed_ = root["terrainScrollSpeed"].get<float>();
+  if (root.contains("fadeInDuration"))     fadeInDuration_     = root["fadeInDuration"].get<float>();
+  if (root.contains("bgmVolume"))          bgmVolume_          = root["bgmVolume"].get<float>();
   if (root.contains("characterPos") && root["characterPos"].is_array() && root["characterPos"].size() == 3) {
     characterPos_ = { root["characterPos"][0], root["characterPos"][1], root["characterPos"][2] };
   }

@@ -1,5 +1,6 @@
 #include "StartPhase.h"
 #include "GameScene.h"
+#include "JsonConfigHelper.h"
 #include "PlayPhase.h"
 #include "Fade.h"
 #include "RailPath.h"
@@ -34,7 +35,7 @@ bool StartPhase::HasMovementInput() const
     XINPUT_STATE state;
     if (input->GetJoyStick(0, state)) {
         float stickX = static_cast<float>(state.Gamepad.sThumbLX) / 32767.0f;
-        if (std::abs(stickX) > 0.2f) {
+        if (std::abs(stickX) > stickThreshold_) {
             return true;
         }
         if (state.Gamepad.wButtons & (XINPUT_GAMEPAD_DPAD_LEFT | XINPUT_GAMEPAD_DPAD_RIGHT)) {
@@ -46,6 +47,23 @@ bool StartPhase::HasMovementInput() const
 
 void StartPhase::Initialize(Scene* scene)
 {
+    bannerStartY_ = 120.0f;
+    JsonConfigHelper::LoadConfig(
+        "PhasesConfig", "resources/config/phases.json", "StartPhase",
+        [this](const JsonManager::json& root) {
+            JsonConfigHelper::ReadSection(root, "startPhase", [this](const JsonManager::json& s) {
+                JsonConfigHelper::ReadValue(s, "bannerDuration", kBannerDuration_);
+                JsonConfigHelper::ReadValue(s, "runDuration", kRunDuration_);
+                JsonConfigHelper::ReadValue(s, "waitDuration", kWaitDuration_);
+                JsonConfigHelper::ReadValue(s, "fadeDuration", kFadeDuration_);
+                JsonConfigHelper::ReadValue(s, "bannerStartY", bannerStartY_);
+                JsonConfigHelper::ReadValue(s, "bannerMargin", bannerMargin_);
+                JsonConfigHelper::ReadValue(s, "runInDistance", runInDistance_);
+                JsonConfigHelper::ReadValue(s, "runInDuration", runInDuration_);
+                JsonConfigHelper::ReadValue(s, "stickThreshold", stickThreshold_);
+            });
+        });
+
     // フェードインを開始 (暗転 -> 明転)
     Fade::GetInstance()->StartFadeIn(kFadeDuration_);
 
@@ -60,17 +78,14 @@ void StartPhase::Initialize(Scene* scene)
     bannerSprite_->Initialize("resources/Gaid/GameStart.png");
     bannerSprite_->SetAnchorPoint(Anchor::Center);
 
-    bannerStartY_ = 120.0f;
-
     // スプライトの横幅を取得し、全体が完全に画面外に出る開始・終了座標を動的に計算
     float spriteWidth = bannerSprite_->GetSize().x;
     if (spriteWidth <= 0.0f) {
         spriteWidth = 300.0f; // 取得できなかった場合のフォールバック幅
     }
     const float halfWidth = spriteWidth * 0.5f;
-    const float margin = 50.0f; // 画面外へ確実に出すための余白
-    bannerStartX_ = -halfWidth - margin;
-    bannerEndX_ = static_cast<float>(WinApp::kClientWidth) + halfWidth + margin;
+    bannerStartX_ = -halfWidth - bannerMargin_;
+    bannerEndX_ = static_cast<float>(WinApp::kClientWidth) + halfWidth + bannerMargin_;
     bannerSprite_->SetPosition({ bannerStartX_, bannerStartY_ });
 
     auto player = gameScene->GetPlayer();
@@ -88,9 +103,8 @@ void StartPhase::Initialize(Scene* scene)
             forwardDir_ = Normalize(forwardDir_);
         }
 
-        // 本来の開始地点より手前（約14m手前・画面外）を開始位置とする
-        const float runInDistance = 14.0f;
-        startWorldPos_ = targetWorldPos_ - forwardDir_ * runInDistance;
+        // 本来の開始地点より手前を開始位置とする
+        startWorldPos_ = targetWorldPos_ - forwardDir_ * runInDistance_;
 
         // 初期フレームの位置と向きを設定
         float angleY = std::atan2(forwardDir_.x, forwardDir_.z);
@@ -112,8 +126,8 @@ void StartPhase::Update(Scene* scene)
     bool hasInput = HasMovementInput();
     timer_ += 1.0f / 60.0f;
 
-    // 進行速度: 操作時の快適な速度(7.0m/s)と完全一致させ、14mを2.0秒で駆け込み
-    float runSpeed = 1.0f / 2.0f;
+    // 進行速度: 設定された時間で駆け込み
+    float runSpeed = 1.0f / (std::max)(0.01f, runInDuration_);
     runProgress_ = std::min(runProgress_ + runSpeed * (1.0f / 60.0f), 1.0f);
 
     if (player) {

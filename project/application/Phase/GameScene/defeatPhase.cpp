@@ -1,4 +1,5 @@
 #include "DefeatPhase.h"
+#include "JsonConfigHelper.h"
 #include "Sprite.h"
 #include "WinApp.h"
 #include "SceneManager.h"
@@ -25,6 +26,24 @@ using namespace F9Engine;
 
 void DefeatPhase::Initialize(Scene* scene)
 {
+    JsonConfigHelper::LoadConfig(
+        "PhasesConfig", "resources/config/phases.json", "DefeatPhase",
+        [this](const JsonManager::json& root) {
+            JsonConfigHelper::ReadSection(root, "defeatPhase", [this](const JsonManager::json& s) {
+                JsonConfigHelper::ReadValue(s, "dropDuration", dropDuration_);
+                JsonConfigHelper::ReadValue(s, "maxDarkFadeAlpha", maxDarkFadeAlpha_);
+                JsonConfigHelper::ReadValue(s, "darkFadeSpeed", darkFadeSpeed_);
+                JsonConfigHelper::ReadValue(s, "fallDeathThresholdY", fallDeathThresholdY_);
+                JsonConfigHelper::ReadValue(s, "knockbackVelY", knockbackVelY_);
+                JsonConfigHelper::ReadValue(s, "knockbackVelX", knockbackVelX_);
+                JsonConfigHelper::ReadValue(s, "gravity", gravity_);
+                JsonConfigHelper::ReadValue(s, "defeatSEVolume", defeatSEVolume_);
+                JsonConfigHelper::ReadValue(s, "dropSEVolume", dropSEVolume_);
+                JsonConfigHelper::ReadValue(s, "decisionSEVolume", decisionSEVolume_);
+                JsonConfigHelper::ReadValue(s, "fadeOutDuration", fadeOutDuration_);
+            });
+        });
+
     isTransitioning_ = false;
     blinkTimer_ = 0.0f;
     currentBlinkSpeed_ = 4.0f;
@@ -48,7 +67,7 @@ void DefeatPhase::Initialize(Scene* scene)
         Vector3 camPos = camCtrl ? camCtrl->GetCamera()->GetTranslate() : Vector3(basePos.x, basePos.y + 2.0f, basePos.z - 10.0f);
 
         // 落下死の場合、奈落（カメラ画角外）にいるためカメラ下端付近から飛び上がるようY座標を補正
-        isFallDeath_ = (basePos.y < -5.0f);
+        isFallDeath_ = (basePos.y < fallDeathThresholdY_);
         if (isFallDeath_) {
             basePos.y = camPos.y - 3.5f;
         }
@@ -80,8 +99,8 @@ void DefeatPhase::Initialize(Scene* scene)
         knockbackDir_ = fwd * (-facingDir_); // 後方方向
 
         // 初速設定（上向き＋後方）
-        vy_ = 11.5f;
-        vx_ = 4.5f;
+        vy_ = knockbackVelY_;
+        vx_ = knockbackVelX_;
         rotZSpeed_ = -facingDir_ * 10.0f; // 後方に回転
 
         playerAnimRot_ = player->GetObject3d()->GetRotate();
@@ -144,7 +163,7 @@ void DefeatPhase::Initialize(Scene* scene)
 
     // 音声
     defeatSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/GameOver.mp3");
-    play_ = Audio::GetInstance()->PlayAudio(defeatSE_, false, 0.25f, "SE");
+    play_ = Audio::GetInstance()->PlayAudio(defeatSE_, false, defeatSEVolume_, "SE");
     decisionSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
 }
 
@@ -154,8 +173,8 @@ void DefeatPhase::Update(Scene* scene)
     blinkTimer_ += dt;
 
     // 薄っすらダークフェードを段々かけていく
-    if (darkFadeAlpha_ < kMaxDarkFadeAlpha_) {
-        darkFadeAlpha_ = (std::min)(darkFadeAlpha_ + dt * 0.6f, kMaxDarkFadeAlpha_);
+    if (darkFadeAlpha_ < maxDarkFadeAlpha_) {
+        darkFadeAlpha_ = (std::min)(darkFadeAlpha_ + dt * darkFadeSpeed_, maxDarkFadeAlpha_);
     }
     if (darkFadeSprite_) {
         darkFadeSprite_->SetColor({ 0.0f, 0.0f, 0.0f, darkFadeAlpha_ });
@@ -175,7 +194,7 @@ void DefeatPhase::Update(Scene* scene)
     if (step_ == Step::DeathKnockback) {
         if (isSkipTriggered) {
             // 【スキップ】即座に接地・倒れ状態にしてスプライト降下演出へ移行
-            darkFadeAlpha_ = kMaxDarkFadeAlpha_;
+            darkFadeAlpha_ = maxDarkFadeAlpha_;
             if (player && player->GetObject3d()) {
                 playerAnimPos_.y = groundY_;
                 playerAnimRot_.z = -facingDir_ * 1.57f; // 90度倒れた状態
@@ -188,8 +207,7 @@ void DefeatPhase::Update(Scene* scene)
             dropTimer_ = 0.0f;
         } else {
             if (player && player->GetObject3d()) {
-                const float kGravity = -28.0f;
-                vy_ += kGravity * dt;
+                vy_ += gravity_ * dt;
                 playerAnimPos_ += knockbackDir_ * (vx_ * dt);
                 playerAnimPos_.y += vy_ * dt;
                 playerAnimRot_.z += rotZSpeed_ * dt;
@@ -233,18 +251,18 @@ void DefeatPhase::Update(Scene* scene)
         UpdateCameraFocus(scene);
         if (isSkipTriggered) {
             // 【スキップ】即座にスプライトを着地させてメニュー選択へ移行
-            darkFadeAlpha_ = kMaxDarkFadeAlpha_;
+            darkFadeAlpha_ = maxDarkFadeAlpha_;
             step_ = Step::MenuSelect;
             if (defeatSprite_) {
                 defeatSprite_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * 0.5f, spriteTargetY_ });
                 defeatSprite_->Update();
             }
             if (decisionSE_ != 0) {
-                Audio::GetInstance()->PlayAudio(decisionSE_, false, 0.5f, "SE");
+                Audio::GetInstance()->PlayAudio(decisionSE_, false, dropSEVolume_, "SE");
             }
         } else {
             dropTimer_ += dt;
-            float progress = (std::min)(dropTimer_ / kDropDuration_, 1.0f);
+            float progress = (std::min)(dropTimer_ / (std::max)(0.01f, dropDuration_), 1.0f);
 
             // EaseOutBack イージング
             float c1 = 1.70158f;
@@ -263,7 +281,7 @@ void DefeatPhase::Update(Scene* scene)
                     defeatSprite_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * 0.5f, spriteTargetY_ });
                 }
                 if (decisionSE_ != 0) {
-                    Audio::GetInstance()->PlayAudio(decisionSE_, false, 0.5f, "SE");
+                    Audio::GetInstance()->PlayAudio(decisionSE_, false, dropSEVolume_, "SE");
                 }
             }
         }
@@ -340,9 +358,9 @@ void DefeatPhase::Update(Scene* scene)
                 isTransitioning_ = true;
                 step_ = Step::FadeOut;
                 if (decisionSE_ != 0) {
-                    Audio::GetInstance()->PlayAudio(decisionSE_, false, 0.8f, "SE");
+                    Audio::GetInstance()->PlayAudio(decisionSE_, false, decisionSEVolume_, "SE");
                 }
-                Fade::GetInstance()->StartFadeOut(1.0f);
+                Fade::GetInstance()->StartFadeOut(fadeOutDuration_);
             }
         }
     }

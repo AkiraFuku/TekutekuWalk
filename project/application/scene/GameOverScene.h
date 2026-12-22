@@ -35,6 +35,45 @@ public:
     const char* GetSceneName() const override { return "GameOverScene"; }
 
 private:
+    struct GameOverConfig {
+        Vector3 camPos = { 0.0f, 1.35f, -4.2f };
+        Vector3 camRot = { 0.18f, 0.0f, 0.0f };
+
+        Vector4 dirColor = { 0.22f, 0.25f, 0.40f, 1.0f };
+        Vector3 dirDirection = { 0.35f, -0.85f, 0.40f };
+        float dirIntensity = 0.20f;
+        Vector4 spotColor = { 0.90f, 0.94f, 1.0f, 1.0f };
+        Vector3 spotPos = { 0.0f, 3.8f, -0.4f };
+        float spotIntensity = 3.0f;
+        Vector3 spotDir = { 0.0f, -1.0f, 0.1f };
+        float spotDistance = 9.0f;
+        float spotDecay = 2.2f;
+        float spotAngleRad = 0.45f;
+        float spotFalloffRad = 0.22f;
+
+        float terrainPosY = -0.50f;
+        float terrainSize = 160.0f;
+        Vector4 terrainColor = { 0.14f, 0.16f, 0.24f, 1.0f };
+        Vector3 bgDarkenMul = { 0.16f, 0.18f, 0.28f };
+        Vector3 playerRotate = { 0.22f, 0.35f, 0.0f };
+
+        Vector2 logoPosRatio = { 0.5f, 0.32f };
+        Vector2 stageSelectBtnPosRatio = { 0.36f, 0.72f };
+        Vector2 titleBtnPosRatio = { 0.64f, 0.72f };
+        float pulseAmp = 0.04f;
+        float pulseSpeed = 6.0f;
+        float selectedScale = 1.12f;
+        float unselectedScale = 0.95f;
+        Vector4 unselectedColor = { 0.55f, 0.55f, 0.55f, 0.75f };
+
+        float fadeInDuration = 1.0f;
+        float fadeOutDuration = 1.0f;
+        float decisionSEVolume = 0.8f;
+    };
+
+    void LoadConfig(const std::string& filePath = "resources/config/scenes/GameOverScene.json");
+
+    GameOverConfig config_;
     std::unique_ptr<Camera> camera_;
     std::unique_ptr<SkyBox> skyBox_;
     std::unique_ptr<Terrain> terrain_;

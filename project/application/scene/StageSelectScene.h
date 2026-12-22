@@ -110,4 +110,6 @@ private:
 
     bool isTransitioning_ = false;
     std::string nextSceneName_ = "";
+    float fadeInDuration_ = 0.5f;
+    float fadeOutDuration_ = 0.5f;
 };

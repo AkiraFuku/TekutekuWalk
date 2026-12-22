@@ -46,6 +46,7 @@ using namespace F9Engine;
 
 
 void GameScene::Initialize() {
+    LoadSceneConfig();
 
     // 1. メインカメラの生成
     auto mainCamera = std::make_unique<Camera>();
@@ -67,7 +68,7 @@ void GameScene::Initialize() {
 
     handle_ = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/bgm_Loop.mp3");
 
-    bgmHandle_=Audio::GetInstance()->PlayAudio(handle_,true,0.25f ,"BGM");
+    bgmHandle_=Audio::GetInstance()->PlayAudio(handle_,true,sceneConfig_.bgmVolume ,"BGM");
     TextureManager::GetInstance()->LoadTexture("resources/grass.png");
     TextureManager::GetInstance()->LoadTexture("resources/gradationLine.png");
     TextureManager::GetInstance()->LoadTexture("resources/Efect.png");
@@ -645,7 +646,8 @@ void GameScene::Initialize() {
             gpuParticle->RegisterEffectGroup("BulletSpiral", "BulletSpiral_Cylinder", "resources/gradationLine.png", spiralCyl, false, false, BlendMode::Add, GpuParticleManager::EffectType::Cylinder);
         }
     }
-    LightManager::GetInstance()->AddDirectionalLight({ 1.0f, 0.98f, 0.92f, 1.0f }, { 0.35f, -0.85f, 0.40f }, 1.05f);
+    LightManager::GetInstance()->AddDirectionalLight(
+        sceneConfig_.dirLightColor, sceneConfig_.dirLightDirection, sceneConfig_.dirLightIntensity);
 
 
 
@@ -697,7 +699,7 @@ void GameScene::Initialize() {
                 type = Enemy::EnemyType::Melee;
             }
 
-            float triggerDist = 25.0f;
+            float triggerDist = sceneConfig_.defaultEnemySpawnTriggerDistance;
             auto itDist = data.properties.find("spawn_distance");
             if (itDist != data.properties.end()) {
                 try { triggerDist = std::stof(itDist->second); } catch (...) {}
@@ -800,7 +802,7 @@ void GameScene::Initialize() {
 
     // ループ型ステージ（リング状浮島など）は直線駆け込みスタート演出をスキップして即プレイ開始
     if (currentStageRail && currentStageRail->IsLoop()) {
-        Fade::GetInstance()->StartFadeIn(0.5f);
+        Fade::GetInstance()->StartFadeIn(sceneConfig_.loopStageFadeInDuration);
         ChangePhase(std::make_unique<PlayPhase>());
     } else {
         ChangePhase(std::make_unique<StartPhase>());
@@ -1526,14 +1528,14 @@ void GameScene::TriggerSlowMotion(float enemyDuration, float enemyScale,
         return;
     }
     enemySlowTimer_     = enemyDuration;
-    enemySlowScale_     = std::clamp(enemyScale, 0.1f, 1.0f);
+    enemySlowScale_     = std::clamp(enemyScale, sceneConfig_.slowMinScale, 1.0f);
     playerSlowTimer_    = playerDuration;
-    playerSlowScale_    = std::clamp(playerScale, 0.1f, 1.0f);
-    slowMotionCooldown_ = enemyDuration + 1.0f; // 終了後から約1.0秒の間を空ける
+    playerSlowScale_    = std::clamp(playerScale, sceneConfig_.slowMinScale, 1.0f);
+    slowMotionCooldown_ = enemyDuration + sceneConfig_.slowCooldownExtraDuration;
 
     EffectManager::GetInstance()->TriggerEffect(
         PostEffectFlag::RadialBlur, enemyDuration,
-        EffectManager::CreateRadialBlurFunctional(0.025f, 0.0f));
+        EffectManager::CreateRadialBlurFunctional(sceneConfig_.slowRadialBlurStrength, 0.0f));
 }
 
 void GameScene::UpdateSlowMotion()
@@ -1602,7 +1604,7 @@ void GameScene::UpdateDropShadows()
     activeShadowCount_ = 0;
 
     auto findGroundY = [&](float x, float y, float z) -> float {
-        float bestY = -0.5f;
+        float bestY = sceneConfig_.shadowFallbackGroundY;
         bool found = false;
         for (const auto& tri : triangles_) {
             const Vector3& a = tri.vertices[0];
@@ -1633,7 +1635,7 @@ void GameScene::UpdateDropShadows()
             float v = (dot00 * dot12 - dot01 * dot02) * invDenom;
             if (u >= -0.01f && v >= -0.01f && (u + v) <= 1.01f) {
                 float hitY = a.y + u * (c.y - a.y) + v * (b.y - a.y);
-                if (hitY <= y + 0.35f && (!found || hitY > bestY)) {
+                if (hitY <= y + sceneConfig_.shadowGroundSearchToleranceY && (!found || hitY > bestY)) {
                     bestY = hitY;
                     found = true;
                 }
@@ -1645,10 +1647,10 @@ void GameScene::UpdateDropShadows()
     auto pushShadow = [&](const Vector3& pos, float baseRadius) {
         float groundY = findGroundY(pos.x, pos.y, pos.z);
         float heightDiff = (std::max)(0.0f, pos.y - groundY);
-        if (heightDiff > 12.0f) return;
+        if (heightDiff > sceneConfig_.shadowMaxHeightDiff) return;
 
-        float scaleFactor = (std::max)(0.45f, 1.0f - heightDiff * 0.06f);
-        float alpha = (std::max)(0.18f, 1.0f - heightDiff * 0.08f);
+        float scaleFactor = (std::max)(sceneConfig_.shadowMinScaleFactor, 1.0f - heightDiff * sceneConfig_.shadowScaleDecayPerMeter);
+        float alpha = (std::max)(sceneConfig_.shadowMinAlpha, 1.0f - heightDiff * sceneConfig_.shadowAlphaDecayPerMeter);
 
         if (activeShadowCount_ >= shadowObjects_.size()) {
             auto obj = std::make_unique<Object3d>();
@@ -1661,24 +1663,24 @@ void GameScene::UpdateDropShadows()
 
         Object3d* shadow = shadowObjects_[activeShadowCount_++].get();
         shadow->SetCamera(activeCamera_);
-        shadow->SetTranslate({ pos.x, groundY + 0.03f, pos.z });
-        float s = baseRadius * 2.1f * scaleFactor;
+        shadow->SetTranslate({ pos.x, groundY + sceneConfig_.shadowGroundOffsetY, pos.z });
+        float s = baseRadius * sceneConfig_.shadowRadiusScaleMultiplier * scaleFactor;
         shadow->SetScale({ s, 1.0f, s });
         shadow->SetModelColor({ 1.0f, 1.0f, 1.0f, alpha });
         shadow->Update();
     };
 
     if (player_ && !isDefeated_) {
-        pushShadow(player_->GetWorldPosition(), 0.55f);
+        pushShadow(player_->GetWorldPosition(), sceneConfig_.shadowPlayerRadius);
     }
     for (const auto& enemy : enemies_) {
         if (enemy && !enemy->IsDead()) {
-            pushShadow(enemy->GetWorldPosition(), 0.55f);
+            pushShadow(enemy->GetWorldPosition(), sceneConfig_.shadowEnemyRadius);
         }
     }
     for (const auto& drop : weaponDrops_) {
         if (drop && !drop->IsDead() && !drop->IsCollected()) {
-            pushShadow(drop->GetWorldPosition(), 0.40f);
+            pushShadow(drop->GetWorldPosition(), sceneConfig_.shadowDropItemRadius);
         }
     }
 }
@@ -1724,6 +1726,33 @@ void GameScene::SetUsingDebugCamera(bool use) {
 bool GameScene::SaveSceneConfig() {
     JsonManager::json root;
     root["fallLimit"] = fallLimit_;
+    root["bgmVolume"] = sceneConfig_.bgmVolume;
+    root["loopStageFadeInDuration"] = sceneConfig_.loopStageFadeInDuration;
+    root["defaultEnemySpawnTriggerDistance"] = sceneConfig_.defaultEnemySpawnTriggerDistance;
+    root["directionalLight"] = {
+        { "color", { sceneConfig_.dirLightColor.x, sceneConfig_.dirLightColor.y, sceneConfig_.dirLightColor.z, sceneConfig_.dirLightColor.w } },
+        { "direction", { sceneConfig_.dirLightDirection.x, sceneConfig_.dirLightDirection.y, sceneConfig_.dirLightDirection.z } },
+        { "intensity", sceneConfig_.dirLightIntensity }
+    };
+    root["slowMotion"] = {
+        { "minScale", sceneConfig_.slowMinScale },
+        { "cooldownExtraDuration", sceneConfig_.slowCooldownExtraDuration },
+        { "radialBlurStrength", sceneConfig_.slowRadialBlurStrength }
+    };
+    root["dropShadow"] = {
+        { "fallbackGroundY", sceneConfig_.shadowFallbackGroundY },
+        { "groundSearchToleranceY", sceneConfig_.shadowGroundSearchToleranceY },
+        { "maxHeightDiff", sceneConfig_.shadowMaxHeightDiff },
+        { "minScaleFactor", sceneConfig_.shadowMinScaleFactor },
+        { "scaleDecayPerMeter", sceneConfig_.shadowScaleDecayPerMeter },
+        { "minAlpha", sceneConfig_.shadowMinAlpha },
+        { "alphaDecayPerMeter", sceneConfig_.shadowAlphaDecayPerMeter },
+        { "groundOffsetY", sceneConfig_.shadowGroundOffsetY },
+        { "radiusScaleMultiplier", sceneConfig_.shadowRadiusScaleMultiplier },
+        { "playerRadius", sceneConfig_.shadowPlayerRadius },
+        { "enemyRadius", sceneConfig_.shadowEnemyRadius },
+        { "dropItemRadius", sceneConfig_.shadowDropItemRadius }
+    };
     root["position"] = { position_.x, position_.y, position_.z };
     if (player_ && player_->GetObject3d()) {
         Vector3 pPos = player_->GetObject3d()->GetTranslate();
@@ -1737,6 +1766,44 @@ bool GameScene::LoadSceneConfig() {
     auto root = JsonManager::GetInstance()->LoadDirect("resources/config/scenes/GameScene.json", &ok);
     if (!ok) return false;
     if (root.contains("fallLimit")) fallLimit_ = root["fallLimit"].get<float>();
+    if (root.contains("bgmVolume")) sceneConfig_.bgmVolume = root["bgmVolume"].get<float>();
+    if (root.contains("loopStageFadeInDuration")) sceneConfig_.loopStageFadeInDuration = root["loopStageFadeInDuration"].get<float>();
+    if (root.contains("defaultEnemySpawnTriggerDistance")) sceneConfig_.defaultEnemySpawnTriggerDistance = root["defaultEnemySpawnTriggerDistance"].get<float>();
+
+    if (root.contains("directionalLight") && root["directionalLight"].is_object()) {
+        const auto& dl = root["directionalLight"];
+        if (dl.contains("color") && dl["color"].is_array() && dl["color"].size() >= 4) {
+            sceneConfig_.dirLightColor = { dl["color"][0].get<float>(), dl["color"][1].get<float>(), dl["color"][2].get<float>(), dl["color"][3].get<float>() };
+        }
+        if (dl.contains("direction") && dl["direction"].is_array() && dl["direction"].size() >= 3) {
+            sceneConfig_.dirLightDirection = { dl["direction"][0].get<float>(), dl["direction"][1].get<float>(), dl["direction"][2].get<float>() };
+        }
+        sceneConfig_.dirLightIntensity = dl.value("intensity", sceneConfig_.dirLightIntensity);
+    }
+
+    if (root.contains("slowMotion") && root["slowMotion"].is_object()) {
+        const auto& sm = root["slowMotion"];
+        sceneConfig_.slowMinScale = sm.value("minScale", sceneConfig_.slowMinScale);
+        sceneConfig_.slowCooldownExtraDuration = sm.value("cooldownExtraDuration", sceneConfig_.slowCooldownExtraDuration);
+        sceneConfig_.slowRadialBlurStrength = sm.value("radialBlurStrength", sceneConfig_.slowRadialBlurStrength);
+    }
+
+    if (root.contains("dropShadow") && root["dropShadow"].is_object()) {
+        const auto& ds = root["dropShadow"];
+        sceneConfig_.shadowFallbackGroundY = ds.value("fallbackGroundY", sceneConfig_.shadowFallbackGroundY);
+        sceneConfig_.shadowGroundSearchToleranceY = ds.value("groundSearchToleranceY", sceneConfig_.shadowGroundSearchToleranceY);
+        sceneConfig_.shadowMaxHeightDiff = ds.value("maxHeightDiff", sceneConfig_.shadowMaxHeightDiff);
+        sceneConfig_.shadowMinScaleFactor = ds.value("minScaleFactor", sceneConfig_.shadowMinScaleFactor);
+        sceneConfig_.shadowScaleDecayPerMeter = ds.value("scaleDecayPerMeter", sceneConfig_.shadowScaleDecayPerMeter);
+        sceneConfig_.shadowMinAlpha = ds.value("minAlpha", sceneConfig_.shadowMinAlpha);
+        sceneConfig_.shadowAlphaDecayPerMeter = ds.value("alphaDecayPerMeter", sceneConfig_.shadowAlphaDecayPerMeter);
+        sceneConfig_.shadowGroundOffsetY = ds.value("groundOffsetY", sceneConfig_.shadowGroundOffsetY);
+        sceneConfig_.shadowRadiusScaleMultiplier = ds.value("radiusScaleMultiplier", sceneConfig_.shadowRadiusScaleMultiplier);
+        sceneConfig_.shadowPlayerRadius = ds.value("playerRadius", sceneConfig_.shadowPlayerRadius);
+        sceneConfig_.shadowEnemyRadius = ds.value("enemyRadius", sceneConfig_.shadowEnemyRadius);
+        sceneConfig_.shadowDropItemRadius = ds.value("dropItemRadius", sceneConfig_.shadowDropItemRadius);
+    }
+
     if (root.contains("position") && root["position"].is_array() && root["position"].size() == 3) {
         position_ = { root["position"][0], root["position"][1], root["position"][2] };
     }

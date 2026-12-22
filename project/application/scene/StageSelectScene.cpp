@@ -128,11 +128,11 @@ void StageSelectScene::Initialize()
     // ヌルポインタ・ステージJSON・モデル欠損の自動チェック（問題があれば選択不可にする）
     ValidateSelectableItems();
 
-    // フェードイン開始
-    Fade::GetInstance()->StartFadeIn(0.5f);
-    isTransitioning_ = false;
-
     LoadSceneConfig();
+
+    // フェードイン開始
+    Fade::GetInstance()->StartFadeIn(fadeInDuration_);
+    isTransitioning_ = false;
 }
 
 void StageSelectScene::Finalize()
@@ -389,7 +389,7 @@ void StageSelectScene::Update()
         // 一定時間経過（画面外へ向かった頃）でフェードアウト開始
         if (!isFadeStarted_ && exitTimer_ >= 0.8f) {
             isFadeStarted_ = true;
-            Fade::GetInstance()->StartFadeOut(0.5f);
+            Fade::GetInstance()->StartFadeOut(fadeOutDuration_);
         }
     }
 
@@ -535,6 +535,8 @@ bool StageSelectScene::SaveSceneConfig()
     root["cubeNormalScale"]   = cubeNormalScale_;
     root["playerPos"]         = { playerPos_.x, playerPos_.y, playerPos_.z };
     root["playerRotate"]      = { playerRotate_.x, playerRotate_.y, playerRotate_.z };
+    root["fadeInDuration"]    = fadeInDuration_;
+    root["fadeOutDuration"]   = fadeOutDuration_;
     return JsonManager::GetInstance()->Save("resources/config/scenes/StageSelectScene.json", root);
 }
 
@@ -552,6 +554,8 @@ bool StageSelectScene::LoadSceneConfig()
     if (root.contains("ringRadius"))        ringRadius_        = root["ringRadius"].get<float>();
     if (root.contains("cubeSelectedScale")) cubeSelectedScale_ = root["cubeSelectedScale"].get<float>();
     if (root.contains("cubeNormalScale"))   cubeNormalScale_   = root["cubeNormalScale"].get<float>();
+    if (root.contains("fadeInDuration"))    fadeInDuration_    = root["fadeInDuration"].get<float>();
+    if (root.contains("fadeOutDuration"))   fadeOutDuration_   = root["fadeOutDuration"].get<float>();
     loadVec3("playerPos", playerPos_);
     loadVec3("playerRotate", playerRotate_);
     return true;

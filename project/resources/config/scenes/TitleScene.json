@@ -1,0 +1,12 @@
+{
+  "cameraSwingSpeed": 0.35,
+  "cameraOrbitRadius": 5.8,
+  "cameraHeight": 2.15,
+  "cameraTargetHeight": 0.9,
+  "characterPos": [0.0, 0.5, 0.0],
+  "cloth2DPos": [640.0, 200.0],
+  "cloth2DSize": [1280.0, 720.0],
+  "terrainScrollSpeed": 0.55,
+  "fadeInDuration": 5.0,
+  "bgmVolume": 0.5
+}

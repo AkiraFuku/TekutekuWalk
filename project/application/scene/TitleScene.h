@@ -86,5 +86,7 @@ private:
     std::unique_ptr<SkyBox> skyBox;
 
     Audio::SoundHandle  handle_ = 0;
+    float fadeInDuration_ = 5.0f;
+    float bgmVolume_ = 0.5f;
 };
 
