@@ -1,0 +1,62 @@
+{
+  "machineGun": {
+    "defaultAmmo": 30,
+    "scale": [0.17, 0.19, 0.52],
+    "color": [0.95, 0.55, 0.15, 1.0],
+    "fireIntervalMult": 0.85,
+    "recoilDuration": 0.08,
+    "bulletSpeedMult": 1.05,
+    "muzzleOffsetDist": 0.65,
+    "spreadPhaseFactor": 2.7,
+    "spreadOffset": 0.015,
+    "squashIntensity": -0.04,
+    "squashDuration": 0.05
+  },
+  "rocketPunch": {
+    "scale": [0.3, 0.3, 0.56],
+    "color": [1.0, 0.25, 0.12, 1.0],
+    "projectileScale": [0.38, 0.38, 0.72],
+    "radius": 0.55,
+    "lifeTimer": 180,
+    "damage": 4,
+    "damagePopup": 100,
+    "homingMuzzleOffset": 0.45,
+    "speed3D": 0.38,
+    "homingTurnRate": 0.14,
+    "homingAccel": 0.015,
+    "homingMaxSpeed": 0.72,
+    "straightMuzzleDist": 0.75,
+    "straightOffsetY": 0.15,
+    "straightSpeed": 0.5,
+    "squashIntensity": -0.1,
+    "squashDuration": 0.14,
+    "cameraShakeDuration": 0.06,
+    "cameraShakeIntensity": 1.2
+  },
+  "discard": {
+    "backSpeed": 4.5,
+    "upSpeed": 5.5,
+    "gravity": -22.0,
+    "angularVelocity": [9.0, 5.5, -7.0],
+    "duration": 0.75,
+    "discardAnimDuration": 0.28,
+    "clearAnimDuration": 0.22
+  },
+  "drop": {
+    "defaultAmmo": 30,
+    "popupVelocityY": 6.5,
+    "radius": 0.75,
+    "heightOffset": 0.55,
+    "gravity": -24.0,
+    "rotateSpeed": 2.6,
+    "bobbingSpeed": 3.8,
+    "bobbingHeight": 0.16,
+    "collectAnimDuration": 0.28,
+    "collectRiseSpeed": 3.5,
+    "collectRotateMult": 4.0,
+    "despawnMinY": -15.0,
+    "tiltPitch": 0.25,
+    "machineGunScale": [0.26, 0.29, 0.78],
+    "rocketPunchScale": [0.42, 0.42, 0.78]
+  }
+}

@@ -1,5 +1,6 @@
 #include "InputHandler.h"
 #include "Input.h"
+#include "PlayerConfig.h"
 #include "Vector2.h"
 
 using namespace F9Engine;
@@ -19,13 +20,14 @@ std::vector<std::unique_ptr<ICommand>> InputHandler::HandleInput()
     }
 
     // 現在の横移動入力方向を事前取得（ダッシュトリガーとの同時押し判定用）
+    const float stickDeadzone = GetPlayerInputStickDeadzone();
     int inputMoveDir = 0;
     XINPUT_STATE preState;
     if (input->GetJoyStick(0, preState)) {
         float rawX = (float)preState.Gamepad.sThumbLX / 32767.0f;
-        if (rawX < -0.2f) {
+        if (rawX < -stickDeadzone) {
             inputMoveDir = -1;
-        } else if (rawX > 0.2f) {
+        } else if (rawX > stickDeadzone) {
             inputMoveDir = 1;
         }
     }
@@ -51,7 +53,7 @@ std::vector<std::unique_ptr<ICommand>> InputHandler::HandleInput()
     {
         if (input->GetJoyStick(0, state)) {
             float rawX = (float)state.Gamepad.sThumbLX / 32767.0f;
-            if (std::abs(rawX) > 0.2f) {
+            if (std::abs(rawX) > stickDeadzone) {
                 commands.push_back(std::make_unique<MoveCommand>(rawX));
             }
         }

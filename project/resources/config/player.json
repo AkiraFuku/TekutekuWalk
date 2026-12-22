@@ -12,6 +12,7 @@
     "dashSpeed": 15.0,
     "gravity": -50.0,
     "jumpAcceleration": 17.0,
+    "airJumpVelocityMultiplier": 0.92,
     "coyoteDuration": 0.12,
     "jumpBufferDuration": 0.15,
     "maxSlopeCos": 0.65,
@@ -22,44 +23,58 @@
     "landingSpeedMultiplier": 0.25
   },
   "combat": {
+    "maxHitPoints": 6,
     "hitInvincibilityDuration": 1.5,
+    "meleeHitInvincibilityDuration": 0.3,
     "knockbackDuration": 0.25,
     "knockbackSpeed": 7.0,
-    "knockbackJumpForce": 6.0
+    "knockbackJumpForce": 6.0,
+    "nearEnemyDodgeSlowRadius": 4.5,
+    "dodgeSlowDuration": 0.65,
+    "dodgeSlowTimeScale": 0.32,
+    "dodgeSlowFadeIn": 0.3,
+    "dodgeSlowFadeOut": 0.55
   },
   "juice": {
     "jumpStretchIntensity": 0.25,
     "jumpStretchDuration": 0.22,
     "landSquashIntensityMax": 0.32,
-    "landSquashDuration": 0.25
+    "landSquashDuration": 0.25,
+    "landSquashMinFallSpeed": 1.2,
+    "landSquashSpeedDivisor": 12.0,
+    "landStaggerSpeedDivisor": 16.0,
+    "landShakeDuration": 0.08,
+    "landShakeIntensity": 0.35
   },
   "collider": {
-    "radius": 0.50,
-    "modelRadius": 0.50,
-    "heightOffset": 0.50,
+    "radius": 0.5,
+    "modelRadius": 0.5,
+    "heightOffset": 0.5,
     "wallRayHeight": 0.0,
     "head": {
       "offsetY": 0.0,
-      "radius": 0.50
+      "radius": 0.5
     },
     "body": {
       "offsetY": 0.0,
-      "radius": 0.50
+      "radius": 0.5
     },
     "attack": {
       "offsetY": 0.0,
       "offsetForward": 0.95,
-      "radius": 0.50,
-      "halfSize": [
-        0.55,
-        0.55,
-        0.70
-      ]
+      "radius": 0.5,
+      "halfSize": [0.55, 0.55, 0.7]
     }
   },
   "slide": {
     "duration": 0.38,
     "initialSpeed": 22.0,
+    "invincibilityAfter": 0.15
+  },
+  "backStep": {
+    "duration": 0.28,
+    "initialSpeed": 16.5,
+    "jumpForce": 6.5,
     "invincibilityAfter": 0.15
   },
   "hover": {
@@ -79,15 +94,11 @@
     "duration": 0.36,
     "windupDuration": 0.04,
     "rushDuration": 0.22,
-    "recoveryDuration": 0.10,
+    "recoveryDuration": 0.1,
     "rushSpeedMultiplier": 0.0,
     "invincibilityAfter": 0.2,
     "fistStrikeReachZ": 1.05,
-    "fistStrikeScale": [
-      2.2,
-      2.2,
-      2.5
-    ],
+    "fistStrikeScale": [2.2, 2.2, 2.5],
     "attackLeanPitch": 0.42,
     "attackTwistYaw": 0.55,
     "attackBodyForwardOffset": 0.18
@@ -95,17 +106,43 @@
   "dashAttack": {
     "windupDuration": 0.03,
     "rushDuration": 0.24,
-    "recoveryDuration": 0.10,
+    "recoveryDuration": 0.1,
     "rushSpeed": 24.0,
     "invincibilityAfter": 0.2
   },
   "rapidFire": {
     "fireInterval": 0.09,
     "bulletSpeed": 0.72,
-    "bulletSpreadY": 0.025
+    "bulletSpreadY": 0.025,
+    "maxHeat": 1.0,
+    "heatPerShot": 0.08,
+    "heatCoolRate": 0.35,
+    "overheatCoolRate": 0.45,
+    "shootSlowdownDuration": 0.14,
+    "shootRecoilDuration": 0.08
   },
   "dropThrough": {
     "duration": 0.3,
     "downVelocity": -6.0
+  },
+  "wallJump": {
+    "wallCheckMargin": 0.14,
+    "wallSlideMaxFallSpeed": 3.5,
+    "kickUpSpeed": 16.5,
+    "kickHorizontalSpeed": 13.0,
+    "controlLockDuration": 0.18
+  },
+  "lockOn": {
+    "maxRange": 30.0,
+    "cameraNdcMargin": 0.95,
+    "rushSpeed": 30.0,
+    "rushMaxDuration": 0.45,
+    "rushMaxRange": 8.5,
+    "triggerDistance": 1.35,
+    "cursorBaseSize": 42.0
+  },
+  "input": {
+    "stickDeadzone": 0.2,
+    "dropThroughStickThreshold": -0.5
   }
 }

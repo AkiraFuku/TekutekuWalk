@@ -1,10 +1,47 @@
 #include "PlayerCustomizeManager.h"
+#include "JsonConfigHelper.h"
 #include "JsonManager.h"
 #include "ModelManager.h"
 #include <algorithm>
 #include <cmath>
 
 using namespace F9Engine;
+
+namespace {
+
+void ReadVec3(const JsonManager::json& obj, const char* key, Vector3& out) {
+    if (obj.contains(key) && obj[key].is_array() && obj[key].size() >= 3) {
+        out.x = obj[key][0].get<float>();
+        out.y = obj[key][1].get<float>();
+        out.z = obj[key][2].get<float>();
+    }
+}
+
+void ReadVec4(const JsonManager::json& obj, const char* key, Vector4& out) {
+    if (obj.contains(key) && obj[key].is_array() && obj[key].size() >= 4) {
+        out.x = obj[key][0].get<float>();
+        out.y = obj[key][1].get<float>();
+        out.z = obj[key][2].get<float>();
+        out.w = obj[key][3].get<float>();
+    }
+}
+
+bool TryParseWeaponType(const std::string& typeStr, MainWeaponType& out) {
+    if (typeStr == "AssaultRifle") { out = MainWeaponType::AssaultRifle; return true; }
+    if (typeStr == "HeavyMachineGun") { out = MainWeaponType::HeavyMachineGun; return true; }
+    if (typeStr == "Shotgun") { out = MainWeaponType::Shotgun; return true; }
+    if (typeStr == "PrecisionRifle") { out = MainWeaponType::PrecisionRifle; return true; }
+    return false;
+}
+
+bool TryParseLegType(const std::string& typeStr, LegPartType& out) {
+    if (typeStr == "StandardLeg") { out = LegPartType::StandardLeg; return true; }
+    if (typeStr == "LightweightLeg") { out = LegPartType::LightweightLeg; return true; }
+    if (typeStr == "HoverHeavyLeg") { out = LegPartType::HoverHeavyLeg; return true; }
+    return false;
+}
+
+} // namespace
 
 PlayerCustomizeManager* PlayerCustomizeManager::GetInstance() {
     static PlayerCustomizeManager instance;
@@ -150,6 +187,7 @@ void PlayerCustomizeManager::Initialize() {
         legSpecs_.push_back(hoverLeg);
     }
 
+    LoadSpecs();
     Load();
 }
 
@@ -205,6 +243,75 @@ bool PlayerCustomizeManager::Load(const std::string& path) {
         SetLegPart(static_cast<LegPartType>(root["legPart"].get<int>()));
     }
     return true;
+}
+
+bool PlayerCustomizeManager::LoadSpecs(const std::string& path) {
+    return JsonConfigHelper::LoadConfig(
+        "PlayerCustomizeSpecs", path, "PlayerCustomizeManager",
+        [this](const JsonManager::json& root) {
+            if (root.contains("weapons") && root["weapons"].is_array()) {
+                for (const auto& item : root["weapons"]) {
+                    if (!item.contains("type") || !item["type"].is_string()) {
+                        continue;
+                    }
+                    MainWeaponType wType = MainWeaponType::AssaultRifle;
+                    if (!TryParseWeaponType(item["type"].get<std::string>(), wType)) {
+                        continue;
+                    }
+                    int idx = static_cast<int>(wType);
+                    if (idx < 0 || idx >= static_cast<int>(weaponSpecs_.size())) {
+                        continue;
+                    }
+                    MainWeaponSpec& spec = weaponSpecs_[idx];
+                    JsonConfigHelper::ReadValue(item, "name", spec.name);
+                    JsonConfigHelper::ReadValue(item, "description", spec.description);
+                    JsonConfigHelper::ReadValue(item, "modelName", spec.modelName);
+                    JsonConfigHelper::ReadValue(item, "texturePath", spec.texturePath);
+                    ReadVec4(item, "color", spec.color);
+                    ReadVec3(item, "scale", spec.scale);
+                    ReadVec3(item, "handOffsetIdle", spec.handOffsetIdle);
+                    ReadVec3(item, "handOffsetShooting", spec.handOffsetShooting);
+                    JsonConfigHelper::ReadValue(item, "fireInterval", spec.fireInterval);
+                    JsonConfigHelper::ReadValue(item, "bulletSpeed", spec.bulletSpeed);
+                    JsonConfigHelper::ReadValue(item, "pelletCount", spec.pelletCount);
+                    JsonConfigHelper::ReadValue(item, "spreadAngleRad", spec.spreadAngleRad);
+                    JsonConfigHelper::ReadValue(item, "heatPerShot", spec.heatPerShot);
+                    JsonConfigHelper::ReadValue(item, "heatCoolRate", spec.heatCoolRate);
+                }
+            }
+
+            if (root.contains("legs") && root["legs"].is_array()) {
+                for (const auto& item : root["legs"]) {
+                    if (!item.contains("type") || !item["type"].is_string()) {
+                        continue;
+                    }
+                    LegPartType lType = LegPartType::StandardLeg;
+                    if (!TryParseLegType(item["type"].get<std::string>(), lType)) {
+                        continue;
+                    }
+                    int idx = static_cast<int>(lType);
+                    if (idx < 0 || idx >= static_cast<int>(legSpecs_.size())) {
+                        continue;
+                    }
+                    LegPartSpec& spec = legSpecs_[idx];
+                    JsonConfigHelper::ReadValue(item, "name", spec.name);
+                    JsonConfigHelper::ReadValue(item, "description", spec.description);
+                    JsonConfigHelper::ReadValue(item, "modelName", spec.modelName);
+                    JsonConfigHelper::ReadValue(item, "texturePath", spec.texturePath);
+                    JsonConfigHelper::ReadValue(item, "useCustomModel", spec.useCustomModel);
+                    ReadVec4(item, "color", spec.color);
+                    ReadVec3(item, "scale", spec.scale);
+                    ReadVec3(item, "footOffset", spec.footOffset);
+                    JsonConfigHelper::ReadValue(item, "walkSpeedMult", spec.walkSpeedMult);
+                    JsonConfigHelper::ReadValue(item, "dashSpeedMult", spec.dashSpeedMult);
+                    JsonConfigHelper::ReadValue(item, "jumpMult", spec.jumpMult);
+                    JsonConfigHelper::ReadValue(item, "extraAirJumps", spec.extraAirJumps);
+                    JsonConfigHelper::ReadValue(item, "hoverDurationMult", spec.hoverDurationMult);
+                    JsonConfigHelper::ReadValue(item, "hoverAscendMult", spec.hoverAscendMult);
+                    JsonConfigHelper::ReadValue(item, "wallKickMult", spec.wallKickMult);
+                }
+            }
+        });
 }
 
 // --- PlayerEquipmentVisual ---

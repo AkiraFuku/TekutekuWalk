@@ -101,6 +101,7 @@ public:
 
     bool Save(const std::string& path = "resources/config/player_customize.json");
     bool Load(const std::string& path = "resources/config/player_customize.json");
+    bool LoadSpecs(const std::string& path = "resources/config/player_customize_specs.json");
 
 private:
     PlayerCustomizeManager();

@@ -1,6 +1,7 @@
 #include "DisposableWeaponDrop.h"
 #include "Camera.h"
 #include "Collider.h"
+#include "JsonConfigHelper.h"
 #include "MathFunction.h"
 #include "Player.h"
 #include "Scene.h"
@@ -10,12 +11,66 @@
 
 using namespace F9Engine;
 
+namespace {
+
+void ReadVec3(const JsonManager::json &obj, const char *key, Vector3 &out) {
+  if (obj.contains(key) && obj[key].is_array() && obj[key].size() >= 3) {
+    out.x = obj[key][0].get<float>();
+    out.y = obj[key][1].get<float>();
+    out.z = obj[key][2].get<float>();
+  }
+}
+
+void ReadVec4(const JsonManager::json &obj, const char *key, Vector4 &out) {
+  if (obj.contains(key) && obj[key].is_array() && obj[key].size() >= 4) {
+    out.x = obj[key][0].get<float>();
+    out.y = obj[key][1].get<float>();
+    out.z = obj[key][2].get<float>();
+    out.w = obj[key][3].get<float>();
+  }
+}
+
+} // namespace
+
 DisposableWeaponDrop::DisposableWeaponDrop() = default;
 DisposableWeaponDrop::~DisposableWeaponDrop() = default;
 
 void DisposableWeaponDrop::Initialize(PlayerDisposableWeaponType type, int ammo,
                                       const Vector3 &worldPos, Scene *scene,
                                       Camera *camera) {
+  Vector4 mgColor = {0.95f, 0.55f, 0.15f, 1.0f};
+  Vector4 rpColor = {1.0f, 0.25f, 0.12f, 1.0f};
+  JsonConfigHelper::LoadConfig(
+      "DisposableWeaponConfig", "resources/config/disposable_weapon.json",
+      "DisposableWeaponDrop", [&](const JsonManager::json &root) {
+        JsonConfigHelper::ReadSection(
+            root, "machineGun",
+            [&](const JsonManager::json &s) { ReadVec4(s, "color", mgColor); });
+        JsonConfigHelper::ReadSection(
+            root, "rocketPunch",
+            [&](const JsonManager::json &s) { ReadVec4(s, "color", rpColor); });
+        JsonConfigHelper::ReadSection(
+            root, "drop", [this](const JsonManager::json &s) {
+              JsonConfigHelper::ReadValue(s, "popupVelocityY", popupVelocityY_);
+              JsonConfigHelper::ReadValue(s, "radius", radius_);
+              JsonConfigHelper::ReadValue(s, "heightOffset", heightOffset_);
+              JsonConfigHelper::ReadValue(s, "gravity", gravity_);
+              JsonConfigHelper::ReadValue(s, "rotateSpeed", rotateSpeed_);
+              JsonConfigHelper::ReadValue(s, "bobbingSpeed", bobbingSpeed_);
+              JsonConfigHelper::ReadValue(s, "bobbingHeight", bobbingHeight_);
+              JsonConfigHelper::ReadValue(s, "collectAnimDuration",
+                                          collectAnimDuration_);
+              JsonConfigHelper::ReadValue(s, "collectRiseSpeed",
+                                          collectRiseSpeed_);
+              JsonConfigHelper::ReadValue(s, "collectRotateMult",
+                                          collectRotateMult_);
+              JsonConfigHelper::ReadValue(s, "despawnMinY", despawnMinY_);
+              JsonConfigHelper::ReadValue(s, "tiltPitch", tiltPitch_);
+              ReadVec3(s, "machineGunScale", machineGunScale_);
+              ReadVec3(s, "rocketPunchScale", rocketPunchScale_);
+            });
+      });
+
   weaponType_ = type;
   ammo_ = (std::max)(1, ammo);
   scene_ = scene;
@@ -23,7 +78,7 @@ void DisposableWeaponDrop::Initialize(PlayerDisposableWeaponType type, int ammo,
   position_ = worldPos;
   basePosition_ = worldPos;
   // 撃破位置から上方向へ軽くポップアップして着地させる
-  velocity_ = {0.0f, 6.5f, 0.0f};
+  velocity_ = {0.0f, popupVelocityY_, 0.0f};
   isGrounded_ = false;
   isCollected_ = false;
   isDead_ = false;
@@ -36,15 +91,15 @@ void DisposableWeaponDrop::Initialize(PlayerDisposableWeaponType type, int ammo,
   object_->SetTexture("resources/white.png");
   object_->SetEnableLighting(true);
   if (weaponType_ == PlayerDisposableWeaponType::RocketPunchMissile) {
-    baseScale_ = {0.42f, 0.42f, 0.78f};
-    object_->SetModelColor({1.0f, 0.25f, 0.12f, 1.0f});
+    baseScale_ = rocketPunchScale_;
+    object_->SetModelColor(rpColor);
   } else {
-    baseScale_ = {0.26f, 0.29f, 0.78f};
-    object_->SetModelColor({0.95f, 0.55f, 0.15f, 1.0f});
+    baseScale_ = machineGunScale_;
+    object_->SetModelColor(mgColor);
   }
   object_->SetScale(baseScale_);
   object_->SetTranslate(position_);
-  object_->SetRotate({0.25f, currentRotationY_, 0.0f});
+  object_->SetRotate({tiltPitch_, currentRotationY_, 0.0f});
   if (camera) {
     object_->SetCamera(camera);
   }
@@ -130,14 +185,14 @@ void DisposableWeaponDrop::Update(float deltaTime) {
       return;
     }
 
-    position_.y += 3.5f * deltaTime;
-    currentRotationY_ += rotateSpeed_ * 4.0f * deltaTime;
+    position_.y += collectRiseSpeed_ * deltaTime;
+    currentRotationY_ += rotateSpeed_ * collectRotateMult_ * deltaTime;
     float scaleFactor = (std::max)(0.0f, 1.0f - progress);
 
     if (object_) {
       object_->SetScale({baseScale_.x * scaleFactor, baseScale_.y * scaleFactor,
                          baseScale_.z * scaleFactor});
-      object_->SetRotate({0.25f, currentRotationY_, 0.0f});
+      object_->SetRotate({tiltPitch_, currentRotationY_, 0.0f});
       object_->SetTranslate(position_);
       object_->Update();
     }
@@ -161,7 +216,7 @@ void DisposableWeaponDrop::Update(float deltaTime) {
     }
 
     // 奈落へ落ちた場合は自動消滅
-    if (position_.y < -15.0f) {
+    if (position_.y < despawnMinY_) {
       isDead_ = true;
       return;
     }
@@ -175,7 +230,7 @@ void DisposableWeaponDrop::Update(float deltaTime) {
 
   if (object_) {
     object_->SetTranslate(position_);
-    object_->SetRotate({0.25f, currentRotationY_, 0.0f});
+    object_->SetRotate({tiltPitch_, currentRotationY_, 0.0f});
     object_->Update();
   }
 

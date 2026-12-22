@@ -20,6 +20,7 @@ struct PlayerConfig {
     float dashSpeed = 15.0f;              // ダッシュ走り速度 (m/s)
     float gravity = -50.0f;               // 重力加速度 (m/s^2)
     float jumpAcceleration = 17.0f;       // ジャンプ初速度 (従来24.0の半分の高さ)
+    float airJumpVelocityMultiplier = 0.92f; // 2段ジャンプ初速倍率
     float coyoteDuration = 0.12f;         // 崖落ち後ジャンプ猶予時間 (秒)
     float jumpBufferDuration = 0.15f;     // 着地前ジャンプ先行入力猶予時間 (秒)
     float maxSlopeCos = 0.65f;            // 登れる最大傾斜（cos約49度）
@@ -33,10 +34,17 @@ struct PlayerConfig {
   } movement;
 
   struct Combat {
+    int maxHitPoints = 6;                  // プレイヤー最大HP
     float hitInvincibilityDuration = 1.5f; // 被弾後の無敵時間 (秒)
+    float meleeHitInvincibilityDuration = 0.30f; // 近接攻撃ヒット時の無敵余韻 (秒)
     float knockbackDuration = 0.25f;       // ノックバック持続時間 (秒)
     float knockbackSpeed = 7.0f;           // ノックバック初速 (m/s)
     float knockbackJumpForce = 6.0f;       // ノックバック時の跳ね上げ初速 (m/s)
+    float nearEnemyDodgeSlowRadius = 4.5f; // 近接回避スロー検知半径 (m)
+    float dodgeSlowDuration = 0.65f;       // 近接回避スロー持続時間 (秒)
+    float dodgeSlowTimeScale = 0.32f;      // 近接回避スロー時のタイムスケール
+    float dodgeSlowFadeIn = 0.30f;         // 近接回避スローフェードイン時間 (秒)
+    float dodgeSlowFadeOut = 0.55f;        // 近接回避スローフェードアウト時間 (秒)
   } combat;
 
   struct Juice {
@@ -44,6 +52,11 @@ struct PlayerConfig {
     float jumpStretchDuration = 0.22f;    // ジャンプ伸縮時間 (秒)
     float landSquashIntensityMax = 0.32f; // 着地時最大縦潰れ量 (0.68倍)
     float landSquashDuration = 0.25f;     // 着地伸縮時間 (秒)
+    float landSquashMinFallSpeed = 1.2f;  // 着地スクワッシュ発生最小落下速度 (m/s)
+    float landSquashSpeedDivisor = 12.0f; // 着地スクワッシュ強度計算の除数
+    float landStaggerSpeedDivisor = 16.0f;// 着地怯み係数計算の除数
+    float landShakeDuration = 0.08f;      // 着地カメラシェイク時間 (秒)
+    float landShakeIntensity = 0.35f;     // 着地カメラシェイク基本強度
   } juice;
 
   struct ColliderConfig {
@@ -125,6 +138,8 @@ struct PlayerConfig {
     float heatPerShot = 0.08f;      // 1発あたりの発熱量
     float heatCoolRate = 0.35f;     // 通常時の冷却速度 (/秒)
     float overheatCoolRate = 0.45f; // オーバーヒート時のクールダウン速度 (/秒)
+    float shootSlowdownDuration = 0.14f; // 射撃姿勢持続時間 (秒)
+    float shootRecoilDuration = 0.08f;   // 射撃リコイル演出時間 (秒)
   } rapidFire;
 
   struct DropThrough {
@@ -149,9 +164,15 @@ struct PlayerConfig {
     float triggerDistance = 1.35f;     // 急接近から近接打撃へ移行する距離 (m)
     float cursorBaseSize = 42.0f;      // ロックオンカーソル基本サイズ (px)
   } lockOn;
+
+  struct InputConfig {
+    float stickDeadzone = 0.20f;             // 左スティック移動デッドゾーン閾値
+    float dropThroughStickThreshold = -0.50f;// すり抜け足場降下の下スティック閾値
+  } input;
 };
 
 bool LoadPlayerConfig(PlayerConfig &config,
                       const std::string &filePath = "resources/config/player.json");
 bool SavePlayerConfig(const PlayerConfig &config,
                       const std::string &filePath = "resources/config/player.json");
+float GetPlayerInputStickDeadzone();

@@ -69,4 +69,11 @@ private:
   bool isDead_ = false;
   float collectAnimTimer_ = 0.0f;
   float collectAnimDuration_ = 0.28f;
+  float popupVelocityY_ = 6.5f;
+  float collectRiseSpeed_ = 3.5f;
+  float collectRotateMult_ = 4.0f;
+  float despawnMinY_ = -15.0f;
+  float tiltPitch_ = 0.25f;
+  F9Engine::Vector3 machineGunScale_ = {0.26f, 0.29f, 0.78f};
+  F9Engine::Vector3 rocketPunchScale_ = {0.42f, 0.42f, 0.78f};
 };

@@ -114,6 +114,7 @@ void Player::Initialize() {
   object_->Update();
 
   lastGroundY_ = worldY_ - config_.collider.heightOffset;
+  hitPoints_ = Gauge<int32_t>((std::max)(1, config_.combat.maxHitPoints));
   hitPoints_.Recover(hitPoints_.GetMax());
 
   hitSE_ = Audio::GetInstance()->LoadAudio(config_.paths.hitSE);
@@ -481,7 +482,8 @@ bool Player::TryExecuteBufferedJump() {
     // 2段ジャンプ実行！
     airJumpCount_++;
     jumpStartY_ = worldY_;
-    velocity_.y = config_.movement.jumpAcceleration * legSpec.jumpMult * 0.92f;
+    velocity_.y = config_.movement.jumpAcceleration * legSpec.jumpMult *
+                  config_.movement.airJumpVelocityMultiplier;
     isJumping_ = true;
     jumpBufferTimer_ = 0.0f;
     TriggerSquashStretch(config_.juice.jumpStretchIntensity,
@@ -502,7 +504,7 @@ bool Player::TryExecuteBufferedJump() {
     XINPUT_STATE state;
     if (input->GetJoyStick(0, state)) {
       float rawY = (float)state.Gamepad.sThumbLY / 32767.0f;
-      if (rawY < -0.5f) {
+      if (rawY < config_.input.dropThroughStickThreshold) {
         isDownPressed = true;
       }
     }
@@ -809,11 +811,12 @@ void Player::UpdateGravity() {
   // 3.
   // 着地（空中から地面に触れた瞬間）を検知してスクワッシュ（縦潰れ）＆着地怯みを発動！
   if (!wasGrounded_ && isGrounded_) {
-    const float kMinFallSpeed = 1.2f;
-    if (landingFallSpeed_ >= kMinFallSpeed) {
+    const float minFallSpeed = config_.juice.landSquashMinFallSpeed;
+    if (landingFallSpeed_ >= minFallSpeed) {
       // 落下速度が大きいほど潰れを強くする（最大1.0）
+      const float squashDiv = (std::max)(0.001f, config_.juice.landSquashSpeedDivisor);
       float speedFactor =
-          std::clamp((landingFallSpeed_ - kMinFallSpeed) / 12.0f, 0.35f, 1.0f);
+          std::clamp((landingFallSpeed_ - minFallSpeed) / squashDiv, 0.35f, 1.0f);
       float squashIntensity =
           -config_.juice.landSquashIntensityMax * speedFactor;
       TriggerSquashStretch(squashIntensity, config_.juice.landSquashDuration);
@@ -821,15 +824,18 @@ void Player::UpdateGravity() {
 
     // 重量級メカの着地怯み（硬直・ブレーキ・カメラ微振動）
     if (landingFallSpeed_ >= config_.movement.landingStaggerMinFallSpeed) {
+      const float staggerDiv = (std::max)(0.001f, config_.juice.landStaggerSpeedDivisor);
       float staggerFactor = std::clamp(
           (landingFallSpeed_ - config_.movement.landingStaggerMinFallSpeed) /
-              16.0f,
+              staggerDiv,
           0.6f, 1.25f);
       landingRecoveryTimer_ =
           config_.movement.landingStaggerDuration * staggerFactor;
       isDashing_ = false;
       if (scene_) {
-        scene_->RequestCameraShake(0.08f, 0.35f * staggerFactor);
+        scene_->RequestCameraShake(
+            config_.juice.landShakeDuration,
+            config_.juice.landShakeIntensity * staggerFactor);
       }
     }
   }
@@ -1801,7 +1807,7 @@ void Player::OnAttackHit(GameObject *target) {
   velocity_.z = 0.0f;
 
   // 近接攻撃ヒット時は無敵余韻を付与（ヒットボックス自体は打撃フェーズ終了まで表示・維持する）
-  TriggerInvincibility(0.3f);
+  TriggerInvincibility(config_.combat.meleeHitInvincibilityDuration);
 
   // ロックオン近接がヒットした際、接近範囲(rushMaxRange)内に別の生存中の敵がいればスロー発動＆次の敵へロックオン
   if (isDashAttackActive_ || IsLockOnActive()) {
@@ -1898,8 +1904,8 @@ void Player::ResetShootCooldown() {
   const MainWeaponSpec &wSpec =
       PlayerCustomizeManager::GetInstance()->GetCurrentMainWeapon();
   shootCooldownTimer_ = wSpec.fireInterval;
-  shootSlowdownTimer_ = 0.14f;
-  shootRecoilTimer_ = 0.08f;
+  shootSlowdownTimer_ = config_.rapidFire.shootSlowdownDuration;
+  shootRecoilTimer_ = config_.rapidFire.shootRecoilDuration;
 
   shootHeat_ += wSpec.heatPerShot;
   if (shootHeat_ >= config_.rapidFire.maxHeat) {
@@ -1969,7 +1975,8 @@ void Player::TryTriggerNearEnemyDodgeSlow() {
   }
 
   const Vector3 myPos = GetWorldPosition();
-  constexpr float kNearEnemyRadiusSq = 4.5f * 4.5f;
+  const float nearEnemyRadius = config_.combat.nearEnemyDodgeSlowRadius;
+  const float nearEnemyRadiusSq = nearEnemyRadius * nearEnemyRadius;
   for (const std::unique_ptr<Enemy> &enemyPtr : gameScene->GetEnemies()) {
     Enemy *enemy = enemyPtr.get();
     if (!enemy || enemy->IsDead()) {
@@ -1977,8 +1984,11 @@ void Player::TryTriggerNearEnemyDodgeSlow() {
     }
     Vector3 diff = enemy->GetWorldPosition() - myPos;
     float distSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
-    if (distSq <= kNearEnemyRadiusSq) {
-      gameScene->TriggerSlowMotion(0.65f, 0.32f, 0.30f, 0.55f);
+    if (distSq <= nearEnemyRadiusSq) {
+      gameScene->TriggerSlowMotion(config_.combat.dodgeSlowDuration,
+                                   config_.combat.dodgeSlowTimeScale,
+                                   config_.combat.dodgeSlowFadeIn,
+                                   config_.combat.dodgeSlowFadeOut);
       break;
     }
   }

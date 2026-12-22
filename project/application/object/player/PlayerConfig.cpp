@@ -3,6 +3,12 @@
 
 using namespace F9Engine;
 
+namespace {
+float sCachedStickDeadzone = 0.20f;
+} // namespace
+
+float GetPlayerInputStickDeadzone() { return sCachedStickDeadzone; }
+
 bool LoadPlayerConfig(PlayerConfig &config, const std::string &filePath) {
   return JsonConfigHelper::LoadConfig(
       "PlayerConfig", filePath, "Player",
@@ -21,6 +27,7 @@ bool LoadPlayerConfig(PlayerConfig &config, const std::string &filePath) {
           JsonConfigHelper::ReadValue(jm, "dashSpeed", config.movement.dashSpeed);
           JsonConfigHelper::ReadValue(jm, "gravity", config.movement.gravity);
           JsonConfigHelper::ReadValue(jm, "jumpAcceleration", config.movement.jumpAcceleration);
+          JsonConfigHelper::ReadValue(jm, "airJumpVelocityMultiplier", config.movement.airJumpVelocityMultiplier);
           JsonConfigHelper::ReadValue(jm, "coyoteDuration", config.movement.coyoteDuration);
           JsonConfigHelper::ReadValue(jm, "jumpBufferDuration", config.movement.jumpBufferDuration);
           JsonConfigHelper::ReadValue(jm, "maxSlopeCos", config.movement.maxSlopeCos);
@@ -32,10 +39,17 @@ bool LoadPlayerConfig(PlayerConfig &config, const std::string &filePath) {
         });
 
         JsonConfigHelper::ReadSection(j, "combat", [&](const JsonManager::json &jc) {
+          JsonConfigHelper::ReadValue(jc, "maxHitPoints", config.combat.maxHitPoints);
           JsonConfigHelper::ReadValue(jc, "hitInvincibilityDuration", config.combat.hitInvincibilityDuration);
+          JsonConfigHelper::ReadValue(jc, "meleeHitInvincibilityDuration", config.combat.meleeHitInvincibilityDuration);
           JsonConfigHelper::ReadValue(jc, "knockbackDuration", config.combat.knockbackDuration);
           JsonConfigHelper::ReadValue(jc, "knockbackSpeed", config.combat.knockbackSpeed);
           JsonConfigHelper::ReadValue(jc, "knockbackJumpForce", config.combat.knockbackJumpForce);
+          JsonConfigHelper::ReadValue(jc, "nearEnemyDodgeSlowRadius", config.combat.nearEnemyDodgeSlowRadius);
+          JsonConfigHelper::ReadValue(jc, "dodgeSlowDuration", config.combat.dodgeSlowDuration);
+          JsonConfigHelper::ReadValue(jc, "dodgeSlowTimeScale", config.combat.dodgeSlowTimeScale);
+          JsonConfigHelper::ReadValue(jc, "dodgeSlowFadeIn", config.combat.dodgeSlowFadeIn);
+          JsonConfigHelper::ReadValue(jc, "dodgeSlowFadeOut", config.combat.dodgeSlowFadeOut);
         });
 
         JsonConfigHelper::ReadSection(j, "juice", [&](const JsonManager::json &jj) {
@@ -43,6 +57,11 @@ bool LoadPlayerConfig(PlayerConfig &config, const std::string &filePath) {
           JsonConfigHelper::ReadValue(jj, "jumpStretchDuration", config.juice.jumpStretchDuration);
           JsonConfigHelper::ReadValue(jj, "landSquashIntensityMax", config.juice.landSquashIntensityMax);
           JsonConfigHelper::ReadValue(jj, "landSquashDuration", config.juice.landSquashDuration);
+          JsonConfigHelper::ReadValue(jj, "landSquashMinFallSpeed", config.juice.landSquashMinFallSpeed);
+          JsonConfigHelper::ReadValue(jj, "landSquashSpeedDivisor", config.juice.landSquashSpeedDivisor);
+          JsonConfigHelper::ReadValue(jj, "landStaggerSpeedDivisor", config.juice.landStaggerSpeedDivisor);
+          JsonConfigHelper::ReadValue(jj, "landShakeDuration", config.juice.landShakeDuration);
+          JsonConfigHelper::ReadValue(jj, "landShakeIntensity", config.juice.landShakeIntensity);
         });
 
         JsonConfigHelper::ReadSection(j, "collider", [&](const JsonManager::json &jc) {
@@ -76,6 +95,13 @@ bool LoadPlayerConfig(PlayerConfig &config, const std::string &filePath) {
           JsonConfigHelper::ReadValue(js, "duration", config.slide.duration);
           JsonConfigHelper::ReadValue(js, "initialSpeed", config.slide.initialSpeed);
           JsonConfigHelper::ReadValue(js, "invincibilityAfter", config.slide.invincibilityAfter);
+        });
+
+        JsonConfigHelper::ReadSection(j, "backStep", [&](const JsonManager::json &jb) {
+          JsonConfigHelper::ReadValue(jb, "duration", config.backStep.duration);
+          JsonConfigHelper::ReadValue(jb, "initialSpeed", config.backStep.initialSpeed);
+          JsonConfigHelper::ReadValue(jb, "jumpForce", config.backStep.jumpForce);
+          JsonConfigHelper::ReadValue(jb, "invincibilityAfter", config.backStep.invincibilityAfter);
         });
 
         JsonConfigHelper::ReadSection(j, "hover", [&](const JsonManager::json &jh) {
@@ -128,12 +154,39 @@ bool LoadPlayerConfig(PlayerConfig &config, const std::string &filePath) {
           JsonConfigHelper::ReadValue(jrf, "heatPerShot", config.rapidFire.heatPerShot);
           JsonConfigHelper::ReadValue(jrf, "heatCoolRate", config.rapidFire.heatCoolRate);
           JsonConfigHelper::ReadValue(jrf, "overheatCoolRate", config.rapidFire.overheatCoolRate);
+          JsonConfigHelper::ReadValue(jrf, "shootSlowdownDuration", config.rapidFire.shootSlowdownDuration);
+          JsonConfigHelper::ReadValue(jrf, "shootRecoilDuration", config.rapidFire.shootRecoilDuration);
         });
 
         JsonConfigHelper::ReadSection(j, "dropThrough", [&](const JsonManager::json &jd) {
           JsonConfigHelper::ReadValue(jd, "duration", config.dropThrough.duration);
           JsonConfigHelper::ReadValue(jd, "downVelocity", config.dropThrough.downVelocity);
         });
+
+        JsonConfigHelper::ReadSection(j, "wallJump", [&](const JsonManager::json &jw) {
+          JsonConfigHelper::ReadValue(jw, "wallCheckMargin", config.wallJump.wallCheckMargin);
+          JsonConfigHelper::ReadValue(jw, "wallSlideMaxFallSpeed", config.wallJump.wallSlideMaxFallSpeed);
+          JsonConfigHelper::ReadValue(jw, "kickUpSpeed", config.wallJump.kickUpSpeed);
+          JsonConfigHelper::ReadValue(jw, "kickHorizontalSpeed", config.wallJump.kickHorizontalSpeed);
+          JsonConfigHelper::ReadValue(jw, "controlLockDuration", config.wallJump.controlLockDuration);
+        });
+
+        JsonConfigHelper::ReadSection(j, "lockOn", [&](const JsonManager::json &jl) {
+          JsonConfigHelper::ReadValue(jl, "maxRange", config.lockOn.maxRange);
+          JsonConfigHelper::ReadValue(jl, "cameraNdcMargin", config.lockOn.cameraNdcMargin);
+          JsonConfigHelper::ReadValue(jl, "rushSpeed", config.lockOn.rushSpeed);
+          JsonConfigHelper::ReadValue(jl, "rushMaxDuration", config.lockOn.rushMaxDuration);
+          JsonConfigHelper::ReadValue(jl, "rushMaxRange", config.lockOn.rushMaxRange);
+          JsonConfigHelper::ReadValue(jl, "triggerDistance", config.lockOn.triggerDistance);
+          JsonConfigHelper::ReadValue(jl, "cursorBaseSize", config.lockOn.cursorBaseSize);
+        });
+
+        JsonConfigHelper::ReadSection(j, "input", [&](const JsonManager::json &ji) {
+          JsonConfigHelper::ReadValue(ji, "stickDeadzone", config.input.stickDeadzone);
+          JsonConfigHelper::ReadValue(ji, "dropThroughStickThreshold", config.input.dropThroughStickThreshold);
+        });
+
+        sCachedStickDeadzone = config.input.stickDeadzone;
       });
 }
 
@@ -152,6 +205,7 @@ bool SavePlayerConfig(const PlayerConfig &config, const std::string &filePath) {
             {"dashSpeed", config.movement.dashSpeed},
             {"gravity", config.movement.gravity},
             {"jumpAcceleration", config.movement.jumpAcceleration},
+            {"airJumpVelocityMultiplier", config.movement.airJumpVelocityMultiplier},
             {"coyoteDuration", config.movement.coyoteDuration},
             {"jumpBufferDuration", config.movement.jumpBufferDuration},
             {"maxSlopeCos", config.movement.maxSlopeCos},
@@ -162,16 +216,28 @@ bool SavePlayerConfig(const PlayerConfig &config, const std::string &filePath) {
             {"landingSpeedMultiplier", config.movement.landingSpeedMultiplier}};
 
         j["combat"] = {
+            {"maxHitPoints", config.combat.maxHitPoints},
             {"hitInvincibilityDuration", config.combat.hitInvincibilityDuration},
+            {"meleeHitInvincibilityDuration", config.combat.meleeHitInvincibilityDuration},
             {"knockbackDuration", config.combat.knockbackDuration},
             {"knockbackSpeed", config.combat.knockbackSpeed},
-            {"knockbackJumpForce", config.combat.knockbackJumpForce}};
+            {"knockbackJumpForce", config.combat.knockbackJumpForce},
+            {"nearEnemyDodgeSlowRadius", config.combat.nearEnemyDodgeSlowRadius},
+            {"dodgeSlowDuration", config.combat.dodgeSlowDuration},
+            {"dodgeSlowTimeScale", config.combat.dodgeSlowTimeScale},
+            {"dodgeSlowFadeIn", config.combat.dodgeSlowFadeIn},
+            {"dodgeSlowFadeOut", config.combat.dodgeSlowFadeOut}};
 
         j["juice"] = {
             {"jumpStretchIntensity", config.juice.jumpStretchIntensity},
             {"jumpStretchDuration", config.juice.jumpStretchDuration},
             {"landSquashIntensityMax", config.juice.landSquashIntensityMax},
-            {"landSquashDuration", config.juice.landSquashDuration}};
+            {"landSquashDuration", config.juice.landSquashDuration},
+            {"landSquashMinFallSpeed", config.juice.landSquashMinFallSpeed},
+            {"landSquashSpeedDivisor", config.juice.landSquashSpeedDivisor},
+            {"landStaggerSpeedDivisor", config.juice.landStaggerSpeedDivisor},
+            {"landShakeDuration", config.juice.landShakeDuration},
+            {"landShakeIntensity", config.juice.landShakeIntensity}};
 
         j["collider"] = {
             {"radius", config.collider.radius},
@@ -195,6 +261,11 @@ bool SavePlayerConfig(const PlayerConfig &config, const std::string &filePath) {
         j["slide"] = {{"duration", config.slide.duration},
                       {"initialSpeed", config.slide.initialSpeed},
                       {"invincibilityAfter", config.slide.invincibilityAfter}};
+
+        j["backStep"] = {{"duration", config.backStep.duration},
+                         {"initialSpeed", config.backStep.initialSpeed},
+                         {"jumpForce", config.backStep.jumpForce},
+                         {"invincibilityAfter", config.backStep.invincibilityAfter}};
 
         j["hover"] = {{"maxDuration", config.hover.maxDuration},
                       {"ascendSpeed", config.hover.ascendSpeed},
@@ -236,9 +307,28 @@ bool SavePlayerConfig(const PlayerConfig &config, const std::string &filePath) {
                           {"maxHeat", config.rapidFire.maxHeat},
                           {"heatPerShot", config.rapidFire.heatPerShot},
                           {"heatCoolRate", config.rapidFire.heatCoolRate},
-                          {"overheatCoolRate", config.rapidFire.overheatCoolRate}};
+                          {"overheatCoolRate", config.rapidFire.overheatCoolRate},
+                          {"shootSlowdownDuration", config.rapidFire.shootSlowdownDuration},
+                          {"shootRecoilDuration", config.rapidFire.shootRecoilDuration}};
 
         j["dropThrough"] = {{"duration", config.dropThrough.duration},
                             {"downVelocity", config.dropThrough.downVelocity}};
+
+        j["wallJump"] = {{"wallCheckMargin", config.wallJump.wallCheckMargin},
+                         {"wallSlideMaxFallSpeed", config.wallJump.wallSlideMaxFallSpeed},
+                         {"kickUpSpeed", config.wallJump.kickUpSpeed},
+                         {"kickHorizontalSpeed", config.wallJump.kickHorizontalSpeed},
+                         {"controlLockDuration", config.wallJump.controlLockDuration}};
+
+        j["lockOn"] = {{"maxRange", config.lockOn.maxRange},
+                       {"cameraNdcMargin", config.lockOn.cameraNdcMargin},
+                       {"rushSpeed", config.lockOn.rushSpeed},
+                       {"rushMaxDuration", config.lockOn.rushMaxDuration},
+                       {"rushMaxRange", config.lockOn.rushMaxRange},
+                       {"triggerDistance", config.lockOn.triggerDistance},
+                       {"cursorBaseSize", config.lockOn.cursorBaseSize}};
+
+        j["input"] = {{"stickDeadzone", config.input.stickDeadzone},
+                      {"dropThroughStickThreshold", config.input.dropThroughStickThreshold}};
       });
 }

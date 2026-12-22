@@ -1,6 +1,7 @@
 #include "PlayerDisposableWeapon.h"
 #include "Enemy.h"
 #include "GameScene.h"
+#include "JsonConfigHelper.h"
 #include "MathFunction.h"
 #include "Player.h"
 #include "Projectile.h"
@@ -11,22 +12,103 @@
 
 using namespace F9Engine;
 
+namespace {
+
+void ReadVec3(const JsonManager::json &obj, const char *key, Vector3 &out) {
+  if (obj.contains(key) && obj[key].is_array() && obj[key].size() >= 3) {
+    out.x = obj[key][0].get<float>();
+    out.y = obj[key][1].get<float>();
+    out.z = obj[key][2].get<float>();
+  }
+}
+
+void ReadVec4(const JsonManager::json &obj, const char *key, Vector4 &out) {
+  if (obj.contains(key) && obj[key].is_array() && obj[key].size() >= 4) {
+    out.x = obj[key][0].get<float>();
+    out.y = obj[key][1].get<float>();
+    out.z = obj[key][2].get<float>();
+    out.w = obj[key][3].get<float>();
+  }
+}
+
+} // namespace
+
+void PlayerDisposableWeapon::LoadConfig(const std::string &filePath) {
+  JsonConfigHelper::LoadConfig(
+      "DisposableWeaponConfig", filePath, "PlayerDisposableWeapon",
+      [this](const JsonManager::json &root) {
+        JsonConfigHelper::ReadSection(
+            root, "machineGun", [this](const JsonManager::json &s) {
+              JsonConfigHelper::ReadValue(s, "defaultAmmo", config_.mgDefaultAmmo);
+              ReadVec3(s, "scale", config_.mgScale);
+              ReadVec4(s, "color", config_.mgColor);
+              JsonConfigHelper::ReadValue(s, "fireIntervalMult", config_.mgFireIntervalMult);
+              JsonConfigHelper::ReadValue(s, "recoilDuration", config_.mgRecoilDuration);
+              JsonConfigHelper::ReadValue(s, "bulletSpeedMult", config_.mgBulletSpeedMult);
+              JsonConfigHelper::ReadValue(s, "muzzleOffsetDist", config_.mgMuzzleOffsetDist);
+              JsonConfigHelper::ReadValue(s, "spreadPhaseFactor", config_.mgSpreadPhaseFactor);
+              JsonConfigHelper::ReadValue(s, "spreadOffset", config_.mgSpreadOffset);
+              JsonConfigHelper::ReadValue(s, "squashIntensity", config_.mgSquashIntensity);
+              JsonConfigHelper::ReadValue(s, "squashDuration", config_.mgSquashDuration);
+            });
+
+        JsonConfigHelper::ReadSection(
+            root, "rocketPunch", [this](const JsonManager::json &s) {
+              ReadVec3(s, "scale", config_.rpScale);
+              ReadVec4(s, "color", config_.rpColor);
+              ReadVec3(s, "projectileScale", config_.rpProjectileScale);
+              JsonConfigHelper::ReadValue(s, "radius", config_.rpRadius);
+              JsonConfigHelper::ReadValue(s, "lifeTimer", config_.rpLifeTimer);
+              JsonConfigHelper::ReadValue(s, "damage", config_.rpDamage);
+              JsonConfigHelper::ReadValue(s, "damagePopup", config_.rpDamagePopup);
+              JsonConfigHelper::ReadValue(s, "homingMuzzleOffset", config_.rpHomingMuzzleOffset);
+              JsonConfigHelper::ReadValue(s, "speed3D", config_.rpSpeed3D);
+              JsonConfigHelper::ReadValue(s, "homingTurnRate", config_.rpHomingTurnRate);
+              JsonConfigHelper::ReadValue(s, "homingAccel", config_.rpHomingAccel);
+              JsonConfigHelper::ReadValue(s, "homingMaxSpeed", config_.rpHomingMaxSpeed);
+              JsonConfigHelper::ReadValue(s, "straightMuzzleDist", config_.rpStraightMuzzleDist);
+              JsonConfigHelper::ReadValue(s, "straightOffsetY", config_.rpStraightOffsetY);
+              JsonConfigHelper::ReadValue(s, "straightSpeed", config_.rpStraightSpeed);
+              JsonConfigHelper::ReadValue(s, "squashIntensity", config_.rpSquashIntensity);
+              JsonConfigHelper::ReadValue(s, "squashDuration", config_.rpSquashDuration);
+              JsonConfigHelper::ReadValue(s, "cameraShakeDuration", config_.rpCameraShakeDuration);
+              JsonConfigHelper::ReadValue(s, "cameraShakeIntensity", config_.rpCameraShakeIntensity);
+            });
+
+        JsonConfigHelper::ReadSection(
+            root, "discard", [this](const JsonManager::json &s) {
+              JsonConfigHelper::ReadValue(s, "backSpeed", config_.discardBackSpeed);
+              JsonConfigHelper::ReadValue(s, "upSpeed", config_.discardUpSpeed);
+              JsonConfigHelper::ReadValue(s, "gravity", config_.discardGravity);
+              ReadVec3(s, "angularVelocity", config_.discardAngularVel);
+              JsonConfigHelper::ReadValue(s, "duration", config_.discardDuration);
+              JsonConfigHelper::ReadValue(s, "discardAnimDuration", config_.discardAnimDuration);
+              JsonConfigHelper::ReadValue(s, "clearAnimDuration", config_.clearAnimDuration);
+            });
+      });
+}
+
 void PlayerDisposableWeapon::Initialize() {
+  LoadConfig();
+  state_.maxAmmo = config_.mgDefaultAmmo;
+  baseScale_ = config_.mgScale;
+  discarded_.duration = config_.discardDuration;
+
   weaponObject_ = std::make_unique<Object3d>();
   weaponObject_->Initialize();
   weaponObject_->SetModel("PlayerMachineGunBox");
   weaponObject_->SetTexture("resources/white.png");
   weaponObject_->SetEnableLighting(true);
-  weaponObject_->SetModelColor({0.95f, 0.55f, 0.15f, 1.0f});
-  weaponObject_->SetScale({0.17f, 0.19f, 0.52f});
+  weaponObject_->SetModelColor(config_.mgColor);
+  weaponObject_->SetScale(config_.mgScale);
 
   discardedObject_ = std::make_unique<Object3d>();
   discardedObject_->Initialize();
   discardedObject_->SetModel("PlayerMachineGunBox");
   discardedObject_->SetTexture("resources/white.png");
   discardedObject_->SetEnableLighting(true);
-  discardedObject_->SetModelColor({0.95f, 0.55f, 0.15f, 1.0f});
-  discardedObject_->SetScale({0.17f, 0.19f, 0.52f});
+  discardedObject_->SetModelColor(config_.mgColor);
+  discardedObject_->SetScale(config_.mgScale);
 }
 
 void PlayerDisposableWeapon::SetCamera(Camera *camera) {
@@ -54,19 +136,19 @@ void PlayerDisposableWeapon::Acquire(PlayerDisposableWeaponType type, int ammo) 
 
   if (weaponObject_) {
     if (type == PlayerDisposableWeaponType::MachineGun) {
-      baseScale_ = {0.17f, 0.19f, 0.52f};
-      weaponObject_->SetModelColor({0.95f, 0.55f, 0.15f, 1.0f});
+      baseScale_ = config_.mgScale;
+      weaponObject_->SetModelColor(config_.mgColor);
       weaponObject_->SetScale(baseScale_);
     } else if (type == PlayerDisposableWeaponType::RocketPunchMissile) {
-      baseScale_ = {0.30f, 0.30f, 0.56f};
-      weaponObject_->SetModelColor({1.0f, 0.25f, 0.12f, 1.0f});
+      baseScale_ = config_.rpScale;
+      weaponObject_->SetModelColor(config_.rpColor);
       weaponObject_->SetScale(baseScale_);
     }
   }
 }
 
 void PlayerDisposableWeapon::ClearWithoutDiscard() {
-  discardAnimTimer_ = 0.22f;
+  discardAnimTimer_ = config_.clearAnimDuration;
   acquireAnimTimer_ = 0.0f;
   state_.type = PlayerDisposableWeaponType::None;
   state_.ammo = 0;
@@ -97,18 +179,20 @@ void PlayerDisposableWeapon::Discard(const Player &owner,
   forward = (fLen > 1e-4f) ? (forward / fLen) : Vector3{0.0f, 0.0f, 1.0f};
   Vector3 backDir = {-forward.x, 0.0f, -forward.z};
 
-  discarded_.velocity = backDir * 4.5f + Vector3{0.0f, 5.5f, 0.0f};
+  discarded_.velocity = backDir * config_.discardBackSpeed +
+                        Vector3{0.0f, config_.discardUpSpeed, 0.0f};
   discarded_.rotate = {leftHandAnim.rotate.x, currentAngle,
                        leftHandAnim.rotate.z};
-  discarded_.angularVel = {9.0f, 5.5f, -7.0f};
+  discarded_.angularVel = config_.discardAngularVel;
+  discarded_.duration = config_.discardDuration;
 
   discarded_.baseScale = baseScale_;
 
   if (discardedObject_) {
     Vector4 discardColor =
         (state_.type == PlayerDisposableWeaponType::RocketPunchMissile)
-            ? Vector4{1.0f, 0.25f, 0.12f, 1.0f}
-            : Vector4{0.95f, 0.55f, 0.15f, 1.0f};
+            ? config_.rpColor
+            : config_.mgColor;
     discardedObject_->SetModelColor(discardColor);
     discardedObject_->SetTranslate(discarded_.position);
     discardedObject_->SetRotate(discarded_.rotate);
@@ -116,7 +200,7 @@ void PlayerDisposableWeapon::Discard(const Player &owner,
     discardedObject_->Update();
   }
 
-  discardAnimTimer_ = 0.28f;
+  discardAnimTimer_ = config_.discardAnimDuration;
   acquireAnimTimer_ = 0.0f;
 
   state_.type = PlayerDisposableWeaponType::None;
@@ -140,34 +224,38 @@ void PlayerDisposableWeapon::Use(Player &owner,
   }
 
   if (state_.type == PlayerDisposableWeaponType::MachineGun) {
-    state_.fireCooldown = rfConfig.fireInterval * 0.85f;
-    state_.recoilTimer = 0.08f;
+    state_.fireCooldown = rfConfig.fireInterval * config_.mgFireIntervalMult;
+    state_.recoilTimer = config_.mgRecoilDuration;
     state_.shotCount++;
 
     owner.PlayHitSE();
     if (!owner.IsLandingStaggered()) {
-      owner.TriggerSquashStretch(-0.04f, 0.05f);
+      owner.TriggerSquashStretch(config_.mgSquashIntensity,
+                                 config_.mgSquashDuration);
     }
 
     float spreadPattern =
-        std::sin(static_cast<float>(state_.shotCount) * 2.7f) *
+        std::sin(static_cast<float>(state_.shotCount) *
+                 config_.mgSpreadPhaseFactor) *
             rfConfig.bulletSpreadY +
-        0.015f;
+        config_.mgSpreadOffset;
     Vector2 finalDir = {static_cast<float>(owner.GetMoveDirection()),
                         spreadPattern};
     finalDir = Normalize(finalDir);
 
     float startProgress = owner.GetRailProgress();
     if (const RailPath *rail = owner.GetRailPath()) {
-      float muzzleDist = owner.GetCurrentDistance() +
-                         static_cast<float>(owner.GetMoveDirection()) * 0.65f;
+      float muzzleDist =
+          owner.GetCurrentDistance() +
+          static_cast<float>(owner.GetMoveDirection()) *
+              config_.mgMuzzleOffsetDist;
       startProgress = rail->GetTFromDistance(muzzleDist);
     }
 
     Projectile::ProjectileSpawnParam param;
     param.position = {startProgress, owner.GetWorldY()};
     param.direction = finalDir;
-    param.speed = rfConfig.bulletSpeed * 1.05f;
+    param.speed = rfConfig.bulletSpeed * config_.mgBulletSpeedMult;
     gameScene->AddProjectile(param, Projectile::ProjectileOwner::Player);
 
     state_.ammo--;
@@ -195,49 +283,54 @@ void PlayerDisposableWeapon::Use(Player &owner,
     Projectile::ProjectileSpawnParam param;
     param.useCustomParams = true;
     param.modelPath = "PlayerMachineGunBox";
-    param.scale = {0.38f, 0.38f, 0.72f};
-    param.radius = 0.55f;
-    param.lifeTimer = 180;
+    param.scale = config_.rpProjectileScale;
+    param.radius = config_.rpRadius;
+    param.lifeTimer = config_.rpLifeTimer;
     param.gravity = 0.0f;
     param.drag = 1.0f;
-    param.color = {1.0f, 0.25f, 0.12f, 1.0f};
-    param.damage = 4;
-    param.damagePopup = 100;
+    param.color = config_.rpColor;
+    param.damage = config_.rpDamage;
+    param.damagePopup = config_.rpDamagePopup;
     param.isRocketPunch = true;
 
     if (lockTarget != nullptr) {
       // ロックオン中：レールに縛られない3Dフリー移動＋3Dホーミング（レール外の敵にも対応）
       param.useFree3DMove = true;
-      param.worldStartPos = muzzleWorldPos + forward3D * 0.45f;
+      param.worldStartPos =
+          muzzleWorldPos + forward3D * config_.rpHomingMuzzleOffset;
       param.initialDirection3D = forward3D;
-      param.speed3D = 0.38f;
+      param.speed3D = config_.rpSpeed3D;
       param.isHoming = true;
       param.homingTarget = lockTarget;
-      param.homingTurnRate = 0.14f;
-      param.homingAccel = 0.015f;
-      param.homingMaxSpeed = 0.72f;
+      param.homingTurnRate = config_.rpHomingTurnRate;
+      param.homingAccel = config_.rpHomingAccel;
+      param.homingMaxSpeed = config_.rpHomingMaxSpeed;
     } else {
       // 非ロックオン時：レールに沿って前方へ真っ直ぐ飛翔
       float startProgress = owner.GetRailProgress();
       if (const RailPath *rail = owner.GetRailPath()) {
         float muzzleDist =
             owner.GetCurrentDistance() +
-            static_cast<float>(owner.GetMoveDirection()) * 0.75f;
+            static_cast<float>(owner.GetMoveDirection()) *
+                config_.rpStraightMuzzleDist;
         startProgress = rail->GetTFromDistance(muzzleDist);
       }
       param.useFree3DMove = false;
-      param.position = {startProgress, owner.GetWorldY() + 0.15f};
+      param.position = {startProgress,
+                        owner.GetWorldY() + config_.rpStraightOffsetY};
       param.direction = {static_cast<float>(owner.GetMoveDirection()), 0.0f};
-      param.speed = 0.50f;
+      param.speed = config_.rpStraightSpeed;
     }
 
     gameScene->AddProjectile(param, Projectile::ProjectileOwner::Player);
 
     owner.PlayHitSE();
     if (!owner.IsLandingStaggered()) {
-      owner.TriggerSquashStretch(-0.10f, 0.14f);
+      owner.TriggerSquashStretch(config_.rpSquashIntensity,
+                                 config_.rpSquashDuration);
     }
-    gameScene->RequestCameraShake(0.06f, 1.2f);
+    gameScene->RequestCameraShake(config_.rpCameraShakeDuration,
+                                  config_.rpCameraShakeIntensity);
 
     // 一発限り：拳本体がミサイルとして飛んだため、投げ捨て演出を出さず即座に装備解除
     ClearWithoutDiscard();
@@ -260,7 +353,7 @@ void PlayerDisposableWeapon::Update(float deltaTime) {
 
   if (discarded_.isActive) {
     discarded_.timer += deltaTime;
-    discarded_.velocity.y += -22.0f * deltaTime;
+    discarded_.velocity.y += config_.discardGravity * deltaTime;
     discarded_.position = discarded_.position + discarded_.velocity * deltaTime;
     discarded_.rotate = discarded_.rotate + discarded_.angularVel * deltaTime;
     if (discarded_.timer >= discarded_.duration) {
