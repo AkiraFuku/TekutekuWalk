@@ -1,0 +1,67 @@
+{
+  "audio": {
+    "initialBgmVolume": 0.8,
+    "initialSeVolume": 1.0,
+    "volumeStep": 0.1,
+    "selectSEVolume": 0.4,
+    "decideSEVolume": 0.6,
+    "cancelSEVolume": 0.5
+  },
+  "input": {
+    "stickThreshold": 0.55
+  },
+  "layout": {
+    "boardPos": [640.0, 360.0],
+    "boardOuterSize": [580.0, 470.0],
+    "boardInnerSize": [564.0, 454.0],
+    "headerPos": [640.0, 180.0],
+    "headerSize": [430.0, 58.0],
+    "titleSize": [420.0, 90.0],
+    "mainBtnSize": [340.0, 70.0],
+    "mainBtnPositions": [
+      [640.0, 255.0],
+      [640.0, 320.0],
+      [640.0, 385.0],
+      [640.0, 450.0]
+    ],
+    "optionsBtnPositions": [
+      [640.0, 290.0],
+      [640.0, 390.0]
+    ],
+    "soundBtnSize": [300.0, 65.0],
+    "soundBackBtnSize": [320.0, 65.0],
+    "soundBtnPositions": [
+      [515.0, 275.0],
+      [515.0, 350.0],
+      [640.0, 435.0]
+    ],
+    "volumeBarSize": [140.0, 16.0],
+    "volumeBarFillMaxWidth": 150.0,
+    "bgmBarPos": [680.0, 275.0],
+    "seBarPos": [680.0, 350.0]
+  },
+  "colors": {
+    "backdrop": [0.0, 0.0, 0.0, 0.65],
+    "boardOuter": [0.35, 0.22, 0.1, 0.98],
+    "boardInner": [0.13, 0.1, 0.08, 0.96],
+    "headerPlate": [0.78, 0.58, 0.26, 0.98],
+    "volumeBarBg": [0.25, 0.2, 0.15, 0.95],
+    "volumeBarFill": [0.96, 0.82, 0.25, 1.0],
+    "selectedItem": [1.0, 0.95, 0.45, 1.0],
+    "unselectedItem": [0.7, 0.7, 0.7, 0.8]
+  },
+  "animation": {
+    "itemPulseAmp": 0.05,
+    "itemPulseSpeed": 6.0,
+    "selectedScale": 1.08,
+    "unselectedScale": 0.95,
+    "starSize": 38.0,
+    "starPulseAmp": 0.12,
+    "starPulseSpeed": 8.0,
+    "starRotateSpeed": 3.0,
+    "mainCursorOffsetX": 175.0,
+    "soundCursorLeftOffsetX": 160.0,
+    "soundCursorRightOffsetX": 330.0,
+    "soundBackCursorOffsetX": 170.0
+  }
+}

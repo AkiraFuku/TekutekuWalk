@@ -3,6 +3,7 @@
 #include "Sprite.h"
 #include "Vector2.h"
 #include "Vector3.h"
+#include "Vector4.h"
 #include <memory>
 #include <queue>
 #include <string>
@@ -58,11 +59,14 @@ protected:
   ~DamagePopupManager() override = default;
 
 private:
-
+  void LoadConfig(const std::string &filePath = "resources/config/damage_popup.json");
   void Display();
 
-  static constexpr float kDigitSize = 36.0f;    // 数字スプライトの基本サイズ
-  static constexpr float kDigitSpacing = 24.0f; // 数字の間隔
+  float digitSize_ = 36.0f;    // 数字スプライトの基本サイズ
+  float digitSpacing_ = 24.0f; // 数字の間隔
+  int maxFrames_ = 60;         // 表示持続フレーム
+  float riseSpeed_ = 0.6f;     // 上昇速度 (px/frame)
+  Vector4 textColor_ = {1.0f, 0.45f, 0.1f, 1.0f};
 
   int intervalFrames_ = 15; // デフォルト間隔（15フレーム）
   int waitFrames_ = 0;      // 残り待機フレーム

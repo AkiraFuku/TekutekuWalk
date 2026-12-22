@@ -57,6 +57,11 @@ void CameraController::LoadConfig(const std::string& filePath)
         config_.autoOffset.minCamY = ja.value("minCamY", config_.autoOffset.minCamY);
         config_.autoOffset.maxCamY = ja.value("maxCamY", config_.autoOffset.maxCamY);
         config_.autoOffset.flipSide = ja.value("flipSide", config_.autoOffset.flipSide);
+        config_.autoOffset.adaptiveYThreshold = ja.value("adaptiveYThreshold", config_.autoOffset.adaptiveYThreshold);
+        config_.autoOffset.adaptiveYMultiplier = ja.value("adaptiveYMultiplier", config_.autoOffset.adaptiveYMultiplier);
+        config_.autoOffset.adaptiveYMaxRate = ja.value("adaptiveYMaxRate", config_.autoOffset.adaptiveYMaxRate);
+        config_.autoOffset.lookAheadDistance = ja.value("lookAheadDistance", config_.autoOffset.lookAheadDistance);
+        config_.autoOffset.lookAheadCamWeight = ja.value("lookAheadCamWeight", config_.autoOffset.lookAheadCamWeight);
     }
 
     if (j.contains("rendering")) {
@@ -111,6 +116,7 @@ void CameraController::LoadConfig(const std::string& filePath)
         config_.landingFraming.maxCamDown = jl.value("maxCamDown", config_.landingFraming.maxCamDown);
         config_.landingFraming.maxExtraDistance = jl.value("maxExtraDistance", config_.landingFraming.maxExtraDistance);
         config_.landingFraming.paddingBottom = jl.value("paddingBottom", config_.landingFraming.paddingBottom);
+        config_.landingFraming.headMarginTop = jl.value("headMarginTop", config_.landingFraming.headMarginTop);
         config_.landingFraming.smoothSpeed = jl.value("smoothSpeed", config_.landingFraming.smoothSpeed);
         config_.landingFraming.zoomSmoothSpeed = jl.value("zoomSmoothSpeed", config_.landingFraming.zoomSmoothSpeed);
     }
@@ -133,7 +139,12 @@ void CameraController::SaveConfig(const std::string& filePath)
         { "clampCamY", config_.autoOffset.clampCamY },
         { "minCamY", config_.autoOffset.minCamY },
         { "maxCamY", config_.autoOffset.maxCamY },
-        { "flipSide", config_.autoOffset.flipSide }
+        { "flipSide", config_.autoOffset.flipSide },
+        { "adaptiveYThreshold", config_.autoOffset.adaptiveYThreshold },
+        { "adaptiveYMultiplier", config_.autoOffset.adaptiveYMultiplier },
+        { "adaptiveYMaxRate", config_.autoOffset.adaptiveYMaxRate },
+        { "lookAheadDistance", config_.autoOffset.lookAheadDistance },
+        { "lookAheadCamWeight", config_.autoOffset.lookAheadCamWeight }
     };
 
     j["rendering"] = {
@@ -172,6 +183,7 @@ void CameraController::SaveConfig(const std::string& filePath)
         { "maxCamDown", config_.landingFraming.maxCamDown },
         { "maxExtraDistance", config_.landingFraming.maxExtraDistance },
         { "paddingBottom", config_.landingFraming.paddingBottom },
+        { "headMarginTop", config_.landingFraming.headMarginTop },
         { "smoothSpeed", config_.landingFraming.smoothSpeed },
         { "zoomSmoothSpeed", config_.landingFraming.zoomSmoothSpeed }
     };
@@ -370,8 +382,8 @@ void CameraController::AutoOffsetCamera()
         isYInitialized_ = true;
     } else {
         float dy = playerPos.y - smoothedFocusY_;
-        float adaptiveRate = (std::abs(dy) > 1.0f)
-            ? (std::min)(config_.autoOffset.smoothSpeedY * 1.8f, 0.85f)
+        float adaptiveRate = (std::abs(dy) > config_.autoOffset.adaptiveYThreshold)
+            ? (std::min)(config_.autoOffset.smoothSpeedY * config_.autoOffset.adaptiveYMultiplier, config_.autoOffset.adaptiveYMaxRate)
             : config_.autoOffset.smoothSpeedY;
         smoothedFocusY_ += dy * adaptiveRate;
         float maxLag = (std::max)(config_.autoOffset.maxLagY, 0.1f);
@@ -495,7 +507,7 @@ void CameraController::AutoOffsetCamera()
             );
 
             float actualFocusY = smoothedFocusY_ + targetLandingFocusOffsetY + config_.autoOffset.lookAtHeight;
-            float topY = playerPos.y + 0.8f;
+            float topY = playerPos.y + config_.landingFraming.headMarginTop;
             float bottomY = groundY - config_.landingFraming.paddingBottom;
             float halfSpanV = (std::max)(std::abs(topY - actualFocusY), std::abs(actualFocusY - bottomY));
 
@@ -580,14 +592,14 @@ void CameraController::AutoOffsetCamera()
     }
 
     // 目標カメラ位置と注視点: クランプ済み基準位置 + 敵フレーミングオフセット + 進行方向のわずかな先読み + オフセット
-    Vector3 lookAhead = railFwd * 0.6f;
+    Vector3 lookAhead = railFwd * config_.autoOffset.lookAheadDistance;
     Vector3 framedCamBasePos = {
         focusBasePos.x + currentEnemyFocusOffset_.x,
         focusBasePos.y,
         focusBasePos.z + currentEnemyFocusOffset_.z
     };
     Vector3 framedFocusBasePos = focusBasePos + currentEnemyFocusOffset_;
-    Vector3 targetCamPos = framedCamBasePos + lookAhead * 0.5f + right * effectiveDistance + up * effectiveHeight;
+    Vector3 targetCamPos = framedCamBasePos + lookAhead * config_.autoOffset.lookAheadCamWeight + right * effectiveDistance + up * effectiveHeight;
     if (config_.autoOffset.clampCamY) {
         float minY = config_.autoOffset.minCamY;
         float maxY = (std::max)(minY, config_.autoOffset.maxCamY);

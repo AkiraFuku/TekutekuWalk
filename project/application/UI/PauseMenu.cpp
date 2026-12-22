@@ -2,6 +2,7 @@
 #include "GameScene.h"
 #include "Input.h"
 #include "Audio.h"
+#include "JsonConfigHelper.h"
 #include "SceneManager.h"
 #include "Sprite.h"
 #include "WinApp.h"
@@ -10,12 +11,105 @@
 
 using namespace F9Engine;
 
+namespace {
+
+void ReadVec2(const JsonManager::json& obj, const char* key, Vector2& out) {
+    if (obj.contains(key) && obj[key].is_array() && obj[key].size() >= 2) {
+        out.x = obj[key][0].get<float>();
+        out.y = obj[key][1].get<float>();
+    }
+}
+
+void ReadVec4(const JsonManager::json& obj, const char* key, Vector4& out) {
+    if (obj.contains(key) && obj[key].is_array() && obj[key].size() >= 4) {
+        out.x = obj[key][0].get<float>();
+        out.y = obj[key][1].get<float>();
+        out.z = obj[key][2].get<float>();
+        out.w = obj[key][3].get<float>();
+    }
+}
+
+template <size_t N>
+void ReadVec2Array(const JsonManager::json& obj, const char* key, std::array<Vector2, N>& out) {
+    if (obj.contains(key) && obj[key].is_array()) {
+        size_t count = (std::min)(N, obj[key].size());
+        for (size_t i = 0; i < count; ++i) {
+            if (obj[key][i].is_array() && obj[key][i].size() >= 2) {
+                out[i] = { obj[key][i][0].get<float>(), obj[key][i][1].get<float>() };
+            }
+        }
+    }
+}
+
+} // namespace
+
+void PauseMenu::LoadConfig(const std::string& filePath)
+{
+    JsonConfigHelper::LoadConfig("PauseMenuConfig", filePath, "PauseMenu", [this](const JsonManager::json& root) {
+        JsonConfigHelper::ReadSection(root, "audio", [this](const JsonManager::json& s) {
+            JsonConfigHelper::ReadValue(s, "initialBgmVolume", config_.initialBgmVolume);
+            JsonConfigHelper::ReadValue(s, "initialSeVolume", config_.initialSeVolume);
+            JsonConfigHelper::ReadValue(s, "volumeStep", config_.volumeStep);
+            JsonConfigHelper::ReadValue(s, "selectSEVolume", config_.selectSEVolume);
+            JsonConfigHelper::ReadValue(s, "decideSEVolume", config_.decideSEVolume);
+            JsonConfigHelper::ReadValue(s, "cancelSEVolume", config_.cancelSEVolume);
+        });
+        JsonConfigHelper::ReadSection(root, "input", [this](const JsonManager::json& s) {
+            JsonConfigHelper::ReadValue(s, "stickThreshold", config_.stickThreshold);
+        });
+        JsonConfigHelper::ReadSection(root, "layout", [this](const JsonManager::json& s) {
+            ReadVec2(s, "boardPos", config_.boardPos);
+            ReadVec2(s, "boardOuterSize", config_.boardOuterSize);
+            ReadVec2(s, "boardInnerSize", config_.boardInnerSize);
+            ReadVec2(s, "headerPos", config_.headerPos);
+            ReadVec2(s, "headerSize", config_.headerSize);
+            ReadVec2(s, "titleSize", config_.titleSize);
+            ReadVec2(s, "mainBtnSize", config_.mainBtnSize);
+            ReadVec2Array(s, "mainBtnPositions", config_.mainBtnPositions);
+            ReadVec2Array(s, "optionsBtnPositions", config_.optionsBtnPositions);
+            ReadVec2(s, "soundBtnSize", config_.soundBtnSize);
+            ReadVec2(s, "soundBackBtnSize", config_.soundBackBtnSize);
+            ReadVec2Array(s, "soundBtnPositions", config_.soundBtnPositions);
+            ReadVec2(s, "volumeBarSize", config_.volumeBarSize);
+            JsonConfigHelper::ReadValue(s, "volumeBarFillMaxWidth", config_.volumeBarFillMaxWidth);
+            ReadVec2(s, "bgmBarPos", config_.bgmBarPos);
+            ReadVec2(s, "seBarPos", config_.seBarPos);
+        });
+        JsonConfigHelper::ReadSection(root, "colors", [this](const JsonManager::json& s) {
+            ReadVec4(s, "backdrop", config_.backdropColor);
+            ReadVec4(s, "boardOuter", config_.boardOuterColor);
+            ReadVec4(s, "boardInner", config_.boardInnerColor);
+            ReadVec4(s, "headerPlate", config_.headerPlateColor);
+            ReadVec4(s, "volumeBarBg", config_.volumeBarBgColor);
+            ReadVec4(s, "volumeBarFill", config_.volumeBarFillColor);
+            ReadVec4(s, "selectedItem", config_.selectedItemColor);
+            ReadVec4(s, "unselectedItem", config_.unselectedItemColor);
+        });
+        JsonConfigHelper::ReadSection(root, "animation", [this](const JsonManager::json& s) {
+            JsonConfigHelper::ReadValue(s, "itemPulseAmp", config_.itemPulseAmp);
+            JsonConfigHelper::ReadValue(s, "itemPulseSpeed", config_.itemPulseSpeed);
+            JsonConfigHelper::ReadValue(s, "selectedScale", config_.selectedScale);
+            JsonConfigHelper::ReadValue(s, "unselectedScale", config_.unselectedScale);
+            JsonConfigHelper::ReadValue(s, "starSize", config_.starSize);
+            JsonConfigHelper::ReadValue(s, "starPulseAmp", config_.starPulseAmp);
+            JsonConfigHelper::ReadValue(s, "starPulseSpeed", config_.starPulseSpeed);
+            JsonConfigHelper::ReadValue(s, "starRotateSpeed", config_.starRotateSpeed);
+            JsonConfigHelper::ReadValue(s, "mainCursorOffsetX", config_.mainCursorOffsetX);
+            JsonConfigHelper::ReadValue(s, "soundCursorLeftOffsetX", config_.soundCursorLeftOffsetX);
+            JsonConfigHelper::ReadValue(s, "soundCursorRightOffsetX", config_.soundCursorRightOffsetX);
+            JsonConfigHelper::ReadValue(s, "soundBackCursorOffsetX", config_.soundBackCursorOffsetX);
+        });
+    });
+}
 
 void PauseMenu::Initialize(GameScene* gameScene)
 {
     gameScene_ = gameScene;
     isPaused_ = false;
     animTimer_ = 0.0f;
+    LoadConfig();
+    bgmVolume_ = config_.initialBgmVolume;
+    seVolume_ = config_.initialSeVolume;
     ClearMenu();
 
     // 効果音のロード
@@ -28,47 +122,47 @@ void PauseMenu::Initialize(GameScene* gameScene)
     backdropSprite_->Initialize("resources/white.png");
     backdropSprite_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * 0.5f, static_cast<float>(WinApp::kClientHeight) * 0.5f });
     backdropSprite_->SetSize({ static_cast<float>(WinApp::kClientWidth), static_cast<float>(WinApp::kClientHeight) });
-    backdropSprite_->SetColor({ 0.0f, 0.0f, 0.0f, 0.65f });
+    backdropSprite_->SetColor(config_.backdropColor);
     backdropSprite_->SetAnchorPoint(Anchor::Center);
 
     boardBackSprite_ = std::make_unique<Sprite>();
     boardBackSprite_->Initialize("resources/white.png");
-    boardBackSprite_->SetPosition({ 640.0f, 360.0f });
-    boardBackSprite_->SetSize({ 580.0f, 470.0f });
-    boardBackSprite_->SetColor({ 0.35f, 0.22f, 0.10f, 0.98f }); // 木枠の外枠
+    boardBackSprite_->SetPosition(config_.boardPos);
+    boardBackSprite_->SetSize(config_.boardOuterSize);
+    boardBackSprite_->SetColor(config_.boardOuterColor); // 木枠の外枠
     boardBackSprite_->SetAnchorPoint(Anchor::Center);
 
     boardInnerSprite_ = std::make_unique<Sprite>();
     boardInnerSprite_->Initialize("resources/white.png");
-    boardInnerSprite_->SetPosition({ 640.0f, 360.0f });
-    boardInnerSprite_->SetSize({ 564.0f, 454.0f });
-    boardInnerSprite_->SetColor({ 0.13f, 0.10f, 0.08f, 0.96f }); // 内側ダークプレート
+    boardInnerSprite_->SetPosition(config_.boardPos);
+    boardInnerSprite_->SetSize(config_.boardInnerSize);
+    boardInnerSprite_->SetColor(config_.boardInnerColor); // 内側ダークプレート
     boardInnerSprite_->SetAnchorPoint(Anchor::Center);
 
     headerPlateSprite_ = std::make_unique<Sprite>();
     headerPlateSprite_->Initialize("resources/white.png");
-    headerPlateSprite_->SetPosition({ 640.0f, 180.0f });
-    headerPlateSprite_->SetSize({ 430.0f, 58.0f });
-    headerPlateSprite_->SetColor({ 0.78f, 0.58f, 0.26f, 0.98f }); // カービィ64風 木目調ゴールド
+    headerPlateSprite_->SetPosition(config_.headerPos);
+    headerPlateSprite_->SetSize(config_.headerSize);
+    headerPlateSprite_->SetColor(config_.headerPlateColor); // カービィ64風 木目調ゴールド
     headerPlateSprite_->SetAnchorPoint(Anchor::Center);
 
     // 2. タイトルスプライト
     pauseTitleSprite_ = std::make_unique<Sprite>();
     pauseTitleSprite_->Initialize("resources/Pause/PauseTitle.png");
-    pauseTitleSprite_->SetPosition({ 640.0f, 180.0f });
-    pauseTitleSprite_->SetSize({ 420.0f, 90.0f });
+    pauseTitleSprite_->SetPosition(config_.headerPos);
+    pauseTitleSprite_->SetSize(config_.titleSize);
     pauseTitleSprite_->SetAnchorPoint(Anchor::Center);
 
     optionsTitleSprite_ = std::make_unique<Sprite>();
     optionsTitleSprite_->Initialize("resources/Pause/OptionsTitle.png");
-    optionsTitleSprite_->SetPosition({ 640.0f, 180.0f });
-    optionsTitleSprite_->SetSize({ 420.0f, 90.0f });
+    optionsTitleSprite_->SetPosition(config_.headerPos);
+    optionsTitleSprite_->SetSize(config_.titleSize);
     optionsTitleSprite_->SetAnchorPoint(Anchor::Center);
 
     soundTitleSprite_ = std::make_unique<Sprite>();
     soundTitleSprite_->Initialize("resources/Pause/SoundTitle.png");
-    soundTitleSprite_->SetPosition({ 640.0f, 180.0f });
-    soundTitleSprite_->SetSize({ 420.0f, 90.0f });
+    soundTitleSprite_->SetPosition(config_.headerPos);
+    soundTitleSprite_->SetSize(config_.titleSize);
     soundTitleSprite_->SetAnchorPoint(Anchor::Center);
 
     // 3. メインメニュー項目
@@ -114,26 +208,26 @@ void PauseMenu::Initialize(GameScene* gameScene)
     bgmBarBg_ = std::make_unique<Sprite>();
     bgmBarBg_->Initialize("resources/white.png");
     bgmBarBg_->SetAnchorPoint(Anchor::CenterLeft);
-    bgmBarBg_->SetSize({ 140.0f, 16.0f });
-    bgmBarBg_->SetColor({ 0.25f, 0.20f, 0.15f, 0.95f });
+    bgmBarBg_->SetSize(config_.volumeBarSize);
+    bgmBarBg_->SetColor(config_.volumeBarBgColor);
 
     bgmBarFill_ = std::make_unique<Sprite>();
     bgmBarFill_->Initialize("resources/white.png");
     bgmBarFill_->SetAnchorPoint(Anchor::CenterLeft);
-    bgmBarFill_->SetSize({ 140.0f * bgmVolume_, 16.0f });
-    bgmBarFill_->SetColor({ 0.96f, 0.82f, 0.25f, 1.0f });
+    bgmBarFill_->SetSize({ config_.volumeBarSize.x * bgmVolume_, config_.volumeBarSize.y });
+    bgmBarFill_->SetColor(config_.volumeBarFillColor);
 
     seBarBg_ = std::make_unique<Sprite>();
     seBarBg_->Initialize("resources/white.png");
     seBarBg_->SetAnchorPoint(Anchor::CenterLeft);
-    seBarBg_->SetSize({ 140.0f, 16.0f });
-    seBarBg_->SetColor({ 0.25f, 0.20f, 0.15f, 0.95f });
+    seBarBg_->SetSize(config_.volumeBarSize);
+    seBarBg_->SetColor(config_.volumeBarBgColor);
 
     seBarFill_ = std::make_unique<Sprite>();
     seBarFill_->Initialize("resources/white.png");
     seBarFill_->SetAnchorPoint(Anchor::CenterLeft);
-    seBarFill_->SetSize({ 140.0f * seVolume_, 16.0f });
-    seBarFill_->SetColor({ 0.96f, 0.82f, 0.25f, 1.0f });
+    seBarFill_->SetSize({ config_.volumeBarSize.x * seVolume_, config_.volumeBarSize.y });
+    seBarFill_->SetColor(config_.volumeBarFillColor);
 
     // 6. カーソル（星）
     cursorLeft_ = std::make_unique<Sprite>();
@@ -157,7 +251,7 @@ void PauseMenu::PopMenu()
     if (menuStack_.empty()) return;
 
     if (cancelSE_ != 0) {
-        Audio::GetInstance()->PlayAudio(cancelSE_, false, 0.5f, "SE");
+        Audio::GetInstance()->PlayAudio(cancelSE_, false, config_.cancelSEVolume, "SE");
     }
 
     menuStack_.pop();
@@ -189,11 +283,11 @@ void PauseMenu::SetPaused(bool paused)
 void PauseMenu::SetupItemSprite(Sprite* sprite, const Vector2& centerPos, bool isSelected, const Vector2& baseSize)
 {
     if (!sprite) return;
-    float pulse = 1.0f + 0.05f * std::sin(animTimer_ * 6.0f);
-    float scale = isSelected ? (1.08f * pulse) : 0.95f;
+    float pulse = 1.0f + config_.itemPulseAmp * std::sin(animTimer_ * config_.itemPulseSpeed);
+    float scale = isSelected ? (config_.selectedScale * pulse) : config_.unselectedScale;
     sprite->SetPosition(centerPos);
     sprite->SetSize({ baseSize.x * scale, baseSize.y * scale });
-    sprite->SetColor(isSelected ? Vector4{ 1.0f, 0.95f, 0.45f, 1.0f } : Vector4{ 0.70f, 0.70f, 0.70f, 0.80f });
+    sprite->SetColor(isSelected ? config_.selectedItemColor : config_.unselectedItemColor);
     sprite->Update();
 }
 
@@ -251,11 +345,11 @@ void PauseMenu::UpdateStickInput()
     if (input->GetJoyStick(0, state)) {
         float lx = static_cast<float>(state.Gamepad.sThumbLX) / 32767.0f;
         float ly = static_cast<float>(state.Gamepad.sThumbLY) / 32767.0f;
-        constexpr float kThreshold = 0.55f;
-        curUp    = (ly >  kThreshold);
-        curDown  = (ly < -kThreshold);
-        curLeft  = (lx < -kThreshold);
-        curRight = (lx >  kThreshold);
+        const float threshold = config_.stickThreshold;
+        curUp    = (ly >  threshold);
+        curDown  = (ly < -threshold);
+        curLeft  = (lx < -threshold);
+        curRight = (lx >  threshold);
     }
 
     stickTrigUp_    = curUp    && !prevStickUp_;
@@ -286,13 +380,13 @@ void PauseMenu::UpdateMainMenu()
     }
 
     if (moved && selectSE_ != 0) {
-        Audio::GetInstance()->PlayAudio(selectSE_, false, 0.4f, "SE");
+        Audio::GetInstance()->PlayAudio(selectSE_, false, config_.selectSEVolume, "SE");
     }
 
     // 決定
     if (input->TriggerKeyDown(DIK_SPACE) || input->TriggerKeyDown(DIK_RETURN) || input->TriggerPadDown(0, XINPUT_GAMEPAD_A)) {
         if (decideSE_ != 0) {
-            Audio::GetInstance()->PlayAudio(decideSE_, false, 0.6f, "SE");
+            Audio::GetInstance()->PlayAudio(decideSE_, false, config_.decideSEVolume, "SE");
         }
 
         switch (static_cast<MainAction>(current.selectedIndex)) {
@@ -319,13 +413,8 @@ void PauseMenu::UpdateMainMenu()
     // スプライト配置＆アニメーション
     if (pauseTitleSprite_) pauseTitleSprite_->Update();
 
-    Vector2 baseBtnSize = { 340.0f, 70.0f };
-    Vector2 positions[4] = {
-        { 640.0f, 255.0f },
-        { 640.0f, 320.0f },
-        { 640.0f, 385.0f },
-        { 640.0f, 450.0f }
-    };
+    const Vector2& baseBtnSize = config_.mainBtnSize;
+    const auto& positions = config_.mainBtnPositions;
 
     SetupItemSprite(resumeSprite_.get(), positions[0], current.selectedIndex == 0, baseBtnSize);
     SetupItemSprite(optionsSprite_.get(), positions[1], current.selectedIndex == 1, baseBtnSize);
@@ -334,17 +423,17 @@ void PauseMenu::UpdateMainMenu()
 
     // カーソル配置
     Vector2 selPos = positions[current.selectedIndex];
-    float starPulse = 1.0f + 0.12f * std::sin(animTimer_ * 8.0f);
-    Vector2 starSize = { 38.0f * starPulse, 38.0f * starPulse };
+    float starPulse = 1.0f + config_.starPulseAmp * std::sin(animTimer_ * config_.starPulseSpeed);
+    Vector2 starSize = { config_.starSize * starPulse, config_.starSize * starPulse };
 
-    cursorLeft_->SetPosition({ selPos.x - 175.0f, selPos.y });
+    cursorLeft_->SetPosition({ selPos.x - config_.mainCursorOffsetX, selPos.y });
     cursorLeft_->SetSize(starSize);
-    cursorLeft_->SetRotation(animTimer_ * 3.0f);
+    cursorLeft_->SetRotation(animTimer_ * config_.starRotateSpeed);
     cursorLeft_->Update();
 
-    cursorRight_->SetPosition({ selPos.x + 175.0f, selPos.y });
+    cursorRight_->SetPosition({ selPos.x + config_.mainCursorOffsetX, selPos.y });
     cursorRight_->SetSize(starSize);
-    cursorRight_->SetRotation(-animTimer_ * 3.0f);
+    cursorRight_->SetRotation(-animTimer_ * config_.starRotateSpeed);
     cursorRight_->Update();
 }
 
@@ -365,13 +454,13 @@ void PauseMenu::UpdateOptionsMenu()
     }
 
     if (moved && selectSE_ != 0) {
-        Audio::GetInstance()->PlayAudio(selectSE_, false, 0.4f, "SE");
+        Audio::GetInstance()->PlayAudio(selectSE_, false, config_.selectSEVolume, "SE");
     }
 
     // 決定
     if (input->TriggerKeyDown(DIK_SPACE) || input->TriggerKeyDown(DIK_RETURN) || input->TriggerPadDown(0, XINPUT_GAMEPAD_A)) {
         if (decideSE_ != 0) {
-            Audio::GetInstance()->PlayAudio(decideSE_, false, 0.6f, "SE");
+            Audio::GetInstance()->PlayAudio(decideSE_, false, config_.decideSEVolume, "SE");
         }
 
         switch (static_cast<OptionAction>(current.selectedIndex)) {
@@ -389,27 +478,24 @@ void PauseMenu::UpdateOptionsMenu()
 
     if (optionsTitleSprite_) optionsTitleSprite_->Update();
 
-    Vector2 baseBtnSize = { 340.0f, 70.0f };
-    Vector2 positions[2] = {
-        { 640.0f, 290.0f },
-        { 640.0f, 390.0f }
-    };
+    const Vector2& baseBtnSize = config_.mainBtnSize;
+    const auto& positions = config_.optionsBtnPositions;
 
     SetupItemSprite(soundSettingSprite_.get(), positions[0], current.selectedIndex == 0, baseBtnSize);
     SetupItemSprite(optionBackSprite_.get(), positions[1], current.selectedIndex == 1, baseBtnSize);
 
     Vector2 selPos = positions[current.selectedIndex];
-    float starPulse = 1.0f + 0.12f * std::sin(animTimer_ * 8.0f);
-    Vector2 starSize = { 38.0f * starPulse, 38.0f * starPulse };
+    float starPulse = 1.0f + config_.starPulseAmp * std::sin(animTimer_ * config_.starPulseSpeed);
+    Vector2 starSize = { config_.starSize * starPulse, config_.starSize * starPulse };
 
-    cursorLeft_->SetPosition({ selPos.x - 175.0f, selPos.y });
+    cursorLeft_->SetPosition({ selPos.x - config_.mainCursorOffsetX, selPos.y });
     cursorLeft_->SetSize(starSize);
-    cursorLeft_->SetRotation(animTimer_ * 3.0f);
+    cursorLeft_->SetRotation(animTimer_ * config_.starRotateSpeed);
     cursorLeft_->Update();
 
-    cursorRight_->SetPosition({ selPos.x + 175.0f, selPos.y });
+    cursorRight_->SetPosition({ selPos.x + config_.mainCursorOffsetX, selPos.y });
     cursorRight_->SetSize(starSize);
-    cursorRight_->SetRotation(-animTimer_ * 3.0f);
+    cursorRight_->SetRotation(-animTimer_ * config_.starRotateSpeed);
     cursorRight_->Update();
 }
 
@@ -430,35 +516,31 @@ void PauseMenu::UpdateSoundMenu()
     }
 
     if (moved && selectSE_ != 0) {
-        Audio::GetInstance()->PlayAudio(selectSE_, false, 0.4f, "SE");
+        Audio::GetInstance()->PlayAudio(selectSE_, false, config_.selectSEVolume, "SE");
     }
 
     // 左右キーで音量変更
     if (current.selectedIndex == static_cast<int>(SoundAction::BgmVolume)) {
         if (input->TriggerKeyDown(DIK_LEFT) || input->TriggerKeyDown(DIK_A) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_LEFT) || stickTrigLeft_) {
-            bgmVolume_ -= 0.1f;
-            if (bgmVolume_ < 0.0f) bgmVolume_ = 0.0f;
+            bgmVolume_ = (std::max)(0.0f, bgmVolume_ - config_.volumeStep);
             Audio::GetInstance()->SetCategoryVolume("BGM", bgmVolume_);
-            if (selectSE_ != 0) Audio::GetInstance()->PlayAudio(selectSE_, false, 0.4f, "SE");
+            if (selectSE_ != 0) Audio::GetInstance()->PlayAudio(selectSE_, false, config_.selectSEVolume, "SE");
         }
         if (input->TriggerKeyDown(DIK_RIGHT) || input->TriggerKeyDown(DIK_D) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_RIGHT) || stickTrigRight_) {
-            bgmVolume_ += 0.1f;
-            if (bgmVolume_ > 1.0f) bgmVolume_ = 1.0f;
+            bgmVolume_ = (std::min)(1.0f, bgmVolume_ + config_.volumeStep);
             Audio::GetInstance()->SetCategoryVolume("BGM", bgmVolume_);
-            if (selectSE_ != 0) Audio::GetInstance()->PlayAudio(selectSE_, false, 0.4f, "SE");
+            if (selectSE_ != 0) Audio::GetInstance()->PlayAudio(selectSE_, false, config_.selectSEVolume, "SE");
         }
     } else if (current.selectedIndex == static_cast<int>(SoundAction::SeVolume)) {
         if (input->TriggerKeyDown(DIK_LEFT) || input->TriggerKeyDown(DIK_A) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_LEFT) || stickTrigLeft_) {
-            seVolume_ -= 0.1f;
-            if (seVolume_ < 0.0f) seVolume_ = 0.0f;
+            seVolume_ = (std::max)(0.0f, seVolume_ - config_.volumeStep);
             Audio::GetInstance()->SetCategoryVolume("SE", seVolume_);
-            if (selectSE_ != 0) Audio::GetInstance()->PlayAudio(selectSE_, false, 0.4f, "SE");
+            if (selectSE_ != 0) Audio::GetInstance()->PlayAudio(selectSE_, false, config_.selectSEVolume, "SE");
         }
         if (input->TriggerKeyDown(DIK_RIGHT) || input->TriggerKeyDown(DIK_D) || input->TriggerPadDown(0, XINPUT_GAMEPAD_DPAD_RIGHT) || stickTrigRight_) {
-            seVolume_ += 0.1f;
-            if (seVolume_ > 1.0f) seVolume_ = 1.0f;
+            seVolume_ = (std::min)(1.0f, seVolume_ + config_.volumeStep);
             Audio::GetInstance()->SetCategoryVolume("SE", seVolume_);
-            if (selectSE_ != 0) Audio::GetInstance()->PlayAudio(selectSE_, false, 0.4f, "SE");
+            if (selectSE_ != 0) Audio::GetInstance()->PlayAudio(selectSE_, false, config_.selectSEVolume, "SE");
         }
     }
 
@@ -472,48 +554,44 @@ void PauseMenu::UpdateSoundMenu()
 
     if (soundTitleSprite_) soundTitleSprite_->Update();
 
-    Vector2 baseBtnSize = { 300.0f, 65.0f };
-    Vector2 positions[3] = {
-        { 515.0f, 275.0f },
-        { 515.0f, 350.0f },
-        { 640.0f, 435.0f }
-    };
+    const Vector2& baseBtnSize = config_.soundBtnSize;
+    const auto& positions = config_.soundBtnPositions;
 
     SetupItemSprite(bgmVolumeSprite_.get(), positions[0], current.selectedIndex == 0, baseBtnSize);
     SetupItemSprite(seVolumeSprite_.get(), positions[1], current.selectedIndex == 1, baseBtnSize);
-    SetupItemSprite(soundBackSprite_.get(), positions[2], current.selectedIndex == 2, { 320.0f, 65.0f });
+    SetupItemSprite(soundBackSprite_.get(), positions[2], current.selectedIndex == 2, config_.soundBackBtnSize);
 
     // 音量バーの更新
-    bgmBarBg_->SetPosition({ 680.0f, 275.0f });
+    bgmBarBg_->SetPosition(config_.bgmBarPos);
     bgmBarBg_->Update();
 
-    bgmBarFill_->SetPosition({ 680.0f, 275.0f });
-    bgmBarFill_->SetSize({ (std::max)(1.0f, 150.0f * bgmVolume_), 16.0f });
+    bgmBarFill_->SetPosition(config_.bgmBarPos);
+    bgmBarFill_->SetSize({ (std::max)(1.0f, config_.volumeBarFillMaxWidth * bgmVolume_), config_.volumeBarSize.y });
     bgmBarFill_->Update();
 
-    seBarBg_->SetPosition({ 680.0f, 350.0f });
+    seBarBg_->SetPosition(config_.seBarPos);
     seBarBg_->Update();
 
-    seBarFill_->SetPosition({ 680.0f, 350.0f });
-    seBarFill_->SetSize({ (std::max)(1.0f, 150.0f * seVolume_), 16.0f });
+    seBarFill_->SetPosition(config_.seBarPos);
+    seBarFill_->SetSize({ (std::max)(1.0f, config_.volumeBarFillMaxWidth * seVolume_), config_.volumeBarSize.y });
     seBarFill_->Update();
 
     // カーソル位置
     Vector2 selPos = positions[current.selectedIndex];
-    float leftOffset = (current.selectedIndex == 2) ? 170.0f : 160.0f;
-    float rightOffset = (current.selectedIndex == 2) ? 170.0f : 330.0f;
+    float leftOffset = (current.selectedIndex == 2) ? config_.soundBackCursorOffsetX : config_.soundCursorLeftOffsetX;
+    float rightOffset = (current.selectedIndex == 2) ? config_.soundBackCursorOffsetX : config_.soundCursorRightOffsetX;
 
-    float starPulse = 1.0f + 0.12f * std::sin(animTimer_ * 8.0f);
-    Vector2 starSize = { 38.0f * starPulse, 38.0f * starPulse };
+    float starPulse = 1.0f + config_.starPulseAmp * std::sin(animTimer_ * config_.starPulseSpeed);
+    Vector2 starSize = { config_.starSize * starPulse, config_.starSize * starPulse };
 
     cursorLeft_->SetPosition({ selPos.x - leftOffset, selPos.y });
     cursorLeft_->SetSize(starSize);
-    cursorLeft_->SetRotation(animTimer_ * 3.0f);
+    cursorLeft_->SetRotation(animTimer_ * config_.starRotateSpeed);
     cursorLeft_->Update();
 
     cursorRight_->SetPosition({ selPos.x + rightOffset, selPos.y });
     cursorRight_->SetSize(starSize);
-    cursorRight_->SetRotation(-animTimer_ * 3.0f);
+    cursorRight_->SetRotation(-animTimer_ * config_.starRotateSpeed);
     cursorRight_->Update();
 }
 

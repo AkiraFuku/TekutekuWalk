@@ -1,5 +1,6 @@
 #pragma once
 #include "Vector2.h"
+#include "Vector4.h"
 #include <memory>
 #include <vector>
 #include <string>
@@ -62,8 +63,12 @@ private:
     };
 
     // ---- メンバ変数 ----
-    Vector2 position_ = { 0.0f, 0.0f };
+    void LoadConfig(const std::string& filePath = "resources/config/score_ui.json");
+
+    Vector2 position_ = { kDefaultPositionX, kDefaultPositionY };
     float scale_ = kDefaultScale;
+    float scoreSpriteHeight_ = kDefaultScoreSpriteHeight;
+    Vector4 plateColor_ = { 0.22f, 0.13f, 0.06f, 0.95f };
 
     // プレイヤー
     Player* player_ = nullptr;

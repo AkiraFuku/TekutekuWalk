@@ -1,0 +1,11 @@
+{
+  "position": [35.0, 642.0],
+  "scale": 1.0,
+  "plateWidth": 100.0,
+  "plateHeight": 66.0,
+  "plateColor": [0.22, 0.13, 0.06, 0.95],
+  "counterOffset": [10.0, 8.0],
+  "counterSpacing": 42.0,
+  "counterWidth": 38.0,
+  "counterHeight": 50.0
+}

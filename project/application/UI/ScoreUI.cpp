@@ -1,4 +1,5 @@
 #include "ScoreUI.h"
+#include "JsonConfigHelper.h"
 #include "NumberTex.h"
 #include "Player.h"
 #include "Sprite.h"
@@ -6,20 +7,51 @@
 
 using namespace F9Engine;
 
+void ScoreUI::LoadConfig(const std::string &filePath) {
+  JsonConfigHelper::LoadConfig(
+      "ScoreUIConfig", filePath, "ScoreUI",
+      [this](const JsonManager::json &root) {
+        if (root.contains("position") && root["position"].is_array() &&
+            root["position"].size() >= 2) {
+          position_ = {root["position"][0].get<float>(),
+                       root["position"][1].get<float>()};
+        }
+        JsonConfigHelper::ReadValue(root, "scale", scale_);
+        JsonConfigHelper::ReadValue(root, "plateWidth", scoreSpriteWidth_);
+        JsonConfigHelper::ReadValue(root, "plateHeight", scoreSpriteHeight_);
+        if (root.contains("plateColor") && root["plateColor"].is_array() &&
+            root["plateColor"].size() >= 4) {
+          plateColor_ = {root["plateColor"][0].get<float>(),
+                         root["plateColor"][1].get<float>(),
+                         root["plateColor"][2].get<float>(),
+                         root["plateColor"][3].get<float>()};
+        }
+        if (root.contains("counterOffset") && root["counterOffset"].is_array() &&
+            root["counterOffset"].size() >= 2) {
+          counterOffset_ = {root["counterOffset"][0].get<float>(),
+                            root["counterOffset"][1].get<float>()};
+        }
+        JsonConfigHelper::ReadValue(root, "counterSpacing", counterSpacing_);
+        JsonConfigHelper::ReadValue(root, "counterWidth", counterWidth_);
+        JsonConfigHelper::ReadValue(root, "counterHeight", counterHeight_);
+      });
+}
 
 void ScoreUI::Initialize(Player *player) {
   player_ = player;
+  position_ = {kDefaultPositionX, kDefaultPositionY};
+  scoreSpriteHeight_ = kDefaultScoreSpriteHeight;
+  LoadConfig();
 
   // 1. カービィ64風 左下スコア枠（濃い茶色の木枠・プレート）
   scoreSprite_ = std::make_unique<Sprite>();
   scoreSprite_->Initialize("resources/white.png");
-  scoreSprite_->SetColor({0.22f, 0.13f, 0.06f, 0.95f});
+  scoreSprite_->SetColor(plateColor_);
   scoreSprite_->SetAnchorPoint({Anchor::TopLeft});
 
-  position_ = {kDefaultPositionX, kDefaultPositionY};
   scoreSprite_->SetPosition(position_);
   scoreSprite_->SetSize(
-      {scoreSpriteWidth_ * scale_, kDefaultScoreSpriteHeight * scale_});
+      {scoreSpriteWidth_ * scale_, scoreSpriteHeight_ * scale_});
 
   // 2. 数字用スプライトの雛形を作成
   basecounterSprite_ = std::make_unique<Sprite>();

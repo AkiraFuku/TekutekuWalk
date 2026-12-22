@@ -36,6 +36,11 @@ struct CameraConfig {
 		float minCamY = 1.5f;       ///< カメラの最低高さ (m)
 		float maxCamY = 15.0f;      ///< カメラの最高高さ (m)
 		bool flipSide = false;      ///< オフセット向き反転
+		float adaptiveYThreshold = 1.0f;  ///< Y急変追従の発動閾値 (m)
+		float adaptiveYMultiplier = 1.8f; ///< Y急変追従の適応倍率
+		float adaptiveYMaxRate = 0.85f;   ///< Y急変追従の上限補間率
+		float lookAheadDistance = 0.6f;   ///< レール進行方向の先読み距離 (m)
+		float lookAheadCamWeight = 0.5f;  ///< カメラ位置に対する先読み反映係数
 	} autoOffset;
 
 	struct Rendering {
@@ -74,6 +79,7 @@ struct CameraConfig {
 		float maxCamDown = 2.5f;           ///< カメラを下げる最大量
 		float maxExtraDistance = 3.0f;     ///< 着地点を収めるための追加引き距離上限
 		float paddingBottom = 1.0f;        ///< 着地点の下側余白マージン
+		float headMarginTop = 0.8f;        ///< プレイヤー頭上の余白マージン
 		float smoothSpeed = 0.14f;         ///< 注視点・高さの補間率
 		float zoomSmoothSpeed = 0.04f;     ///< 着地点ズーム距離の補間率
 	} landingFraming;

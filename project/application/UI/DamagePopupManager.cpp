@@ -1,5 +1,6 @@
 #include "DamagePopupManager.h"
 #include "Camera.h"
+#include "JsonConfigHelper.h"
 #include "NumberTex.h"
 #include "WinApp.h"
 #include "imgui.h"
@@ -10,15 +11,34 @@
 
 using namespace F9Engine;
 
+void DamagePopupManager::LoadConfig(const std::string &filePath) {
+  JsonConfigHelper::LoadConfig(
+      "DamagePopupConfig", filePath, "DamagePopupManager",
+      [this](const JsonManager::json &root) {
+        JsonConfigHelper::ReadValue(root, "digitSize", digitSize_);
+        JsonConfigHelper::ReadValue(root, "digitSpacing", digitSpacing_);
+        JsonConfigHelper::ReadValue(root, "intervalFrames", intervalFrames_);
+        JsonConfigHelper::ReadValue(root, "maxFrames", maxFrames_);
+        JsonConfigHelper::ReadValue(root, "riseSpeed", riseSpeed_);
+        if (root.contains("color") && root["color"].is_array() &&
+            root["color"].size() >= 4) {
+          textColor_ = {root["color"][0].get<float>(),
+                        root["color"][1].get<float>(),
+                        root["color"][2].get<float>(),
+                        root["color"][3].get<float>()};
+        }
+      });
+}
 
 void DamagePopupManager::Initialize() {
   Clear();
   intervalFrames_ = 15;
+  LoadConfig();
   waitFrames_ = 0;
 
   baseDigitSprite_ = std::make_unique<Sprite>();
   baseDigitSprite_->RegisterTextures(NumberTextureRegistration());
-  baseDigitSprite_->SetSize({kDigitSize, kDigitSize});
+  baseDigitSprite_->SetSize({digitSize_, digitSize_});
   baseDigitSprite_->SetAnchorPoint(Anchor::Center);
 }
 
@@ -88,21 +108,21 @@ void DamagePopupManager::Display() {
     active.damage = popup.damage;
     active.position = {static_cast<float>(popup.x),
                        static_cast<float>(popup.y)};
-    active.maxFrames = 60;
-    active.remainingFrames = 60;
+    active.maxFrames = (std::max)(1, maxFrames_);
+    active.remainingFrames = active.maxFrames;
 
     std::string damageStr = std::to_string((std::max)(0, popup.damage));
-    float totalWidth = static_cast<float>(damageStr.length()) * kDigitSpacing;
+    float totalWidth = static_cast<float>(damageStr.length()) * digitSpacing_;
     float startX =
-        active.position.x - (totalWidth * 0.5f) + (kDigitSpacing * 0.5f);
+        active.position.x - (totalWidth * 0.5f) + (digitSpacing_ * 0.5f);
 
     for (size_t i = 0; i < damageStr.length(); ++i) {
       int digit = damageStr[i] - '0';
       auto sprite = baseDigitSprite_->Clone();
       sprite->SetTextureByIndex(static_cast<size_t>(digit));
-      sprite->SetPosition({startX + (static_cast<float>(i) * kDigitSpacing),
+      sprite->SetPosition({startX + (static_cast<float>(i) * digitSpacing_),
                            active.position.y});
-      sprite->SetColor({1.0f, 0.45f, 0.1f, 1.0f});
+      sprite->SetColor(textColor_);
       sprite->Update();
       active.digitSprites.push_back(std::move(sprite));
     }
@@ -131,19 +151,20 @@ void DamagePopupManager::Update() {
     if (it->remainingFrames <= 0) {
       it = activePopups_.erase(it);
     } else {
-      it->position.y -= 0.6f;
+      it->position.y -= riseSpeed_;
       float alpha = static_cast<float>(it->remainingFrames) /
                     static_cast<float>(it->maxFrames);
 
       std::string damageStr = std::to_string((std::max)(0, it->damage));
-      float totalWidth = static_cast<float>(damageStr.length()) * kDigitSpacing;
+      float totalWidth = static_cast<float>(damageStr.length()) * digitSpacing_;
       float startX =
-          it->position.x - (totalWidth * 0.5f) + (kDigitSpacing * 0.5f);
+          it->position.x - (totalWidth * 0.5f) + (digitSpacing_ * 0.5f);
 
       for (size_t i = 0; i < it->digitSprites.size(); ++i) {
         it->digitSprites[i]->SetPosition(
-            {startX + (static_cast<float>(i) * kDigitSpacing), it->position.y});
-        it->digitSprites[i]->SetColor({1.0f, 0.45f, 0.1f, alpha});
+            {startX + (static_cast<float>(i) * digitSpacing_), it->position.y});
+        it->digitSprites[i]->SetColor(
+            {textColor_.x, textColor_.y, textColor_.z, alpha * textColor_.w});
         it->digitSprites[i]->Update();
       }
       ++it;

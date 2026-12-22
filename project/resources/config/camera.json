@@ -11,22 +11,36 @@
     "clampCamY": true,
     "minCamY": 1.5,
     "maxCamY": 15.0,
-    "flipSide": false
+    "flipSide": false,
+    "adaptiveYThreshold": 1.0,
+    "adaptiveYMultiplier": 1.8,
+    "adaptiveYMaxRate": 0.85,
+    "lookAheadDistance": 0.6,
+    "lookAheadCamWeight": 0.5
   },
   "rendering": {
     "drawDistance": 500.0
   },
   "clearPhase": {
-    "targetOffsetGoal": [
-      0.0,
-      0.0,
-      -6.0
-    ],
-    "clearOffset": [
-      0.0,
-      1.0,
-      -5.0
-    ]
+    "targetOffsetGoal": [0.0, 0.0, -6.0],
+    "clearOffset": [0.0, 1.0, -5.0]
+  },
+  "enemyFraming": {
+    "enabled": true,
+    "detectRange": 12.0,
+    "detectRangeY": 10.0,
+    "blendStartRatio": 0.6,
+    "focusWeight": 0.35,
+    "focusWeightY": 0.5,
+    "camYFollowRatio": 0.4,
+    "minCamOffsetY": -0.5,
+    "extraHeightRatio": 0.25,
+    "paddingHorizontal": 2.2,
+    "paddingVertical": 2.0,
+    "maxExtraDistance": 3.5,
+    "focusSmoothSpeed": 0.03,
+    "focusSmoothSpeedY": 0.1,
+    "zoomSmoothSpeed": 0.025
   },
   "landingFraming": {
     "enabled": true,
@@ -37,6 +51,7 @@
     "maxCamDown": 2.5,
     "maxExtraDistance": 3.0,
     "paddingBottom": 1.0,
+    "headMarginTop": 0.8,
     "smoothSpeed": 0.14,
     "zoomSmoothSpeed": 0.04
   }
