@@ -60,9 +60,10 @@ void StageManager::Load(const std::string& jsonPath, Camera* camera, SpawnEnemyF
         ProcessObject(obj, camera, pendingEnemies);
     }
 
-    // ステージレールがあれば道テクスチャを適用＆奥側背景ポリゴンメッシュを生成
+    // ステージレールがあれば奈落の手前側えぐり・道テクスチャ適用＆奥側背景ポリゴンメッシュを生成
     if (stageRail_) {
         if (terrain_) {
+            terrain_->ApplyAbyssCameraCutout(stageRail_.get(), backgroundConfig_.flipSide);
             terrain_->ApplyRailRoad(stageRail_.get(), genConfig_.roadHalfWidth);
         }
         stageBackground_ = std::make_unique<StageBackground>();

@@ -5,7 +5,9 @@ struct Material {
     float  uvTile;
     float3 cameraPos;
     float2 uvOffset;
-    float2 padding;
+    float  abyssFogStartY;
+    float  abyssFogEndY;
+    float4 abyssFogColor; // rgb: 暗闇・霧の色, a: 有効強度 (0=無効, 1=有効)
 };
 
 ConstantBuffer<Material> gMaterial : register(b0);
@@ -55,6 +57,19 @@ PixelShaderOutput main(VertexShaderOutput input)
     float fogFactor = saturate(max(distFog * 0.85f, extFog));
     float3 horizonFogColor = float3(0.58f, 0.86f, 0.85f);
     lit = lerp(lit, horizonFogColor, fogFactor);
+
+    // 一定高度より下を暗闇・霧へフェード（奈落の深さ＆崖断面のコントラスト強調）
+    if (gMaterial.abyssFogColor.a > 0.001f)
+    {
+        // 崖の垂直面 (|N.y| が小さい面) を地面より暗くして穴の輪郭をクッキリ見せる
+        float wallMask = 1.0f - smoothstep(0.15f, 0.65f, abs(N.y));
+        lit *= lerp(1.0f, 0.42f, wallMask);
+
+        float span = max(0.001f, gMaterial.abyssFogStartY - gMaterial.abyssFogEndY);
+        float t = saturate((gMaterial.abyssFogStartY - input.worldPosition.y) / span);
+        float abyssMask = saturate(pow(t, 0.65f));
+        lit = lerp(lit, gMaterial.abyssFogColor.rgb, abyssMask * gMaterial.abyssFogColor.a);
+    }
 
     output.color = float4(lit, baseCol.a * gMaterial.color.a);
     return output;

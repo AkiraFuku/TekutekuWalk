@@ -140,7 +140,9 @@ class MYADDON_OT_export_scene(bpy.types.Operator, bpy_extras.io_utils.ExportHelp
         # 地形専用プロパティの定義
         _terrain_keys = {
             "size_x", "size_y", "divisions_x", "divisions_y",
-            "uv_tile", "cell_types", "grass_texture", "road_texture"
+            "uv_tile", "cell_types", "grass_texture", "road_texture",
+            "abyss_threshold_y", "hide_base_floor",
+            "abyss_fog_start_y", "abyss_fog_end_y", "abyss_fog_color"
         }
         # オブジェクトが TERRAIN（地形）かどうかを厳格に判定
         is_terrain = (

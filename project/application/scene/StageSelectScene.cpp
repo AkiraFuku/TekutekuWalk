@@ -53,6 +53,7 @@ void StageSelectScene::Initialize()
         { ItemType::Stage, "Tutorial", "resources/Stagemap/tutorial.json", "操作練習・チュートリアルステージ", "Test.png", true, "telop_tutorial.png" },
         // ※ Stage 1 は旧 Stage 5 の内容 (stage5.json) を使用
         { ItemType::Stage, "Stage 1", "resources/Stagemap/stage5.json", "基本ステージ 1", "Stage1.png", true, "" },
+        { ItemType::Stage, "Stage 1 (Abyss)", "resources/Stagemap/stage1_abyss.json", "ステージ 1（くぼみ奈落版）", "Stage1.png", true, "" },
         { ItemType::Stage, "Stage 2", "resources/Stagemap/ring_island.json", "リング状浮島＆PBD垂れ幕ゲート", "Stage2.png", true },
         { ItemType::Stage, "Stage 3", "resources/Stagemap/stage3.json", "上級ステージ 3", "Stage3.png", false },
         { ItemType::Stage, "Stage 4", "resources/Stagemap/stage4.json", "高難易度ステージ 4", "Stage4.png", false },

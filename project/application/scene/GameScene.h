@@ -48,6 +48,8 @@ public:
 
     //プレイヤーが落下下かの判定
     void CheckPlayerFall();
+    bool IsFallDeathEnabled() const { return isFallDeathEnabled_; }
+    void SetFallDeathEnabled(bool enabled) { isFallDeathEnabled_ = enabled; }
 
 
     Player* GetPlayer() override {
@@ -190,8 +192,9 @@ private:
     std::unique_ptr<StageManager> stageManager_;
     std::unique_ptr<TutorialManager> tutorialManager_;
     bool isTutorialStage_ = false;
-    //生存限界
+    //生存限界・落下死フラグ
     float fallLimit_ = -8.5f;
+    bool isFallDeathEnabled_ = true;
 
     //UI
     std::unique_ptr<PlayerHPUI> playerHPUI_;

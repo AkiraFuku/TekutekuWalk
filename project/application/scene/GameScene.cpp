@@ -926,6 +926,8 @@ void GameScene::Update() {
         if (ImGui::Button("Switch Camera")) {
             SetUsingDebugCamera(!isDebugCamera_);
         }
+        ImGui::Checkbox("Enable Fall Death", &isFallDeathEnabled_);
+        ImGui::DragFloat("Fall Limit Y", &fallLimit_, 0.5f, -50.0f, 10.0f);
         if (player_ && ImGui::Button("Reset to Normal State")) {
             player_->ChangeState(PlayerStateFactory::CreateState(PlayerFormType::Normal));
         }
@@ -1371,6 +1373,10 @@ void GameScene::CheckPhaseTransition()
 
 void GameScene::CheckPlayerFall()
 {
+    if (!isFallDeathEnabled_)
+    {
+        return;
+    }
 
     if (player_)
     {
@@ -1726,6 +1732,7 @@ void GameScene::SetUsingDebugCamera(bool use) {
 bool GameScene::SaveSceneConfig() {
     JsonManager::json root;
     root["fallLimit"] = fallLimit_;
+    root["enableFallDeath"] = isFallDeathEnabled_;
     root["bgmVolume"] = sceneConfig_.bgmVolume;
     root["loopStageFadeInDuration"] = sceneConfig_.loopStageFadeInDuration;
     root["defaultEnemySpawnTriggerDistance"] = sceneConfig_.defaultEnemySpawnTriggerDistance;
@@ -1766,6 +1773,7 @@ bool GameScene::LoadSceneConfig() {
     auto root = JsonManager::GetInstance()->LoadDirect("resources/config/scenes/GameScene.json", &ok);
     if (!ok) return false;
     if (root.contains("fallLimit")) fallLimit_ = root["fallLimit"].get<float>();
+    if (root.contains("enableFallDeath")) isFallDeathEnabled_ = root["enableFallDeath"].get<bool>();
     if (root.contains("bgmVolume")) sceneConfig_.bgmVolume = root["bgmVolume"].get<float>();
     if (root.contains("loopStageFadeInDuration")) sceneConfig_.loopStageFadeInDuration = root["loopStageFadeInDuration"].get<float>();
     if (root.contains("defaultEnemySpawnTriggerDistance")) sceneConfig_.defaultEnemySpawnTriggerDistance = root["defaultEnemySpawnTriggerDistance"].get<float>();

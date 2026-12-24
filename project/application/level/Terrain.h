@@ -46,7 +46,9 @@ public:
         float   uvTile;
         Vector3 cameraPos;
         Vector2 uvOffset;
-        float   padding[2];
+        float   abyssFogStartY;
+        float   abyssFogEndY;
+        Vector4 abyssFogColor; // rgb: 暗闇・霧の色, a: 有効強度 (0.0=無効, 1.0=有効)
     };
 
     struct TransformationMatrix {
@@ -102,7 +104,18 @@ public:
     /// </summary>
     void ApplyRailRoad(const RailPath* rail, float roadHalfWidth = 1.6f);
 
+    /// <summary>
+    /// 奈落の穴からカメラ手前側の地面ポリゴンをえぐり取り、穴の中が見える断面形状にする
+    /// </summary>
+    void ApplyAbyssCameraCutout(const RailPath* rail, bool flipSide = false);
+
 private:
+    struct AbyssCameraCut {
+        Vector3 center;  // 奈落穴点のワールド位置
+        Vector3 fwd;     // レール進行方向（XZ単位ベクトル）
+        Vector3 nearDir; // カメラ手前方向（XZ単位ベクトル）
+    };
+
     void BuildMesh(const LevelObjectData& data);
     void SetupPSO();
 
@@ -116,6 +129,17 @@ private:
     int   divX_  = 64;
     int   divY_  = 80;
     float uvTile_ = 10.0f;
+
+    bool    abyssFogEnabled_     = false;
+    float   abyssFogLocalStartY_ = -0.8f;
+    float   abyssFogLocalEndY_   = -6.8f;
+    Vector4 abyssFogColor_       = { 0.04f, 0.05f, 0.10f, 1.0f };
+
+    LevelObjectData             sourceData_{};
+    bool                        abyssEnabled_  = false;
+    bool                        hideBaseFloor_ = false;
+    std::vector<Vector3>        innerAbyssPoints_;
+    std::vector<AbyssCameraCut> abyssCameraCuts_;
 
     std::string grassTexturePath_;
     std::string roadTexturePath_;

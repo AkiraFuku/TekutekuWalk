@@ -373,18 +373,20 @@ class OBJECT_PT_file_name(bpy.types.Panel):
         op_deco = row_p3.operator(MYADDON_OT_add_prefab_block.bl_idname, text="🎨 背景装飾キューブ (無判定)", icon='COLOR')
         op_deco.prefab_type = 'DECO_CUBE'
 
-        # 地形変形・スカルプト・多角柱彫り込み
+        # 地形変形・スカルプト・多角柱彫り込み・奈落化
         try:
             from .terrain_generator import (
                 MYADDON_OT_enter_terrain_sculpt,
                 MYADDON_OT_deform_terrain_to_rail,
-                MYADDON_OT_carve_prism_depression
+                MYADDON_OT_carve_prism_depression,
+                MYADDON_OT_carve_abyss_by_height
             )
         except ImportError:
             from terrain_generator import (
                 MYADDON_OT_enter_terrain_sculpt,
                 MYADDON_OT_deform_terrain_to_rail,
-                MYADDON_OT_carve_prism_depression
+                MYADDON_OT_carve_prism_depression,
+                MYADDON_OT_carve_abyss_by_height
             )
         try:
             from .road_generator import MYADDON_OT_generate_road_along_rail
@@ -400,6 +402,8 @@ class OBJECT_PT_file_name(bpy.types.Panel):
         row_t2.operator(MYADDON_OT_generate_road_along_rail.bl_idname, text="（補助）独立道路メッシュ", icon='CURVE_PATH')
         row_t3 = box_terrain.row(align=True)
         row_t3.operator(MYADDON_OT_carve_prism_depression.bl_idname, text="面を多角柱に押し下げる (3Dカーソル位置)", icon='MOD_SOLIDIFY')
+        row_t4 = box_terrain.row(align=True)
+        row_t4.operator(MYADDON_OT_carve_abyss_by_height.bl_idname, text="くぼみ底を削除して奈落にする (高さ指定)", icon='X')
 
 class MYADDON_OT_add_filwname(bpy.types.Operator):
     bl_idname = "myaddon.myaddon_ot_add_filename"

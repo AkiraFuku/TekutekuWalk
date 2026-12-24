@@ -1613,7 +1613,8 @@ def carve_prism_depression_in_terrain(
     bevel_ratio=0.2,
     rotation_rad=0.0,
     auto_subdivide=True,
-    auto_export_obj=False
+    auto_export_obj=False,
+    delete_bottom_faces=False
 ):
     """
     指定された地形メッシュの頂点を、3D空間の中心座標を中心とする正多角柱（sides角形）の形状で
@@ -1707,6 +1708,39 @@ def carve_prism_depression_in_terrain(
         bm.free()
         return False, "窪み範囲内に変形対象となる頂点がありませんでした。3Dカーソルの位置または半径を確認してください。"
 
+    deleted_faces_count = 0
+    if delete_bottom_faces:
+        bm.faces.ensure_lookup_table()
+        faces_to_delete = []
+        for f in bm.faces:
+            fc = mat_world @ f.calc_center_median()
+            dx = fc.x - cx
+            dy = fc.y - cy
+            dist = math.sqrt(dx * dx + dy * dy)
+            if dist > radius * 1.5:
+                continue
+
+            phi = math.atan2(dy, dx) - rotation_rad
+            phi = (phi + math.pi) % (2.0 * math.pi) - math.pi
+            theta = (phi % two_alpha) - alpha
+            cos_theta = math.cos(theta)
+            if abs(cos_theta) < 1e-6:
+                continue
+
+            r_poly = radius * (cos_alpha / cos_theta)
+            r_core = r_poly * (1.0 - clamped_bevel)
+            # コア底面（または bevel が大きい場合は半径の70%以内）の面を削除して穴にする
+            cut_r = r_core if clamped_bevel < 0.85 else (r_poly * 0.7)
+            if dist <= cut_r:
+                faces_to_delete.append(f)
+
+        if faces_to_delete:
+            deleted_faces_count = len(faces_to_delete)
+            bmesh.ops.delete(bm, geom=faces_to_delete, context='FACES')
+            loose_verts = [v for v in bm.verts if not v.link_faces]
+            if loose_verts:
+                bmesh.ops.delete(bm, geom=loose_verts, context='VERTS')
+
     bm.to_mesh(mesh)
     bm.free()
     mesh.update()
@@ -1717,7 +1751,46 @@ def carve_prism_depression_in_terrain(
         except Exception:
             pass
 
+    if delete_bottom_faces:
+        return True, f"多角柱の窪み＆奈落穴を作成しました（{modified_count}頂点変形 / {deleted_faces_count}底面削除）"
     return True, f"多角柱の窪みを彫り込みました（{modified_count}個の頂点を押し下げ）"
+
+
+def carve_abyss_by_height_in_terrain(terrain_obj, threshold_z=-0.8):
+    """
+    指定された地形メッシュから、重心のローカルZ（ゲーム上のローカルY）が
+    threshold_z 未満の面を一括削除し、孤立頂点も除去して奈落（穴）にする。
+    """
+    if not terrain_obj or terrain_obj.type != 'MESH':
+        return False, "対象のメッシュオブジェクトが見つかりません。"
+
+    mesh = terrain_obj.data
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bm.faces.ensure_lookup_table()
+
+    faces_to_delete = [
+        f for f in bm.faces
+        if f.calc_center_median().z < threshold_z
+    ]
+
+    if not faces_to_delete:
+        bm.free()
+        return False, f"ローカルZ < {threshold_z:.2f} に該当する面がありませんでした。"
+
+    deleted_count = len(faces_to_delete)
+    bmesh.ops.delete(bm, geom=faces_to_delete, context='FACES')
+
+    loose_verts = [v for v in bm.verts if not v.link_faces]
+    if loose_verts:
+        bmesh.ops.delete(bm, geom=loose_verts, context='VERTS')
+
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
+
+    return True, f"ローカルZ < {threshold_z:.2f} の底面 {deleted_count} 枚を削除して奈落にしました。"
 
 
 class MYADDON_OT_carve_prism_depression(bpy.types.Operator):
@@ -1775,6 +1848,12 @@ class MYADDON_OT_carve_prism_depression(bpy.types.Operator):
         default=True
     )
 
+    delete_bottom_faces: bpy.props.BoolProperty(
+        name="底面を削除して奈落にする",
+        description="ONにすると押し下げた窪みの底面ポリゴンを削除し、そのまま落ちる奈落（穴）にします",
+        default=False
+    )
+
     def execute(self, context):
         # 対象メッシュの取得（選択中メッシュ、または TerrainGround / TERRAIN）
         target_obj = None
@@ -1811,8 +1890,74 @@ class MYADDON_OT_carve_prism_depression(bpy.types.Operator):
             bevel_ratio=self.bevel_ratio,
             rotation_rad=rot_rad,
             auto_subdivide=self.auto_subdivide,
-            auto_export_obj=False
+            auto_export_obj=False,
+            delete_bottom_faces=self.delete_bottom_faces
         )
+
+        if success:
+            if self.delete_bottom_faces:
+                target_obj["prop_hide_base_floor"] = "true"
+            self.report({'INFO'}, f"✅ {msg}")
+            return {'FINISHED'}
+        else:
+            self.report({'WARNING'}, msg)
+            return {'CANCELLED'}
+
+
+class MYADDON_OT_carve_abyss_by_height(bpy.types.Operator):
+    bl_idname = "myaddon.carve_abyss_by_height"
+    bl_label = "くぼみ底を削除して奈落にする"
+    bl_description = "地形メッシュのうち一定高さ（ローカルZ）より低い面を一括削除して奈落（穴）にし、必要に応じてゲーム側プロパティも設定します"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    threshold_z: bpy.props.FloatProperty(
+        name="奈落しきい値 (ローカルZ / ゲームY)",
+        description="この高さより低い面を削除して穴にします（平坦な基準地面が 0.0 の場合、-0.8 前後が目安）",
+        default=-0.8,
+        min=-50.0,
+        max=50.0,
+        unit='LENGTH'
+    )
+
+    set_game_property: bpy.props.BoolProperty(
+        name="ゲーム側プロパティも自動設定",
+        description="Terrain オブジェクトに prop_abyss_threshold_y と prop_hide_base_floor を設定し、暗闇フェード＆自動穴あけを有効にします",
+        default=True
+    )
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_props_dialog(self)
+
+    def execute(self, context):
+        target_obj = None
+        if context.active_object and context.active_object.type == 'MESH':
+            target_obj = context.active_object
+        elif "TerrainGround" in bpy.data.objects:
+            target_obj = bpy.data.objects["TerrainGround"]
+        else:
+            for obj in bpy.data.objects:
+                if obj.type == 'MESH' and (obj.get("object_type") == "TERRAIN" or "terrain" in obj.name.lower()):
+                    target_obj = obj
+                    break
+
+        if not target_obj:
+            self.report({'ERROR'}, "対象の地面メッシュが見つかりません。地形メッシュを選択するか、TerrainGround を作成してください。")
+            return {'CANCELLED'}
+
+        if context.mode != 'OBJECT':
+            try:
+                bpy.ops.object.mode_set(mode='OBJECT')
+            except Exception:
+                pass
+
+        success, msg = carve_abyss_by_height_in_terrain(
+            terrain_obj=target_obj,
+            threshold_z=self.threshold_z
+        )
+
+        if self.set_game_property:
+            target_obj["prop_abyss_threshold_y"] = str(round(self.threshold_z, 4))
+            target_obj["prop_hide_base_floor"] = "true"
 
         if success:
             self.report({'INFO'}, f"✅ {msg}")
@@ -1832,6 +1977,7 @@ classes = (
     MYADDON_OT_enter_terrain_sculpt,
     MYADDON_OT_draw_rail_mode,
     MYADDON_OT_carve_prism_depression,
+    MYADDON_OT_carve_abyss_by_height,
 )
 
 def register():

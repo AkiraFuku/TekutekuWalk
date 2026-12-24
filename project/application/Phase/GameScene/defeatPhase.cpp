@@ -54,6 +54,10 @@ void DefeatPhase::Initialize(Scene* scene)
     dropTimer_ = 0.0f;
     darkFadeAlpha_ = 0.0f;
     isFallDeath_ = false;
+    fallAnimTimer_ = 0.0f;
+    fallImpactTriggered_ = false;
+    isFallPlayerHidden_ = false;
+    fallImpactPos_ = { 0.0f, 0.0f, 0.0f };
 
     GameScene* gameScene = static_cast<GameScene*>(scene);
     Player* player = gameScene ? gameScene->GetPlayer() : nullptr;
@@ -66,10 +70,15 @@ void DefeatPhase::Initialize(Scene* scene)
         Vector3 basePos = player->GetWorldPosition();
         Vector3 camPos = camCtrl ? camCtrl->GetCamera()->GetTranslate() : Vector3(basePos.x, basePos.y + 2.0f, basePos.z - 10.0f);
 
-        // 落下死の場合、奈落（カメラ画角外）にいるためカメラ下端付近から飛び上がるようY座標を補正
+        // 落下死の場合、既に穴の底まで落ち切っているため再落下させず、
+        // 底からの衝撃波・画面シェイク・暗闇フェードへ即移行する
         isFallDeath_ = (basePos.y < fallDeathThresholdY_);
         if (isFallDeath_) {
-            basePos.y = camPos.y - 3.5f;
+            step_ = Step::FallIntoAbyss;
+            isFallPlayerHidden_ = true;
+            fallImpactTriggered_ = true;
+            darkFadeAlpha_ = 0.25f;
+            fallImpactPos_ = { basePos.x, camPos.y - 3.8f, basePos.z };
         }
         groundY_ = basePos.y;
 
@@ -98,21 +107,29 @@ void DefeatPhase::Initialize(Scene* scene)
         }
         knockbackDir_ = fwd * (-facingDir_); // 後方方向
 
-        // 初速設定（上向き＋後方）
-        vy_ = knockbackVelY_;
-        vx_ = knockbackVelX_;
-        rotZSpeed_ = -facingDir_ * 10.0f; // 後方に回転
-
         playerAnimRot_ = player->GetObject3d()->GetRotate();
         playerBaseScale_ = player->GetObject3d()->GetScale();
 
-        // 強調スケール（1.2倍）を適用
-        player->GetObject3d()->SetTranslate(playerAnimPos_);
-        player->GetObject3d()->SetScale(playerBaseScale_ * 1.2f);
-        player->GetObject3d()->Update();
+        if (isFallDeath_) {
+            // 穴の底から吹き上がる衝撃波＆画面シェイクを即座に発火
+            ParticleManager::GetInstance()->Emit("GameEffects", "Hit", fallImpactPos_, 24);
+            if (gameScene) {
+                gameScene->RequestCameraShake(0.40f, 0.40f);
+            }
+        } else {
+            // 通常死亡初速設定（上向き＋後方）
+            vy_ = knockbackVelY_;
+            vx_ = knockbackVelX_;
+            rotZSpeed_ = -facingDir_ * 10.0f; // 後方に回転
 
-        // エフェクト発生
-        ParticleManager::GetInstance()->Emit("GameEffects", "Hit", playerAnimPos_, 16);
+            // 強調スケール（1.2倍）を適用
+            player->GetObject3d()->SetTranslate(playerAnimPos_);
+            player->GetObject3d()->SetScale(playerBaseScale_ * 1.2f);
+            player->GetObject3d()->Update();
+
+            // エフェクト発生
+            ParticleManager::GetInstance()->Emit("GameEffects", "Hit", playerAnimPos_, 16);
+        }
     }
 
     // カメラの中央をプレイヤーに即座に向ける
@@ -172,12 +189,21 @@ void DefeatPhase::Update(Scene* scene)
     float dt = 1.0f / 60.0f;
     blinkTimer_ += dt;
 
-    // 薄っすらダークフェードを段々かけていく
-    if (darkFadeAlpha_ < maxDarkFadeAlpha_) {
-        darkFadeAlpha_ = (std::min)(darkFadeAlpha_ + dt * darkFadeSpeed_, maxDarkFadeAlpha_);
+    // 薄っすらダークフェードを段々かけていく（落下死時は深い暗闇色・やや濃いめ）
+    const float targetDarkAlpha = isFallDeath_
+        ? (std::min)(maxDarkFadeAlpha_ + 0.15f, 0.85f)
+        : maxDarkFadeAlpha_;
+    const float fadeSpeed = (isFallDeath_ && fallImpactTriggered_)
+        ? (darkFadeSpeed_ * 2.2f)
+        : darkFadeSpeed_;
+    if (darkFadeAlpha_ < targetDarkAlpha) {
+        darkFadeAlpha_ = (std::min)(darkFadeAlpha_ + dt * fadeSpeed, targetDarkAlpha);
     }
     if (darkFadeSprite_) {
-        darkFadeSprite_->SetColor({ 0.0f, 0.0f, 0.0f, darkFadeAlpha_ });
+        Vector4 fadeCol = isFallDeath_
+            ? Vector4{ 0.02f, 0.02f, 0.06f, darkFadeAlpha_ }
+            : Vector4{ 0.0f, 0.0f, 0.0f, darkFadeAlpha_ };
+        darkFadeSprite_->SetColor(fadeCol);
         darkFadeSprite_->Update();
     }
 
@@ -244,6 +270,18 @@ void DefeatPhase::Update(Scene* scene)
             } else {
                 step_ = Step::SpriteDropIn;
             }
+        }
+    }
+    // ──────── Step 1B: 落下死専用演出（衝撃・暗転の余韻後にすぐメニュー降下） ────────
+    else if (step_ == Step::FallIntoAbyss) {
+        fallAnimTimer_ += dt;
+        constexpr float kFallFinishWait = 0.45f;
+        if (isSkipTriggered || fallAnimTimer_ >= kFallFinishWait) {
+            if (isSkipTriggered) {
+                darkFadeAlpha_ = targetDarkAlpha;
+            }
+            step_ = Step::SpriteDropIn;
+            dropTimer_ = 0.0f;
         }
     }
     // ──────── Step 2: スプライト降下演出 ────────
@@ -401,8 +439,8 @@ void DefeatPhase::Draw(Scene* scene)
         darkFadeSprite_->Draw();
     }
 
-    // 2. プレイヤー（中間：深度テスト無効でフェードの上に鮮明に描画）
-    if (player) {
+    // 2. プレイヤー（中間：深度テスト無効でフェードの上に鮮明に描画、落下死で底に消えた後は非表示）
+    if (player && !isFallPlayerHidden_) {
         player->Draw();
     }
 

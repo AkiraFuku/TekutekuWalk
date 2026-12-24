@@ -14,7 +14,8 @@ class DefeatPhase :
 {
 public:
     enum class Step {
-        DeathKnockback, // 吹っ飛び・バウンド演出
+        DeathKnockback, // 吹っ飛び・バウンド演出（通常の被弾死）
+        FallIntoAbyss,  // 奈落落下専用演出（回転・縮小しながら闇へ吸い込まれる）
         SpriteDropIn,   // スプライト降下演出
         MenuSelect,     // メニュー選択待機
         FadeOut         // 決定後フェードアウト
@@ -50,6 +51,10 @@ private:
     // ── カメラ画面中央固定用関数 ──
     void UpdateCameraFocus(Scene* scene);
     bool isFallDeath_ = false;
+    float fallAnimTimer_ = 0.0f;
+    bool fallImpactTriggered_ = false;
+    bool isFallPlayerHidden_ = false;
+    Vector3 fallImpactPos_ = { 0.0f, 0.0f, 0.0f };
 
     // ── スプライト降下用パラメータ ──
     float dropTimer_ = 0.0f;

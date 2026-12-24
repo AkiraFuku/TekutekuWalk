@@ -15,8 +15,10 @@ using namespace F9Engine;
 
 void Terrain::Initialize(const LevelObjectData& data, Camera* camera)
 {
-    name_     = data.name;
-    camera_   = camera;
+    name_       = data.name;
+    camera_     = camera;
+    sourceData_ = data;
+    abyssCameraCuts_.clear();
 
     transform_.translate = data.transform.translation;
     transform_.rotate    = data.transform.rotation;
@@ -102,6 +104,56 @@ void Terrain::BuildMesh(const LevelObjectData& data)
     divY_   = getInt  ("divisions_y", 80);
     uvTile_ = getFloat("uv_tile",     10.0f);
 
+    // 奈落（一定Y以下の自動穴あけ・ベースフロア非表示・暗闇フェード）設定
+    bool  useAbyssThreshold = false;
+    float abyssThresholdY   = -9999.0f;
+    if (auto itAbyss = data.properties.find("abyss_threshold_y"); itAbyss != data.properties.end() && !itAbyss->second.empty()) {
+        try {
+            abyssThresholdY   = std::stof(itAbyss->second);
+            useAbyssThreshold = true;
+        } catch (...) {}
+    }
+
+    bool hideBaseFloor = useAbyssThreshold;
+    if (auto itHideFloor = data.properties.find("hide_base_floor"); itHideFloor != data.properties.end()) {
+        const std::string& val = itHideFloor->second;
+        hideBaseFloor = (val == "true" || val == "True" || val == "1");
+    }
+
+    abyssEnabled_  = useAbyssThreshold;
+    hideBaseFloor_ = hideBaseFloor;
+    if (abyssCameraCuts_.empty()) {
+        innerAbyssPoints_.clear();
+    }
+
+    abyssFogEnabled_     = useAbyssThreshold;
+    abyssFogLocalStartY_ = useAbyssThreshold ? (abyssThresholdY + 0.75f) : -0.1f;
+    abyssFogLocalEndY_   = abyssFogLocalStartY_ - 2.2f;
+    abyssFogColor_       = { 0.015f, 0.015f, 0.04f, 1.0f };
+
+    if (auto itStart = data.properties.find("abyss_fog_start_y"); itStart != data.properties.end() && !itStart->second.empty()) {
+        try {
+            abyssFogLocalStartY_ = std::stof(itStart->second);
+            abyssFogEnabled_     = true;
+        } catch (...) {}
+    }
+    if (auto itEnd = data.properties.find("abyss_fog_end_y"); itEnd != data.properties.end() && !itEnd->second.empty()) {
+        try {
+            abyssFogLocalEndY_ = std::stof(itEnd->second);
+        } catch (...) {}
+    }
+    if (auto itCol = data.properties.find("abyss_fog_color"); itCol != data.properties.end() && !itCol->second.empty()) {
+        std::stringstream ssCol(itCol->second);
+        std::string tok;
+        float rgb[3] = { abyssFogColor_.x, abyssFogColor_.y, abyssFogColor_.z };
+        int cIdx = 0;
+        while (std::getline(ssCol, tok, ',') && cIdx < 3) {
+            try { rgb[cIdx] = std::stof(tok); } catch (...) {}
+            cIdx++;
+        }
+        abyssFogColor_ = { rgb[0], rgb[1], rgb[2], 1.0f };
+    }
+
     // テクスチャ設定（古いデフォルトがJSONに残っている場合も新しい草原・道テクスチャを適用）
     auto itGrass = data.properties.find("grass_texture");
     if (itGrass != data.properties.end() && itGrass->second != "resources/Stagemap/863603.png") {
@@ -156,17 +208,54 @@ void Terrain::BuildMesh(const LevelObjectData& data)
     Matrix4x4 worldMat = MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
 
     auto addTriangle = [&](uint32_t i0, uint32_t i1, uint32_t i2) {
+        Vector3 p0 = { vertices_[i0].position.x, vertices_[i0].position.y, vertices_[i0].position.z };
+        Vector3 p1 = { vertices_[i1].position.x, vertices_[i1].position.y, vertices_[i1].position.z };
+        Vector3 p2 = { vertices_[i2].position.x, vertices_[i2].position.y, vertices_[i2].position.z };
+        Vector3 w0 = vector3Transform(p0, worldMat);
+        Vector3 w1 = vector3Transform(p1, worldMat);
+        Vector3 w2 = vector3Transform(p2, worldMat);
+
+        if (useAbyssThreshold) {
+            float avgY = (p0.y + p1.y + p2.y) / 3.0f;
+            if (avgY < abyssThresholdY) {
+                if (abyssCameraCuts_.empty()) {
+                    innerAbyssPoints_.push_back({
+                        (w0.x + w1.x + w2.x) / 3.0f,
+                        (w0.y + w1.y + w2.y) / 3.0f,
+                        (w0.z + w1.z + w2.z) / 3.0f
+                    });
+                }
+                return;
+            }
+        }
+
+        // 奈落の穴のすぐ手前（カメラ側）だけを半円状に少しえぐり、クレバス化を防ぎつつ中を見やすくする
+        if (!abyssCameraCuts_.empty()) {
+            float cx = (w0.x + w1.x + w2.x) / 3.0f;
+            float cz = (w0.z + w1.z + w2.z) / 3.0f;
+            for (const auto& cut : abyssCameraCuts_) {
+                float dx = cx - cut.center.x;
+                float dz = cz - cut.center.z;
+                float alongFwd  = dx * cut.fwd.x + dz * cut.fwd.z;
+                float alongNear = dx * cut.nearDir.x + dz * cut.nearDir.z;
+                if (alongNear >= -0.1f && alongNear <= 3.0f) {
+                    float nx = alongFwd / 1.45f;
+                    float ny = alongNear / 3.0f;
+                    if (nx * nx + ny * ny <= 1.0f) {
+                        return;
+                    }
+                }
+            }
+        }
+
         indices_.push_back(i0);
         indices_.push_back(i1);
         indices_.push_back(i2);
 
         Triangle tri;
-        Vector3 p0 = { vertices_[i0].position.x, vertices_[i0].position.y, vertices_[i0].position.z };
-        Vector3 p1 = { vertices_[i1].position.x, vertices_[i1].position.y, vertices_[i1].position.z };
-        Vector3 p2 = { vertices_[i2].position.x, vertices_[i2].position.y, vertices_[i2].position.z };
-        tri.vertices[0] = vector3Transform(p0, worldMat);
-        tri.vertices[1] = vector3Transform(p1, worldMat);
-        tri.vertices[2] = vector3Transform(p2, worldMat);
+        tri.vertices[0] = w0;
+        tri.vertices[1] = w1;
+        tri.vertices[2] = w2;
         triangles_.push_back(tri);
     };
 
@@ -383,7 +472,7 @@ void Terrain::BuildMesh(const LevelObjectData& data)
             return onMinX || onMaxX || onMinZ || onMaxZ;
         };
 
-        constexpr float kSkirtBottomY = -10.0f;
+        constexpr float kSkirtBottomY = -16.0f;
 
         // 開放辺 (count == 1) を収集し、連結成分（境界ループ）ごとに分類する
         struct OpenEdge {
@@ -493,6 +582,34 @@ void Terrain::BuildMesh(const LevelObjectData& data)
         std::unordered_map<uint32_t, std::vector<uint32_t>> outerNeighbors;
         for (auto& oe : openEdges) {
             bool candidateOuter = (oe.compId == largestCompId || isOnBBoxEdge(vertices_[oe.a], vertices_[oe.b]));
+
+            // 初回ビルド時、すでにメッシュから面が削除されている内側穴ループの中点を奈落点として記録
+            if (!candidateOuter && abyssCameraCuts_.empty() && (abyssEnabled_ || hideBaseFloor_)) {
+                const auto& pa = vertices_[oe.a].position;
+                const auto& pb = vertices_[oe.b].position;
+                Vector3 midLocal = { (pa.x + pb.x) * 0.5f, (pa.y + pb.y) * 0.5f, (pa.z + pb.z) * 0.5f };
+                innerAbyssPoints_.push_back(vector3Transform(midLocal, worldMat));
+            }
+
+            // カメラ手前側をえぐった切り欠き・穴の奥壁が外周スロープで塞がれないよう、
+            // えぐり領域に接する辺は強制的に崖スカート壁（isOuter = false）として扱う
+            if (candidateOuter && !abyssCameraCuts_.empty()) {
+                const auto& pa = vertices_[oe.a].position;
+                const auto& pb = vertices_[oe.b].position;
+                Vector3 midWorld = vector3Transform(
+                    { (pa.x + pb.x) * 0.5f, (pa.y + pb.y) * 0.5f, (pa.z + pb.z) * 0.5f }, worldMat);
+                for (const auto& cut : abyssCameraCuts_) {
+                    float dx = midWorld.x - cut.center.x;
+                    float dz = midWorld.z - cut.center.z;
+                    float alongFwd  = dx * cut.fwd.x + dz * cut.fwd.z;
+                    float alongNear = dx * cut.nearDir.x + dz * cut.nearDir.z;
+                    if (std::abs(alongFwd) <= 2.1f && alongNear >= -2.5f && alongNear <= 3.8f) {
+                        candidateOuter = false;
+                        break;
+                    }
+                }
+            }
+
             if (!candidateOuter) continue;
 
             oe.isOuter = true;
@@ -739,8 +856,8 @@ void Terrain::BuildMesh(const LevelObjectData& data)
         }
 
         // ── 谷底・穴の下から地平線まで途切れないよう、地形最低点のすぐ下にベース草原フロアを追加 ──
-        // （頂点シェーダーで horizonExtendDist だけ4隅へ押し出し、ステージ自体は埋めずに地平線まで草原で覆う）
-        {
+        // （奈落ステージでは草原フロアの代わりに、当たり判定なしの深い暗闇フォグ底板を敷いて底の背景を隠す）
+        if (!hideBaseFloor) {
             const float floorY = minBY - 0.1f;
             const float invSqrt2 = 0.70710678f;
             const Vector3 cornerDirs[4] = {
@@ -760,6 +877,31 @@ void Terrain::BuildMesh(const LevelObjectData& data)
                 fv.normal     = { 0.0f, 1.0f, 0.0f };
                 fv.roadAttr   = 0.0f;
                 fv.extendInfo = { cornerDirs[c].x, cornerDirs[c].z, 1.0f };
+                vertices_.push_back(fv);
+            }
+
+            indices_.push_back(floorBase + 0);
+            indices_.push_back(floorBase + 2);
+            indices_.push_back(floorBase + 1);
+
+            indices_.push_back(floorBase + 1);
+            indices_.push_back(floorBase + 2);
+            indices_.push_back(floorBase + 3);
+        } else {
+            // 見た目専用の奈落暗闇底板（triangles_ には入れないため落下死判定に影響なし）
+            const float abyssFloorY = kSkirtBottomY + 0.2f;
+            const float margin = 20.0f;
+            const float cornerX[4] = { minBX - margin, maxBX + margin, minBX - margin, maxBX + margin };
+            const float cornerZ[4] = { minBZ - margin, minBZ - margin, maxBZ + margin, maxBZ + margin };
+
+            uint32_t floorBase = static_cast<uint32_t>(vertices_.size());
+            for (int c = 0; c < 4; ++c) {
+                VertexData fv{};
+                fv.position   = { cornerX[c], abyssFloorY, cornerZ[c], 1.0f };
+                fv.texCoord   = { 0.0f, 0.0f };
+                fv.normal     = { 0.0f, 1.0f, 0.0f };
+                fv.roadAttr   = 0.0f;
+                fv.extendInfo = { 0.0f, 0.0f, 0.0f };
                 vertices_.push_back(fv);
             }
 
@@ -805,12 +947,13 @@ void Terrain::BuildMesh(const LevelObjectData& data)
     // マテリアルバッファ
     materialResource_ = DXCommon::GetInstance()->CreateBufferResource(sizeof(MaterialData));
     materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
-    materialData_->color     = { 1.0f, 1.0f, 1.0f, 1.0f };
-    materialData_->uvTile    = uvTile_;
-    materialData_->cameraPos = { 0.0f, 0.0f, 0.0f };
-    materialData_->uvOffset  = { 0.0f, 0.0f };
-    materialData_->padding[0] = 0.0f;
-    materialData_->padding[1] = 0.0f;
+    materialData_->color          = { 1.0f, 1.0f, 1.0f, 1.0f };
+    materialData_->uvTile         = uvTile_;
+    materialData_->cameraPos      = { 0.0f, 0.0f, 0.0f };
+    materialData_->uvOffset       = { 0.0f, 0.0f };
+    materialData_->abyssFogStartY = transform_.translate.y + abyssFogLocalStartY_;
+    materialData_->abyssFogEndY   = transform_.translate.y + abyssFogLocalEndY_;
+    materialData_->abyssFogColor  = abyssFogEnabled_ ? abyssFogColor_ : Vector4{ 0.0f, 0.0f, 0.0f, 0.0f };
 
     // WVP 定数バッファ
     wvpResource_ = DXCommon::GetInstance()->CreateBufferResource(sizeof(TransformationMatrix));
@@ -828,8 +971,13 @@ void Terrain::Update()
         wvp = Multiply(world, Makeidentity4x4());
     }
 
-    if (materialData_ && camera_) {
-        materialData_->cameraPos = camera_->GetTranslate();
+    if (materialData_) {
+        if (camera_) {
+            materialData_->cameraPos = camera_->GetTranslate();
+        }
+        materialData_->abyssFogStartY = transform_.translate.y + abyssFogLocalStartY_;
+        materialData_->abyssFogEndY   = transform_.translate.y + abyssFogLocalEndY_;
+        materialData_->abyssFogColor  = abyssFogEnabled_ ? abyssFogColor_ : Vector4{ 0.0f, 0.0f, 0.0f, 0.0f };
     }
 
     if (wvpData_) {
@@ -966,6 +1114,84 @@ void Terrain::ApplyRailRoad(const RailPath* rail, float roadHalfWidth)
     vertexResource_->Map(0, nullptr, &vbData);
     memcpy(vbData, vertices_.data(), sizeof(VertexData) * vertices_.size());
     vertexResource_->Unmap(0, nullptr);
+}
+
+void Terrain::ApplyAbyssCameraCutout(const RailPath* rail, bool flipSide)
+{
+    if (!rail || (!abyssEnabled_ && !hideBaseFloor_) || innerAbyssPoints_.empty()) {
+        return;
+    }
+
+    float totalLen = rail->GetTotalLength();
+    if (totalLen <= 0.001f) {
+        return;
+    }
+
+    // 1. レールを 1.0m 間隔でサンプリングし、各点の進行方向とカメラ手前方向を算出
+    struct RailSample {
+        Vector3 pos;
+        Vector3 fwd;
+        Vector3 nearDir;
+    };
+    std::vector<RailSample> railSamples;
+    const float flipSign = flipSide ? -1.0f : 1.0f;
+    const float step = 1.0f;
+    for (float d = 0.0f; d <= totalLen; d += step) {
+        float t = rail->GetTFromDistance(d);
+        Vector3 pos = rail->GetPosition(t);
+        Vector3 fwd = rail->GetDirection(t);
+        fwd.y = 0.0f;
+        float fLen = Length(fwd);
+        if (fLen > 1e-4f) {
+            fwd = fwd * (1.0f / fLen);
+        } else {
+            fwd = { 0.0f, 0.0f, 1.0f };
+        }
+        // CameraController の AutoOffset と同じ右側ベクトルがカメラ手前方向
+        Vector3 right = Normalize(Cross({ 0.0f, 1.0f, 0.0f }, fwd));
+        Vector3 nearDir = right * flipSign;
+        railSamples.push_back({ pos, fwd, nearDir });
+    }
+    if (railSamples.empty()) {
+        return;
+    }
+
+    // 2. 奈落点を空間間引きしつつ、各点に最寄りレールの進行方向・カメラ手前方向を紐付け
+    abyssCameraCuts_.clear();
+    constexpr float kMinPointSpacingSq = 0.8f * 0.8f;
+    for (const auto& pt : innerAbyssPoints_) {
+        bool tooClose = false;
+        for (const auto& existing : abyssCameraCuts_) {
+            float dx = pt.x - existing.center.x;
+            float dz = pt.z - existing.center.z;
+            if (dx * dx + dz * dz < kMinPointSpacingSq) {
+                tooClose = true;
+                break;
+            }
+        }
+        if (tooClose) continue;
+
+        float bestDistSq = 1e12f;
+        size_t bestIdx = 0;
+        for (size_t i = 0; i < railSamples.size(); ++i) {
+            float dx = pt.x - railSamples[i].pos.x;
+            float dz = pt.z - railSamples[i].pos.z;
+            float dSq = dx * dx + dz * dz;
+            if (dSq < bestDistSq) {
+                bestDistSq = dSq;
+                bestIdx = i;
+            }
+        }
+        abyssCameraCuts_.push_back({ pt, railSamples[bestIdx].fwd, railSamples[bestIdx].nearDir });
+    }
+
+    if (abyssCameraCuts_.empty()) {
+        return;
+    }
+
+    // 3. カメラ手前側えぐり込みを反映してメッシュ・崖スカート壁・当たり判定を再構築
+    BuildMesh(sourceData_);
+    Update();
 }
 
 void Terrain::SetColor(const Vector4& color)

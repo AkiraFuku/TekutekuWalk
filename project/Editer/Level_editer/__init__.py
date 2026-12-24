@@ -51,6 +51,7 @@ from .terrain_generator import (
     MYADDON_OT_enter_terrain_sculpt,
     MYADDON_OT_draw_rail_mode,
     MYADDON_OT_carve_prism_depression,
+    MYADDON_OT_carve_abyss_by_height,
 )
 from .road_generator import (
     MYADDON_OT_generate_road_along_rail,
@@ -101,6 +102,7 @@ class TOPBAR_MT_my_menu(bpy.types.Menu):
         self.layout.operator(MYADDON_OT_deform_terrain_to_rail.bl_idname, text="レール沿いに地面を変形して道をつくる", icon='MOD_SMOOTH')
         self.layout.operator(MYADDON_OT_draw_rail_mode.bl_idname, text="ペンでなぞってレールを描く", icon='GREASEPENCIL')
         self.layout.operator(MYADDON_OT_enter_terrain_sculpt.bl_idname, text="なぞって地形変形 (スカルプト)", icon='SCULPTMODE_HLT')
+        self.layout.operator(MYADDON_OT_carve_abyss_by_height.bl_idname, text="くぼみ底を削除して奈落にする (高さ指定)", icon='X')
         self.layout.separator()
         self.layout.operator(MYADDON_OT_snap_all_to_ground.bl_idname, text="全オブジェクトの地面埋まりを一括解消", icon='SNAP_ON')
         self.layout.separator()
@@ -159,6 +161,7 @@ classes = (
     MYADDON_OT_enter_terrain_sculpt,
     MYADDON_OT_draw_rail_mode,
     MYADDON_OT_carve_prism_depression,
+    MYADDON_OT_carve_abyss_by_height,
     MYADDON_OT_generate_road_along_rail,
     MYADDON_OT_snap_to_rail,
     MYADDON_OT_calculate_rail_pos,

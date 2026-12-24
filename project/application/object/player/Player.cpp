@@ -756,13 +756,25 @@ void Player::CheckGroundCollision() {
     velocity_.y = 0.0f;
   }
 
-  // 奈落の最低保証（落下・死の防止処理：既存のコードを維持）
-  if (!hitFloor &&
-      worldY_ <= rayHitParam_.minY + config_.collider.heightOffset) {
-    worldY_ = rayHitParam_.minY + config_.collider.heightOffset;
-    velocity_.y = 0.0f;
-    isGrounded_ = true;
-    isJumping_ = false;
+  // 落下死OFF時：セーフティ床で受け止めて接地させる
+  // 落下死ON時：GameScene::CheckPlayerFall()（fallLimit_）へ到達させるため強制接地しない
+  GameScene *gameScene = GetSceneAs<GameScene>();
+  const bool isFallDeathEnabled =
+      (gameScene == nullptr) || gameScene->IsFallDeathEnabled();
+  if (!isFallDeathEnabled) {
+    if (!hitFloor &&
+        worldY_ <= rayHitParam_.minY + config_.collider.heightOffset) {
+      worldY_ = rayHitParam_.minY + config_.collider.heightOffset;
+      velocity_.y = 0.0f;
+      isGrounded_ = true;
+      isJumping_ = false;
+    }
+  } else {
+    constexpr float kAbsoluteFallGuardY = -200.0f;
+    if (!hitFloor && worldY_ < kAbsoluteFallGuardY) {
+      worldY_ = kAbsoluteFallGuardY;
+      velocity_.y = 0.0f;
+    }
   }
 
   // 接地中の確定地面高さを記録（段差降り・崖落ちの判定に使用）

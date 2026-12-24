@@ -1,5 +1,6 @@
 {
   "fallLimit": -10.0,
+  "enableFallDeath": true,
   "bgmVolume": 0.25,
   "loopStageFadeInDuration": 0.5,
   "defaultEnemySpawnTriggerDistance": 25.0,
