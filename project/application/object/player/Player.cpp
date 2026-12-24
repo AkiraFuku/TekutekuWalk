@@ -794,7 +794,9 @@ void Player::UpdateGravity() {
     velocity_.y += (config_.movement.gravity * gravityScale_) * deltaTime_;
 
     // 壁ずり落ち（Wall Slide）：空中で壁に接触しながら落下中は落下速度を抑える
-    if (isTouchingWall_ && gravityScale_ > 0.0f &&
+    // ※奈落へ落下中（直前の接地高さより1.5m以上下）は穴の壁に擦れても発動・エフェクト発生しない
+    const bool isFallingIntoAbyss = (worldY_ < lastGroundY_ - 1.5f);
+    if (isTouchingWall_ && !isFallingIntoAbyss && gravityScale_ > 0.0f &&
         velocity_.y < -config_.wallJump.wallSlideMaxFallSpeed) {
       velocity_.y = -config_.wallJump.wallSlideMaxFallSpeed;
       isWallSliding_ = true;

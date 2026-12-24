@@ -591,6 +591,10 @@ void CameraController::AutoOffsetCamera()
         right = right * -1.0f;
     }
 
+    // 奈落への落下中（床より下に落ち始めたとき）はカメラを少し上から見下ろす位置へ持ち上げ、
+    // 手前地面に隠れずに穴へ落ちていくプレイヤーが見やすいようにする
+    const float abyssFallFactor = std::clamp((-1.8f - playerPos.y) / 3.2f, 0.0f, 1.0f);
+
     // 目標カメラ位置と注視点: クランプ済み基準位置 + 敵フレーミングオフセット + 進行方向のわずかな先読み + オフセット
     Vector3 lookAhead = railFwd * config_.autoOffset.lookAheadDistance;
     Vector3 framedCamBasePos = {
@@ -599,13 +603,16 @@ void CameraController::AutoOffsetCamera()
         focusBasePos.z + currentEnemyFocusOffset_.z
     };
     Vector3 framedFocusBasePos = focusBasePos + currentEnemyFocusOffset_;
-    Vector3 targetCamPos = framedCamBasePos + lookAhead * config_.autoOffset.lookAheadCamWeight + right * effectiveDistance + up * effectiveHeight;
+    Vector3 targetCamPos = framedCamBasePos + lookAhead * config_.autoOffset.lookAheadCamWeight + right * effectiveDistance + up * (effectiveHeight + abyssFallFactor * 3.8f);
     if (config_.autoOffset.clampCamY) {
-        float minY = config_.autoOffset.minCamY;
+        float minY = config_.autoOffset.minCamY + abyssFallFactor * 2.5f;
         float maxY = (std::max)(minY, config_.autoOffset.maxCamY);
         targetCamPos.y = std::clamp(targetCamPos.y, minY, maxY);
     }
     Vector3 targetFocusPos = framedFocusBasePos + lookAhead + up * (config_.autoOffset.lookAtHeight + currentLandingFocusOffsetY_);
+    if (abyssFallFactor > 0.0f) {
+        targetFocusPos.y = (std::max)(targetFocusPos.y, -4.5f);
+    }
 
     Vector3 currentCamPos = camera_->GetTranslate();
     if (!isFocusInitialized_ || Length(currentCamPos) < 1e-4f) {

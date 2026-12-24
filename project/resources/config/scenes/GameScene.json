@@ -1,5 +1,5 @@
 {
-  "fallLimit": -10.0,
+  "fallLimit": -7.5,
   "enableFallDeath": true,
   "bgmVolume": 0.25,
   "loopStageFadeInDuration": 0.5,

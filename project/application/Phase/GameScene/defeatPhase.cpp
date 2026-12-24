@@ -111,10 +111,9 @@ void DefeatPhase::Initialize(Scene* scene)
         playerBaseScale_ = player->GetObject3d()->GetScale();
 
         if (isFallDeath_) {
-            // 穴の底から吹き上がる衝撃波＆画面シェイクを即座に発火
-            ParticleManager::GetInstance()->Emit("GameEffects", "Hit", fallImpactPos_, 24);
+            // 落下死時は不要な爆発エフェクトを出さず、画面シェイクと暗闇フェードのみでシンプルに演出
             if (gameScene) {
-                gameScene->RequestCameraShake(0.40f, 0.40f);
+                gameScene->RequestCameraShake(0.30f, 0.30f);
             }
         } else {
             // 通常死亡初速設定（上向き＋後方）
