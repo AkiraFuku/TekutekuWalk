@@ -27,9 +27,9 @@ StageSelectScene::~StageSelectScene() = default;
 
 void StageSelectScene::Initialize()
 {
-    // カメラ初期化 (画面上部のキューブ群と下部のプレイヤーが見渡せるアングル)
+    // カメラ初期化 (画面上部のキューブ群と下部のプレイヤー・中央ガレージが見渡せるアングル)
     camera_ = std::make_unique<Camera>();
-    camera_->SetTranslate({ 0.0f, 1.8f, -6.5f });
+    camera_->SetTranslate(cameraPos_);
     cameraMap_["Main"] = std::move(camera_);
     ChangeActiveCamera(cameraMap_["Main"].get());
 
@@ -152,12 +152,17 @@ void StageSelectScene::Initialize()
     exitDirection_ = ExitDirection::None;
     exitTimer_ = 0.0f;
     isFadeStarted_ = false;
+    isPlayerEnteredGarage_ = false;
+    garageZoomOffsetZ_ = 0.0f;
     garagePopProgress_ = 0.0f;
 
     // ヌルポインタ・ステージJSON・モデル欠損の自動チェック（問題があれば選択不可にする）
     ValidateSelectableItems();
 
     LoadSceneConfig();
+    if (activeCamera_) {
+        activeCamera_->SetTranslate(cameraPos_);
+    }
 
     // フェードイン開始
     Fade::GetInstance()->StartFadeIn(fadeInDuration_);
@@ -304,6 +309,7 @@ void StageSelectScene::Update()
 
         ImGui::Separator();
         ImGui::Text("--- Layout Adjustments ---");
+        ImGui::DragFloat3("Camera Pos", &cameraPos_.x, 0.05f);
         ImGui::DragFloat3("Ring Center", &ringCenter_.x, 0.1f);
         ImGui::DragFloat("Ring Radius", &ringRadius_, 0.1f, 0.5f, 10.0f);
         ImGui::DragFloat("Cube Selected Scale", &cubeSelectedScale_, 0.02f, 0.05f, 2.0f);
@@ -330,7 +336,7 @@ void StageSelectScene::Update()
                     exitDirection_ = ExitDirection::Right;
                 } else if (itemList_[selectedIndex_].type == ItemType::Customize) {
                     nextSceneName_ = "CustomizeScene";
-                    exitDirection_ = ExitDirection::Right;
+                    exitDirection_ = ExitDirection::IntoGarage;
                 } else {
                     nextSceneName_ = "TitleScene";
                     exitDirection_ = ExitDirection::Left;
@@ -344,8 +350,11 @@ void StageSelectScene::Update()
                 decisionBlinkTimer_ = 0.0f;
                 exitTimer_ = 0.0f;
                 isFadeStarted_ = false;
+                if (customizeItemIndex_ >= 0) {
+                    selectedIndex_ = customizeItemIndex_;
+                }
                 nextSceneName_ = "CustomizeScene";
-                exitDirection_ = ExitDirection::Right;
+                exitDirection_ = ExitDirection::IntoGarage;
             }
         }
     });
@@ -380,6 +389,7 @@ void StageSelectScene::Update()
     }
 
     if (activeCamera_) {
+        activeCamera_->SetTranslate({ cameraPos_.x, cameraPos_.y, cameraPos_.z + garageZoomOffsetZ_ });
         activeCamera_->Update();
     }
 
@@ -413,7 +423,7 @@ void StageSelectScene::Update()
                 exitDirection_ = ExitDirection::Right; // 右へ退場
             } else if (itemList_[selectedIndex_].type == ItemType::Customize) {
                 nextSceneName_ = "CustomizeScene";
-                exitDirection_ = ExitDirection::Right; // 右へ退場してガレージへ
+                exitDirection_ = ExitDirection::IntoGarage; // 奥のガレージ小屋へ駆け込んで入る
             } else {
                 nextSceneName_ = "TitleScene";
                 exitDirection_ = ExitDirection::Left;  // 方向転換して左へ退場
@@ -430,7 +440,7 @@ void StageSelectScene::Update()
                 selectedIndex_ = customizeItemIndex_;
             }
             nextSceneName_ = "CustomizeScene";
-            exitDirection_ = ExitDirection::Right;
+            exitDirection_ = ExitDirection::IntoGarage;
         }
 
         // 戻る (Escape / Bボタン) は直接タイトル戻り
@@ -446,23 +456,70 @@ void StageSelectScene::Update()
 
     // --- プレイヤー退場演出の更新 ---
     if (exitDirection_ != ExitDirection::None) {
-        exitTimer_ += 1.0f / 60.0f;
+        constexpr float kDeltaTime = 1.0f / 60.0f;
         const float exitSpeed = 7.5f; // 画面外へ走る速度
 
         if (exitDirection_ == ExitDirection::Right) {
+            exitTimer_ += kDeltaTime;
             // 右へ前進
             playerRotate_.y = playerBaseRotateY_;
-            playerPos_.x += exitSpeed * (1.0f / 60.0f);
+            playerPos_.x += exitSpeed * kDeltaTime;
+            if (!isFadeStarted_ && exitTimer_ >= 0.8f) {
+                isFadeStarted_ = true;
+                Fade::GetInstance()->StartFadeOut(fadeOutDuration_);
+            }
         } else if (exitDirection_ == ExitDirection::Left) {
+            exitTimer_ += kDeltaTime;
             // 逆方向（左）へ方向転換して前進
             playerRotate_.y = -playerBaseRotateY_;
-            playerPos_.x -= exitSpeed * (1.0f / 60.0f);
-        }
+            playerPos_.x -= exitSpeed * kDeltaTime;
+            if (!isFadeStarted_ && exitTimer_ >= 0.8f) {
+                isFadeStarted_ = true;
+                Fade::GetInstance()->StartFadeOut(fadeOutDuration_);
+            }
+        } else if (exitDirection_ == ExitDirection::IntoGarage) {
+            // 別項目からショートカットした場合は、ガレージが75%以上生えてから駆け込む
+            if (garagePopProgress_ >= 0.75f) {
+                exitTimer_ += kDeltaTime;
 
-        // 一定時間経過（画面外へ向かった頃）でフェードアウト開始
-        if (!isFadeStarted_ && exitTimer_ >= 0.8f) {
-            isFadeStarted_ = true;
-            Fade::GetInstance()->StartFadeOut(fadeOutDuration_);
+                const float dx = garageBasePos_.x - playerPos_.x;
+                const float dz = garageBasePos_.z - playerPos_.z;
+                const float dist = std::sqrt(dx * dx + dz * dz);
+
+                // 奥のガレージ方向へスムーズに振り返る
+                const float twoPi = 2.0f * std::numbers::pi_v<float>;
+                const float targetYaw = std::atan2(dx, dz);
+                float yawDiff = std::fmod(targetYaw - playerRotate_.y, twoPi);
+                if (yawDiff > std::numbers::pi_v<float>) yawDiff -= twoPi;
+                else if (yawDiff < -std::numbers::pi_v<float>) yawDiff += twoPi;
+                playerRotate_.y += yawDiff * 0.25f;
+
+                // ガレージのシャッター入口へダッシュ前進
+                const float garageRunSpeed = 6.5f;
+                if (dist > 0.1f && !isPlayerEnteredGarage_) {
+                    playerPos_.x += (dx / dist) * garageRunSpeed * kDeltaTime;
+                    playerPos_.z += (dz / dist) * garageRunSpeed * kDeltaTime;
+                }
+
+                // ガレージ内部へ到達したらプレイヤーを収容（非表示）してフェードアウト開始
+                const float enterThreshold = 0.45f * garageScale_;
+                if (!isPlayerEnteredGarage_ && dist <= enterThreshold) {
+                    isPlayerEnteredGarage_ = true;
+                    if (!isFadeStarted_) {
+                        isFadeStarted_ = true;
+                        Fade::GetInstance()->StartFadeOut(fadeOutDuration_);
+                    }
+                }
+
+                // ガレージ方向へカメラをわずかにズームイン
+                garageZoomOffsetZ_ += (1.1f - garageZoomOffsetZ_) * 0.08f;
+
+                // フェイルセーフ：一定時間経過で確実にフェード開始
+                if (!isFadeStarted_ && exitTimer_ >= 1.1f) {
+                    isFadeStarted_ = true;
+                    Fade::GetInstance()->StartFadeOut(fadeOutDuration_);
+                }
+            }
         }
     }
 
@@ -576,10 +633,13 @@ void StageSelectScene::Update()
     }
 
     // --- プレイヤーオブジェクトの更新（退場時はダッシュ、通常時は待機アニメーション） ---
-    if (playerObject_) {
-        bool isExiting = (exitDirection_ != ExitDirection::None);
+    if (playerObject_ && !isPlayerEnteredGarage_) {
+        const bool isRunning =
+            (exitDirection_ == ExitDirection::Right) ||
+            (exitDirection_ == ExitDirection::Left) ||
+            (exitDirection_ == ExitDirection::IntoGarage && garagePopProgress_ >= 0.75f);
         playerObject_->SetCamera(activeCamera_);
-        Player::ApplySubPartWalkAnimation(playerObject_.get(), playerPos_, playerRotate_, playerAnimTimer_, 1.0f / 60.0f, isExiting, !isExiting);
+        Player::ApplySubPartWalkAnimation(playerObject_.get(), playerPos_, playerRotate_, playerAnimTimer_, 1.0f / 60.0f, isRunning, !isRunning);
         playerObject_->Update();
         equipmentVisual_.Update(playerObject_.get(), activeCamera_);
     }
@@ -616,8 +676,8 @@ void StageSelectScene::Draw()
         terrain_->Draw();
     }
 
-    // プレイヤー＆カスタマイズ装備の描画
-    if (playerObject_) {
+    // プレイヤー＆カスタマイズ装備の描画（ガレージ入室後は非表示）
+    if (playerObject_ && !isPlayerEnteredGarage_) {
         playerObject_->Draw();
         equipmentVisual_.Draw();
     }
@@ -659,6 +719,7 @@ void StageSelectScene::Draw()
 bool StageSelectScene::SaveSceneConfig()
 {
     JsonManager::json root;
+    root["cameraPos"]         = { cameraPos_.x, cameraPos_.y, cameraPos_.z };
     root["ringCenter"]        = { ringCenter_.x, ringCenter_.y, ringCenter_.z };
     root["ringRadius"]        = ringRadius_;
     root["cubeSelectedScale"] = cubeSelectedScale_;
@@ -685,6 +746,7 @@ bool StageSelectScene::LoadSceneConfig()
             dst = { root[key][0], root[key][1], root[key][2] };
         }
     };
+    loadVec3("cameraPos", cameraPos_);
     loadVec3("ringCenter", ringCenter_);
     if (root.contains("ringRadius"))        ringRadius_        = root["ringRadius"].get<float>();
     if (root.contains("cubeSelectedScale")) cubeSelectedScale_ = root["cubeSelectedScale"].get<float>();
