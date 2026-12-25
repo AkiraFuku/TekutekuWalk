@@ -68,11 +68,15 @@ private:
 
     // 3Dキューブオブジェクト
     std::vector<std::unique_ptr<Object3d>> cubeObjects_;
-    // 換装項目キューブに併設する小屋ガレージモデル
+    // 換装項目選択時に地面から生えてくる小屋ガレージモデル
     std::unique_ptr<Object3d> garageObject_;
     int customizeItemIndex_ = -1;
-    Vector3 garageOffset_ = { 0.0f, 0.52f, 0.0f }; // 換装キューブ基準の相対オフセット
-    float garageScaleRatio_ = 1.15f;               // キューブスケールに対するガレージ倍率
+    Vector3 garageBasePos_ = { 2.4f, 0.0f, 5.35f }; // 道(z=0.5～4.5)の奥側の縁に沿う基準位置
+    float garageScale_ = 1.65f;                     // ガレージの基本スケール
+    float garageRotateY_ = 0.0f;                    // 道に平行配置（シャッター正面が道側=-Zを向く）
+    float garageBuriedDepth_ = 1.8f;               // 地中に隠れているときの沈み込み深さ
+    float garagePopSpeed_ = 2.8f;                  // 生えてくる・引っ込む速度 (/秒)
+    float garagePopProgress_ = 0.0f;               // 現在の出現進行度 (0.0: 地中 ～ 1.0: 出現完了)
     // ステージ名テロップ用スプライト (telopTextureName -> Sprite)
     std::unordered_map<std::string, std::unique_ptr<Sprite>> telopSprites_;
     // 画面右下の換装ショートカット案内スプライト

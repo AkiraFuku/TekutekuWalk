@@ -70,9 +70,10 @@ private:
     PlayerEquipmentVisual equipmentVisual_;
 
     // カメラ・プレビュー配置パラメータ
-    Vector3 cameraPos_ = { 0.0f, 1.35f, -3.8f };
-    Vector3 cameraTarget_ = { 0.0f, 0.90f, 1.5f };
-    Vector3 playerPos_ = { -1.15f, 0.25f, 1.5f };
+    Vector3 cameraPos_ = { 0.0f, 1.30f, -3.4f };
+    Vector3 cameraTarget_ = { 0.0f, 0.95f, 1.2f };
+    Vector3 playerPos_ = { -1.90f, 0.60f, 1.2f };
+    float playerScale_ = 1.65f;      // プレイヤープレビュー拡大倍率
     float previewYaw_ = 2.65f;       // 斜め前を向く初期角度
     float autoRotateSpeed_ = 0.35f;  // 自動回転速度 (rad/s)
     float manualRotateSpeed_ = 2.4f; // 手動回転速度 (rad/s)

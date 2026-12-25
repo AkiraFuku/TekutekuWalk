@@ -48,7 +48,7 @@ void CustomizeScene::Initialize()
     skyBox_->SetTextureByFilePath("resources/output_skybox.dds");
     Object3dCommon::GetInstance()->SetDefaultSkyBox(skyBox_.get());
 
-    terrain_ = Terrain::CreatePlain(activeCamera_, { 0.0f, playerPos_.y - 0.50f, playerPos_.z }, 160.0f, 160.0f, 1, 2.0f);
+    terrain_ = Terrain::CreatePlain(activeCamera_, { 0.0f, playerPos_.y - 0.50f * playerScale_, playerPos_.z }, 160.0f, 160.0f, 1, 2.0f);
 
     stageBackground_ = std::make_unique<StageBackground>();
     stageBackground_->Initialize(nullptr, activeCamera_, StageBackground::CreateDefaultConfig());
@@ -61,6 +61,7 @@ void CustomizeScene::Initialize()
     playerObject_->SetTexture("resources/player/player.png");
     Player::BindDefaultSubParts(playerObject_.get());
     playerObject_->SetTranslate(playerPos_);
+    playerObject_->SetScale({ playerScale_, playerScale_, playerScale_ });
     playerObject_->SetRotate({ 0.0f, previewYaw_, 0.0f });
     playerObject_->SetCamera(activeCamera_);
 
@@ -313,6 +314,7 @@ void CustomizeScene::Update()
         ImGui::DragFloat3("Camera Pos", &cameraPos_.x, 0.05f);
         ImGui::DragFloat3("Camera Target", &cameraTarget_.x, 0.05f);
         ImGui::DragFloat3("Player Pos", &playerPos_.x, 0.05f);
+        ImGui::DragFloat("Player Scale", &playerScale_, 0.05f, 0.5f, 4.0f);
         ImGui::DragFloat("Preview Yaw", &previewYaw_, 0.05f);
         ImGui::DragFloat("Auto Rotate Speed", &autoRotateSpeed_, 0.05f, -3.0f, 3.0f);
         ImGui::Separator();
@@ -456,6 +458,12 @@ void CustomizeScene::Update()
         Player::ApplySubPartWalkAnimation(
             playerObject_.get(), playerPos_, { 0.0f, previewYaw_, 0.0f },
             playerAnimTimer_, kDeltaTime, false, true);
+        const Vector3 animScale = playerObject_->GetScale();
+        playerObject_->SetScale({
+            animScale.x * playerScale_,
+            animScale.y * playerScale_,
+            animScale.z * playerScale_
+        });
         playerObject_->Update();
         equipmentVisual_.Update(playerObject_.get(), activeCamera_);
     }
@@ -623,6 +631,7 @@ bool CustomizeScene::SaveSceneConfig()
     root["cameraPos"] = { cameraPos_.x, cameraPos_.y, cameraPos_.z };
     root["cameraTarget"] = { cameraTarget_.x, cameraTarget_.y, cameraTarget_.z };
     root["playerPos"] = { playerPos_.x, playerPos_.y, playerPos_.z };
+    root["playerScale"] = playerScale_;
     root["previewYaw"] = previewYaw_;
     root["autoRotateSpeed"] = autoRotateSpeed_;
     root["panelCenter"] = { panelCenter_.x, panelCenter_.y };
@@ -652,6 +661,7 @@ bool CustomizeScene::LoadSceneConfig()
     loadVec3("cameraPos", cameraPos_);
     loadVec3("cameraTarget", cameraTarget_);
     loadVec3("playerPos", playerPos_);
+    if (root.contains("playerScale")) playerScale_ = root["playerScale"].get<float>();
     loadVec2("panelCenter", panelCenter_);
     loadVec2("panelSize", panelSize_);
     if (root.contains("previewYaw")) previewYaw_ = root["previewYaw"].get<float>();

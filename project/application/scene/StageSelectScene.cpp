@@ -13,6 +13,7 @@
 #include "JsonManager.h"
 #include "Player.h"
 #include "WinApp.h"
+#include <algorithm>
 #include <numbers>
 #include <cmath>
 #include <filesystem>
@@ -151,6 +152,7 @@ void StageSelectScene::Initialize()
     exitDirection_ = ExitDirection::None;
     exitTimer_ = 0.0f;
     isFadeStarted_ = false;
+    garagePopProgress_ = 0.0f;
 
     // ヌルポインタ・ステージJSON・モデル欠損の自動チェック（問題があれば選択不可にする）
     ValidateSelectableItems();
@@ -306,8 +308,11 @@ void StageSelectScene::Update()
         ImGui::DragFloat("Ring Radius", &ringRadius_, 0.1f, 0.5f, 10.0f);
         ImGui::DragFloat("Cube Selected Scale", &cubeSelectedScale_, 0.02f, 0.05f, 2.0f);
         ImGui::DragFloat("Cube Normal Scale", &cubeNormalScale_, 0.02f, 0.05f, 2.0f);
-        ImGui::DragFloat3("Garage Offset", &garageOffset_.x, 0.02f);
-        ImGui::DragFloat("Garage Scale Ratio", &garageScaleRatio_, 0.05f, 0.2f, 4.0f);
+        ImGui::DragFloat3("Garage Base Pos", &garageBasePos_.x, 0.05f);
+        ImGui::DragFloat("Garage Scale", &garageScale_, 0.05f, 0.2f, 5.0f);
+        ImGui::DragFloat("Garage Rotate Y", &garageRotateY_, 0.05f, -3.14f, 3.14f);
+        ImGui::DragFloat("Garage Buried Depth", &garageBuriedDepth_, 0.05f, 0.2f, 5.0f);
+        ImGui::DragFloat("Garage Pop Speed", &garagePopSpeed_, 0.1f, 0.5f, 10.0f);
         ImGui::Separator();
         ImGui::DragFloat3("Player Pos", &playerPos_.x, 0.1f);
         ImGui::DragFloat3("Player Rotate", &playerRotate_.x, 0.05f);
@@ -351,8 +356,11 @@ void StageSelectScene::Update()
         ImGui::DragFloat3("Player Rotate", &playerRotate_.x, 0.05f);
     });
     EditorManager::GetInstance()->RegisterInstance("SelectGarage", "CustomizeGarage", "Scene Objects", garageObject_.get(), [this]() {
-        ImGui::DragFloat3("Garage Offset", &garageOffset_.x, 0.02f);
-        ImGui::DragFloat("Garage Scale Ratio", &garageScaleRatio_, 0.05f, 0.2f, 4.0f);
+        ImGui::DragFloat3("Garage Base Pos", &garageBasePos_.x, 0.05f);
+        ImGui::DragFloat("Garage Scale", &garageScale_, 0.05f, 0.2f, 5.0f);
+        ImGui::DragFloat("Garage Rotate Y", &garageRotateY_, 0.05f, -3.14f, 3.14f);
+        ImGui::DragFloat("Garage Buried Depth", &garageBuriedDepth_, 0.05f, 0.2f, 5.0f);
+        ImGui::DragFloat("Garage Pop Speed", &garagePopSpeed_, 0.1f, 0.5f, 10.0f);
     });
     EditorManager::GetInstance()->RegisterInstance("SelectSkyBox", "SkyBox", "Scene Objects", skyBox_.get());
 #endif
@@ -497,38 +505,63 @@ void StageSelectScene::Update()
             cubeObjects_[i]->SetTranslate({ x, y, z });
 
             // 選択中のキューブは強調表示、非選択は小型化
-            float currentCubeScale = cubeNormalScale_;
-            float currentGarageYaw = itemAngle;
             if (i == selectedIndex_) {
-                currentCubeScale = isDecided_ ? cubeSelectedScale_ * 1.15f : cubeSelectedScale_;
-                cubeObjects_[i]->SetScale({ currentCubeScale, currentCubeScale, currentCubeScale });
+                float scale = isDecided_ ? cubeSelectedScale_ * 1.15f : cubeSelectedScale_;
+                cubeObjects_[i]->SetScale({ scale, scale, scale });
                 // 選択中の自転アニメーション (決定時は高速回転)
                 static float spin = 0.0f;
                 spin += isDecided_ ? 0.1f : 0.03f;
                 cubeObjects_[i]->SetRotate({ 0.3f, spin, 0.0f });
-                currentGarageYaw = spin;
             } else {
-                cubeObjects_[i]->SetScale({ currentCubeScale, currentCubeScale, currentCubeScale });
+                cubeObjects_[i]->SetScale({ cubeNormalScale_, cubeNormalScale_, cubeNormalScale_ });
                 // 外側を向くように回転
                 cubeObjects_[i]->SetRotate({ 0.0f, itemAngle, 0.0f });
             }
 
             cubeObjects_[i]->Update();
+        }
+    }
 
-            // 換装項目キューブと一緒に小屋ガレージモデルを配置・追従
-            if (garageObject_ && i == customizeItemIndex_) {
-                const float scaleFactor = (cubeSelectedScale_ > 0.001f) ? (currentCubeScale / cubeSelectedScale_) : 1.0f;
-                const float gScale = currentCubeScale * garageScaleRatio_;
-                garageObject_->SetTranslate({
-                    x + garageOffset_.x * scaleFactor,
-                    y + garageOffset_.y * scaleFactor,
-                    z + garageOffset_.z * scaleFactor
-                });
-                garageObject_->SetScale({ gScale, gScale, gScale });
-                garageObject_->SetRotate({ 0.0f, currentGarageYaw, 0.0f });
-                garageObject_->SetCamera(activeCamera_);
-                garageObject_->Update();
-            }
+    // --- 換装項目選択時に地面から生えてくる小屋ガレージの更新 ---
+    if (garageObject_) {
+        constexpr float kDeltaTime = 1.0f / 60.0f;
+        const bool isCustomizeFocused =
+            (selectedIndex_ == customizeItemIndex_) ||
+            (isDecided_ && nextSceneName_ == "CustomizeScene");
+
+        if (isCustomizeFocused) {
+            garagePopProgress_ = (std::min)(1.0f, garagePopProgress_ + garagePopSpeed_ * kDeltaTime);
+        } else {
+            garagePopProgress_ = (std::max)(0.0f, garagePopProgress_ - garagePopSpeed_ * 1.25f * kDeltaTime);
+        }
+
+        if (garagePopProgress_ > 0.001f) {
+            auto easeOutBack = [](float t) -> float {
+                constexpr float c1 = 1.70158f;
+                constexpr float c3 = c1 + 1.0f;
+                float u = t - 1.0f;
+                return 1.0f + c3 * u * u * u + c1 * u * u;
+            };
+
+            const float heightT = isCustomizeFocused
+                ? easeOutBack(garagePopProgress_)
+                : (garagePopProgress_ * garagePopProgress_);
+
+            // 平原テライン高さと garage.obj 底面(-0.5)を考慮して接地位置を算出
+            const float groundY = playerPos_.y - 0.50f;
+            const float targetY = groundY + 0.50f * garageScale_ + garageBasePos_.y;
+            const float startY = targetY - garageBuriedDepth_;
+            const float currentY = startY + (targetY - startY) * heightT;
+
+            // 地面からニョキッと伸びながら広がるスケール補間
+            const float sxz = garageScale_ * (0.35f + 0.65f * (std::min)(1.0f, garagePopProgress_ * 1.3f));
+            const float sy = garageScale_ * (0.20f + 0.80f * (std::max)(0.0f, heightT));
+
+            garageObject_->SetTranslate({ garageBasePos_.x, currentY, garageBasePos_.z });
+            garageObject_->SetScale({ sxz, sy, sxz });
+            garageObject_->SetRotate({ 0.0f, garageRotateY_, 0.0f });
+            garageObject_->SetCamera(activeCamera_);
+            garageObject_->Update();
         }
     }
 
@@ -603,13 +636,9 @@ void StageSelectScene::Draw()
         }
     }
 
-    // 換装項目キューブに併設する小屋ガレージモデルの描画（決定演出中はキューブと同期して点滅）
-    if (garageObject_) {
-        bool skipBlink = isDecided_ && (selectedIndex_ == customizeItemIndex_) &&
-                         ((static_cast<int>(decisionBlinkTimer_ * 24.0f) % 2) != 0);
-        if (!skipBlink) {
-            garageObject_->Draw();
-        }
+    // 地面から生えてきた小屋ガレージモデルの描画
+    if (garageObject_ && garagePopProgress_ > 0.001f) {
+        garageObject_->Draw();
     }
 
     // 選択中キューブの下にステージテロップを描画
@@ -634,8 +663,11 @@ bool StageSelectScene::SaveSceneConfig()
     root["ringRadius"]        = ringRadius_;
     root["cubeSelectedScale"] = cubeSelectedScale_;
     root["cubeNormalScale"]   = cubeNormalScale_;
-    root["garageOffset"]      = { garageOffset_.x, garageOffset_.y, garageOffset_.z };
-    root["garageScaleRatio"]  = garageScaleRatio_;
+    root["garageBasePos"]     = { garageBasePos_.x, garageBasePos_.y, garageBasePos_.z };
+    root["garageScale"]       = garageScale_;
+    root["garageRotateY"]     = garageRotateY_;
+    root["garageBuriedDepth"] = garageBuriedDepth_;
+    root["garagePopSpeed"]    = garagePopSpeed_;
     root["playerPos"]         = { playerPos_.x, playerPos_.y, playerPos_.z };
     root["playerRotate"]      = { playerRotate_.x, playerRotate_.y, playerRotate_.z };
     root["fadeInDuration"]    = fadeInDuration_;
@@ -657,8 +689,11 @@ bool StageSelectScene::LoadSceneConfig()
     if (root.contains("ringRadius"))        ringRadius_        = root["ringRadius"].get<float>();
     if (root.contains("cubeSelectedScale")) cubeSelectedScale_ = root["cubeSelectedScale"].get<float>();
     if (root.contains("cubeNormalScale"))   cubeNormalScale_   = root["cubeNormalScale"].get<float>();
-    loadVec3("garageOffset", garageOffset_);
-    if (root.contains("garageScaleRatio"))  garageScaleRatio_  = root["garageScaleRatio"].get<float>();
+    loadVec3("garageBasePos", garageBasePos_);
+    if (root.contains("garageScale"))       garageScale_       = root["garageScale"].get<float>();
+    if (root.contains("garageRotateY"))     garageRotateY_     = root["garageRotateY"].get<float>();
+    if (root.contains("garageBuriedDepth")) garageBuriedDepth_ = root["garageBuriedDepth"].get<float>();
+    if (root.contains("garagePopSpeed"))    garagePopSpeed_    = root["garagePopSpeed"].get<float>();
     if (root.contains("fadeInDuration"))    fadeInDuration_    = root["fadeInDuration"].get<float>();
     if (root.contains("fadeOutDuration"))   fadeOutDuration_   = root["fadeOutDuration"].get<float>();
     loadVec3("playerPos", playerPos_);

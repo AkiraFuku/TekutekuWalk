@@ -383,17 +383,22 @@ void PlayerEquipmentVisual::Update(Object3d* playerObj, Camera* camera) {
     const auto& legSpec = mgr->GetCurrentLegPart();
 
     const Vector3 rot = playerObj->GetRotate();
+    const Vector3 pScale = playerObj->GetScale();
     const float yaw = rot.y;
     const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
     const Vector3 rightVec = { std::cos(yaw), 0.0f, -std::sin(yaw) };
     auto rotateLocal = [&](const Vector3& local) -> Vector3 {
         return rightVec * local.x + Vector3{ 0.0f, local.y, 0.0f } + forward * local.z;
     };
+    auto scaleVec = [&](const Vector3& v) -> Vector3 {
+        return { v.x * pScale.x, v.y * pScale.y, v.z * pScale.z };
+    };
 
     if (rightWeaponObj_) {
         rightWeaponObj_->SetCamera(camera);
         Vector3 handPos = playerObj->GetSubPartWorldPosition("RightHand");
-        rightWeaponObj_->SetTranslate(handPos + rotateLocal(wSpec.handOffsetIdle));
+        rightWeaponObj_->SetScale(scaleVec(wSpec.scale));
+        rightWeaponObj_->SetTranslate(handPos + rotateLocal(scaleVec(wSpec.handOffsetIdle)));
         rightWeaponObj_->SetRotate({ rot.x, yaw, rot.z });
         rightWeaponObj_->Update();
     }
@@ -402,14 +407,16 @@ void PlayerEquipmentVisual::Update(Object3d* playerObj, Camera* camera) {
         if (rightFootObj_) {
             rightFootObj_->SetCamera(camera);
             Vector3 rPos = playerObj->GetSubPartWorldPosition("RightFoot");
-            rightFootObj_->SetTranslate(rPos + rotateLocal(legSpec.footOffset));
+            rightFootObj_->SetScale(scaleVec(legSpec.scale));
+            rightFootObj_->SetTranslate(rPos + rotateLocal(scaleVec(legSpec.footOffset)));
             rightFootObj_->SetRotate({ rot.x, yaw, rot.z });
             rightFootObj_->Update();
         }
         if (leftFootObj_) {
             leftFootObj_->SetCamera(camera);
             Vector3 lPos = playerObj->GetSubPartWorldPosition("LeftFoot");
-            leftFootObj_->SetTranslate(lPos + rotateLocal(legSpec.footOffset));
+            leftFootObj_->SetScale(scaleVec(legSpec.scale));
+            leftFootObj_->SetTranslate(lPos + rotateLocal(scaleVec(legSpec.footOffset)));
             leftFootObj_->SetRotate({ rot.x, yaw, rot.z });
             leftFootObj_->Update();
         }
