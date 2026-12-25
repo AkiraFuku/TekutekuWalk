@@ -251,6 +251,9 @@
     <ClCompile Include="application\scene\StageSelectScene.cpp">
       <Filter>application\scene</Filter>
     </ClCompile>
+    <ClCompile Include="application\scene\CustomizeScene.cpp">
+      <Filter>application\scene</Filter>
+    </ClCompile>
     <ClCompile Include="application\scene\GameOverScene.cpp">
       <Filter>application\scene</Filter>
     </ClCompile>
@@ -624,6 +627,9 @@
       <Filter>application\scene</Filter>
     </ClInclude>
     <ClInclude Include="application\scene\StageSelectScene.h">
+      <Filter>application\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="application\scene\CustomizeScene.h">
       <Filter>application\scene</Filter>
     </ClInclude>
     <ClInclude Include="application\scene\GameOverScene.h">

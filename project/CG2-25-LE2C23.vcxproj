@@ -37,6 +37,7 @@
     <ClCompile Include="application\scene\GameScene.cpp" />
     <ClCompile Include="application\scene\TitleScene.cpp" />
     <ClCompile Include="application\scene\StageSelectScene.cpp" />
+    <ClCompile Include="application\scene\CustomizeScene.cpp" />
     <ClCompile Include="application\scene\GameOverScene.cpp" />
     <ClCompile Include="application\scene\ClearScene.cpp" />
     <ClCompile Include="application\Behavior\BehaviorState.cpp" />
@@ -197,6 +198,7 @@
     <ClInclude Include="application\scene\GameScene.h" />
     <ClInclude Include="application\scene\TitleScene.h" />
     <ClInclude Include="application\scene\StageSelectScene.h" />
+    <ClInclude Include="application\scene\CustomizeScene.h" />
     <ClInclude Include="application\scene\GameOverScene.h" />
     <ClInclude Include="application\scene\ClearScene.h" />
     <ClInclude Include="application\Behavior\BehaviorState.h" />

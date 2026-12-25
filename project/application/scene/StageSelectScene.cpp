@@ -59,6 +59,7 @@ void StageSelectScene::Initialize()
         { ItemType::Stage, "Stage 4", "resources/Stagemap/stage4.json", "高難易度ステージ 4", "Stage4.png", false },
         { ItemType::Stage, "Stage 5", "resources/Stagemap/stage5.json", "巨大ステージ 5", "Stage5.png", false },
         { ItemType::Stage, "Test Stage", "resources/Stagemap/test_stage.json", "開発・テスト用ステージ", "Test.png", true },
+        { ItemType::Customize, "Customize", "", "武器・足パーツを換装するガレージ", "Customize.png", true, "telop_customize.png" },
         { ItemType::BackToTitle, "Title に戻る", "", "タイトル画面に戻ります", "Back.png", true },
     };
 
@@ -67,7 +68,11 @@ void StageSelectScene::Initialize()
 
     // 各項目に対応するキューブオブジェクトを生成
     cubeObjects_.clear();
+    customizeItemIndex_ = -1;
     for (size_t i = 0; i < itemList_.size(); ++i) {
+        if (itemList_[i].type == ItemType::Customize) {
+            customizeItemIndex_ = static_cast<int>(i);
+        }
         auto cube = std::make_unique<Object3d>();
         cube->Initialize();
         cube->SetModel("StageSelectCube");
@@ -91,6 +96,27 @@ void StageSelectScene::Initialize()
             telopSprites_[itemList_[i].telopTextureName] = std::move(telop);
         }
     }
+
+    // 換装項目キューブに併設する小屋ガレージモデルの読み込み＆生成
+    ModelManager::GetInstance()->LoadModel("resources/Customize/", "garage.obj");
+    garageObject_ = std::make_unique<Object3d>();
+    garageObject_->Initialize();
+    garageObject_->SetModel("garage.obj");
+    garageObject_->SetTexture("resources/Customize/garage.png");
+    garageObject_->SetCamera(activeCamera_);
+
+    // 画面右下の換装ショートカット案内スプライト
+    const std::string shortcutHintPath = kTextureDir + "CustomizeShortcutHint.png";
+    TextureManager::GetInstance()->LoadTexture(shortcutHintPath);
+    customizeShortcutSprite_ = std::make_unique<Sprite>();
+    customizeShortcutSprite_->Initialize(shortcutHintPath);
+    customizeShortcutSprite_->SetAnchorPoint(Anchor::Center);
+    customizeShortcutSprite_->SetSize({ 300.0f, 46.0f });
+    customizeShortcutSprite_->SetPosition({
+        static_cast<float>(WinApp::kClientWidth) - 175.0f,
+        static_cast<float>(WinApp::kClientHeight) - 42.0f
+    });
+    customizeShortcutSprite_->Update();
 
     // --- 平原テラインの生成 (X軸方向に道を通す) ---
     terrain_ = Terrain::CreatePlain(activeCamera_, { 0.0f, playerPos_.y - 0.50f, playerPos_.z }, 160.0f, 160.0f, 1, 2.0f);
@@ -139,7 +165,9 @@ void StageSelectScene::Initialize()
 void StageSelectScene::Finalize()
 {
     cubeObjects_.clear();
+    garageObject_.reset();
     telopSprites_.clear();
+    customizeShortcutSprite_.reset();
     playerObject_.reset();
     playerAnimation_.reset();
     stageBackground_.reset();
@@ -278,6 +306,8 @@ void StageSelectScene::Update()
         ImGui::DragFloat("Ring Radius", &ringRadius_, 0.1f, 0.5f, 10.0f);
         ImGui::DragFloat("Cube Selected Scale", &cubeSelectedScale_, 0.02f, 0.05f, 2.0f);
         ImGui::DragFloat("Cube Normal Scale", &cubeNormalScale_, 0.02f, 0.05f, 2.0f);
+        ImGui::DragFloat3("Garage Offset", &garageOffset_.x, 0.02f);
+        ImGui::DragFloat("Garage Scale Ratio", &garageScaleRatio_, 0.05f, 0.2f, 4.0f);
         ImGui::Separator();
         ImGui::DragFloat3("Player Pos", &playerPos_.x, 0.1f);
         ImGui::DragFloat3("Player Rotate", &playerRotate_.x, 0.05f);
@@ -293,10 +323,24 @@ void StageSelectScene::Update()
                     nextSceneName_ = "GameScene";
                     GameScene::SetSelectedStagePath(itemList_[selectedIndex_].filePath);
                     exitDirection_ = ExitDirection::Right;
+                } else if (itemList_[selectedIndex_].type == ItemType::Customize) {
+                    nextSceneName_ = "CustomizeScene";
+                    exitDirection_ = ExitDirection::Right;
                 } else {
                     nextSceneName_ = "TitleScene";
                     exitDirection_ = ExitDirection::Left;
                 }
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Open Customize", ImVec2(130, 30))) {
+            if (!isDecided_) {
+                isDecided_ = true;
+                decisionBlinkTimer_ = 0.0f;
+                exitTimer_ = 0.0f;
+                isFadeStarted_ = false;
+                nextSceneName_ = "CustomizeScene";
+                exitDirection_ = ExitDirection::Right;
             }
         }
     });
@@ -305,6 +349,10 @@ void StageSelectScene::Update()
     EditorManager::GetInstance()->RegisterInstance("SelectPlayer", "Player", "Scene Objects", playerObject_.get(), [this]() {
         ImGui::DragFloat3("Player Pos", &playerPos_.x, 0.1f);
         ImGui::DragFloat3("Player Rotate", &playerRotate_.x, 0.05f);
+    });
+    EditorManager::GetInstance()->RegisterInstance("SelectGarage", "CustomizeGarage", "Scene Objects", garageObject_.get(), [this]() {
+        ImGui::DragFloat3("Garage Offset", &garageOffset_.x, 0.02f);
+        ImGui::DragFloat("Garage Scale Ratio", &garageScaleRatio_, 0.05f, 0.2f, 4.0f);
     });
     EditorManager::GetInstance()->RegisterInstance("SelectSkyBox", "SkyBox", "Scene Objects", skyBox_.get());
 #endif
@@ -355,10 +403,26 @@ void StageSelectScene::Update()
                 nextSceneName_ = "GameScene";
                 GameScene::SetSelectedStagePath(itemList_[selectedIndex_].filePath);
                 exitDirection_ = ExitDirection::Right; // 右へ退場
+            } else if (itemList_[selectedIndex_].type == ItemType::Customize) {
+                nextSceneName_ = "CustomizeScene";
+                exitDirection_ = ExitDirection::Right; // 右へ退場してガレージへ
             } else {
                 nextSceneName_ = "TitleScene";
                 exitDirection_ = ExitDirection::Left;  // 方向転換して左へ退場
             }
+        }
+
+        // 専用ショートカット (Cキー / パッドYボタン) で即座に換装シーンへ遷移
+        if (!isDecided_ && (input->TriggerKeyDown(DIK_C) || input->TriggerPadDown(0, XINPUT_GAMEPAD_Y))) {
+            isDecided_ = true;
+            decisionBlinkTimer_ = 0.0f;
+            exitTimer_ = 0.0f;
+            isFadeStarted_ = false;
+            if (customizeItemIndex_ >= 0) {
+                selectedIndex_ = customizeItemIndex_;
+            }
+            nextSceneName_ = "CustomizeScene";
+            exitDirection_ = ExitDirection::Right;
         }
 
         // 戻る (Escape / Bボタン) は直接タイトル戻り
@@ -433,20 +497,38 @@ void StageSelectScene::Update()
             cubeObjects_[i]->SetTranslate({ x, y, z });
 
             // 選択中のキューブは強調表示、非選択は小型化
+            float currentCubeScale = cubeNormalScale_;
+            float currentGarageYaw = itemAngle;
             if (i == selectedIndex_) {
-                float scale = isDecided_ ? cubeSelectedScale_ * 1.15f : cubeSelectedScale_;
-                cubeObjects_[i]->SetScale({ scale, scale, scale });
+                currentCubeScale = isDecided_ ? cubeSelectedScale_ * 1.15f : cubeSelectedScale_;
+                cubeObjects_[i]->SetScale({ currentCubeScale, currentCubeScale, currentCubeScale });
                 // 選択中の自転アニメーション (決定時は高速回転)
                 static float spin = 0.0f;
                 spin += isDecided_ ? 0.1f : 0.03f;
                 cubeObjects_[i]->SetRotate({ 0.3f, spin, 0.0f });
+                currentGarageYaw = spin;
             } else {
-                cubeObjects_[i]->SetScale({ cubeNormalScale_, cubeNormalScale_, cubeNormalScale_ });
+                cubeObjects_[i]->SetScale({ currentCubeScale, currentCubeScale, currentCubeScale });
                 // 外側を向くように回転
                 cubeObjects_[i]->SetRotate({ 0.0f, itemAngle, 0.0f });
             }
 
             cubeObjects_[i]->Update();
+
+            // 換装項目キューブと一緒に小屋ガレージモデルを配置・追従
+            if (garageObject_ && i == customizeItemIndex_) {
+                const float scaleFactor = (cubeSelectedScale_ > 0.001f) ? (currentCubeScale / cubeSelectedScale_) : 1.0f;
+                const float gScale = currentCubeScale * garageScaleRatio_;
+                garageObject_->SetTranslate({
+                    x + garageOffset_.x * scaleFactor,
+                    y + garageOffset_.y * scaleFactor,
+                    z + garageOffset_.z * scaleFactor
+                });
+                garageObject_->SetScale({ gScale, gScale, gScale });
+                garageObject_->SetRotate({ 0.0f, currentGarageYaw, 0.0f });
+                garageObject_->SetCamera(activeCamera_);
+                garageObject_->Update();
+            }
         }
     }
 
@@ -478,6 +560,10 @@ void StageSelectScene::Update()
             it->second->SetPosition({ static_cast<float>(WinApp::kClientWidth) * 0.5f, 365.0f });
             it->second->Update();
         }
+    }
+    // 換装ショートカット案内スプライトの更新
+    if (customizeShortcutSprite_) {
+        customizeShortcutSprite_->Update();
     }
 }
 
@@ -517,6 +603,15 @@ void StageSelectScene::Draw()
         }
     }
 
+    // 換装項目キューブに併設する小屋ガレージモデルの描画（決定演出中はキューブと同期して点滅）
+    if (garageObject_) {
+        bool skipBlink = isDecided_ && (selectedIndex_ == customizeItemIndex_) &&
+                         ((static_cast<int>(decisionBlinkTimer_ * 24.0f) % 2) != 0);
+        if (!skipBlink) {
+            garageObject_->Draw();
+        }
+    }
+
     // 選択中キューブの下にステージテロップを描画
     if (selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(itemList_.size())) {
         const std::string& telopName = itemList_[selectedIndex_].telopTextureName;
@@ -524,6 +619,11 @@ void StageSelectScene::Draw()
         if (it != telopSprites_.end() && it->second) {
             it->second->Draw();
         }
+    }
+
+    // 画面右下の換装ショートカット案内を描画
+    if (customizeShortcutSprite_) {
+        customizeShortcutSprite_->Draw();
     }
 }
 
@@ -534,6 +634,8 @@ bool StageSelectScene::SaveSceneConfig()
     root["ringRadius"]        = ringRadius_;
     root["cubeSelectedScale"] = cubeSelectedScale_;
     root["cubeNormalScale"]   = cubeNormalScale_;
+    root["garageOffset"]      = { garageOffset_.x, garageOffset_.y, garageOffset_.z };
+    root["garageScaleRatio"]  = garageScaleRatio_;
     root["playerPos"]         = { playerPos_.x, playerPos_.y, playerPos_.z };
     root["playerRotate"]      = { playerRotate_.x, playerRotate_.y, playerRotate_.z };
     root["fadeInDuration"]    = fadeInDuration_;
@@ -555,6 +657,8 @@ bool StageSelectScene::LoadSceneConfig()
     if (root.contains("ringRadius"))        ringRadius_        = root["ringRadius"].get<float>();
     if (root.contains("cubeSelectedScale")) cubeSelectedScale_ = root["cubeSelectedScale"].get<float>();
     if (root.contains("cubeNormalScale"))   cubeNormalScale_   = root["cubeNormalScale"].get<float>();
+    loadVec3("garageOffset", garageOffset_);
+    if (root.contains("garageScaleRatio"))  garageScaleRatio_  = root["garageScaleRatio"].get<float>();
     if (root.contains("fadeInDuration"))    fadeInDuration_    = root["fadeInDuration"].get<float>();
     if (root.contains("fadeOutDuration"))   fadeOutDuration_   = root["fadeOutDuration"].get<float>();
     loadVec3("playerPos", playerPos_);

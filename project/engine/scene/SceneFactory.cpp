@@ -3,6 +3,7 @@
 #include "TitleScene.h"
 #include "ResultScene.h"
 #include "StageSelectScene.h"
+#include "CustomizeScene.h"
 #include "GameOverScene.h"
 #include "ClearScene.h"
 
@@ -17,6 +18,9 @@ std::unique_ptr<Scene> SceneFactory::CreateScene(const std::string& sceneName)
     }
     else if (sceneName == "StageSelectScene") {
          scene = std::make_unique<StageSelectScene>();
+    }
+    else if (sceneName == "CustomizeScene") {
+         scene = std::make_unique<CustomizeScene>();
     }
     else if (sceneName == "GameScene") {
          scene = std::make_unique<GameScene>();

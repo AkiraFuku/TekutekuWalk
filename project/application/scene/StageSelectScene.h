@@ -35,6 +35,7 @@ public:
 private:
     enum class ItemType {
         Stage,
+        Customize,
         BackToTitle
     };
 
@@ -67,8 +68,15 @@ private:
 
     // 3Dキューブオブジェクト
     std::vector<std::unique_ptr<Object3d>> cubeObjects_;
+    // 換装項目キューブに併設する小屋ガレージモデル
+    std::unique_ptr<Object3d> garageObject_;
+    int customizeItemIndex_ = -1;
+    Vector3 garageOffset_ = { 0.0f, 0.52f, 0.0f }; // 換装キューブ基準の相対オフセット
+    float garageScaleRatio_ = 1.15f;               // キューブスケールに対するガレージ倍率
     // ステージ名テロップ用スプライト (telopTextureName -> Sprite)
     std::unordered_map<std::string, std::unique_ptr<Sprite>> telopSprites_;
+    // 画面右下の換装ショートカット案内スプライト
+    std::unique_ptr<Sprite> customizeShortcutSprite_;
 
     // カルーセル回転用変数・パラメータ
     float currentAngle_ = 0.0f; // 現在の回転角度（ラジアン）
