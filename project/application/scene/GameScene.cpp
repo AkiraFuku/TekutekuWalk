@@ -1172,7 +1172,10 @@ void GameScene::Update() {
 
 
 
-    // 死亡演出が完了した敵を削除
+    // 奈落に落ちた敵をスコア加算なしで消滅させる
+    CheckEnemyFall();
+
+    // 死亡演出が完了した敵・落下消滅した敵を削除
     enemies_.erase(
         std::remove_if(enemies_.begin(), enemies_.end(),
             [](const std::unique_ptr<Enemy>& e) { return e->IsDeathFinished(); }),
@@ -1390,6 +1393,21 @@ void GameScene::CheckPlayerFall()
         }
     }
 
+}
+
+void GameScene::CheckEnemyFall()
+{
+    for (auto& enemy : enemies_)
+    {
+        if (!enemy || enemy->IsDeathFinished())
+        {
+            continue;
+        }
+        if (enemy->GetWorldPosition().y < fallLimit_)
+        {
+            enemy->DespawnByFall();
+        }
+    }
 }
 GameScene::GameScene() = default;
 
@@ -1609,8 +1627,8 @@ void GameScene::UpdateDropShadows()
 {
     activeShadowCount_ = 0;
 
-    auto findGroundY = [&](float x, float y, float z) -> float {
-        float bestY = sceneConfig_.shadowFallbackGroundY;
+    auto findGroundY = [&](float x, float y, float z, float& outGroundY) -> bool {
+        float bestY = 0.0f;
         bool found = false;
         for (const auto& tri : triangles_) {
             const Vector3& a = tri.vertices[0];
@@ -1622,6 +1640,14 @@ void GameScene::UpdateDropShadows()
             float minZ = (std::min)({ a.z, b.z, c.z });
             float maxZ = (std::max)({ a.z, b.z, c.z });
             if (x < minX || x > maxX || z < minZ || z > maxZ) continue;
+
+            // 面法線チェック（奈落の崖壁面など垂直に近い面は床判定から除外）
+            Vector3 v01 = Subtract(b, a);
+            Vector3 v02 = Subtract(c, a);
+            Vector3 normal = Cross(v01, v02);
+            float nLen = Length(normal);
+            if (nLen <= 1e-5f) continue;
+            if (std::abs(normal.y / nLen) < 0.2f) continue;
 
             // 重心座標によるXZ平面内包判定
             float v0x = c.x - a.x, v0z = c.z - a.z;
@@ -1647,11 +1673,18 @@ void GameScene::UpdateDropShadows()
                 }
             }
         }
-        return bestY;
+        if (found) {
+            outGroundY = bestY;
+        }
+        return found;
     };
 
     auto pushShadow = [&](const Vector3& pos, float baseRadius) {
-        float groundY = findGroundY(pos.x, pos.y, pos.z);
+        float groundY = 0.0f;
+        // 真下に床が存在しない（奈落の上・奈落内など）場合は影を描画しない
+        if (!findGroundY(pos.x, pos.y, pos.z, groundY)) {
+            return;
+        }
         float heightDiff = (std::max)(0.0f, pos.y - groundY);
         if (heightDiff > sceneConfig_.shadowMaxHeightDiff) return;
 

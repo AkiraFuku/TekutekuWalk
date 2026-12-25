@@ -83,7 +83,6 @@ void CustomizeScene::Initialize()
     // 6. 2DスプライトUI初期化
     InitializeUI();
 
-    ComputeTargetStatBars(currentStatValues_);
     isTransitioning_ = false;
     uiAnimTimer_ = 0.0f;
     playerAnimTimer_ = 0.0f;
@@ -167,30 +166,26 @@ void CustomizeScene::InitializeUI()
     statBgSprite_->SetSize({ 536.0f, 166.0f });
     statBgSprite_->SetColor({ 0.04f, 0.06f, 0.10f, 0.90f });
 
-    // ステータス項目ラベル
-    statLabelWeaponSprite_ = std::make_unique<Sprite>();
-    statLabelWeaponSprite_->Initialize("resources/Customize/StatLabels_Weapon.png");
-    statLabelWeaponSprite_->SetAnchorPoint(Anchor::Center);
-    statLabelWeaponSprite_->SetPosition({ panelCenter_.x - 180.0f, panelCenter_.y + 186.0f });
-    statLabelWeaponSprite_->SetSize({ 150.0f, 154.0f });
+    // 武器パラメータテキスト (4種)
+    weaponSpecSprites_.clear();
+    for (int i = 0; i < weaponCount; ++i) {
+        auto spec = std::make_unique<Sprite>();
+        spec->Initialize("resources/Customize/WeaponSpec_" + std::to_string(i) + ".png");
+        spec->SetAnchorPoint(Anchor::Center);
+        spec->SetPosition({ panelCenter_.x, panelCenter_.y + 186.0f });
+        spec->SetSize({ 520.0f, 156.0f });
+        weaponSpecSprites_.push_back(std::move(spec));
+    }
 
-    statLabelLegSprite_ = std::make_unique<Sprite>();
-    statLabelLegSprite_->Initialize("resources/Customize/StatLabels_Leg.png");
-    statLabelLegSprite_->SetAnchorPoint(Anchor::Center);
-    statLabelLegSprite_->SetPosition({ panelCenter_.x - 180.0f, panelCenter_.y + 186.0f });
-    statLabelLegSprite_->SetSize({ 150.0f, 154.0f });
-
-    // ステータスバー5本（背景＋充填）
-    for (int i = 0; i < kStatBarCount; ++i) {
-        statBarBgSprites_[i] = std::make_unique<Sprite>();
-        statBarBgSprites_[i]->Initialize("resources/white.png");
-        statBarBgSprites_[i]->SetAnchorPoint(Anchor::CenterLeft);
-        statBarBgSprites_[i]->SetColor({ 0.18f, 0.22f, 0.30f, 0.95f });
-
-        statBarFillSprites_[i] = std::make_unique<Sprite>();
-        statBarFillSprites_[i]->Initialize("resources/white.png");
-        statBarFillSprites_[i]->SetAnchorPoint(Anchor::CenterLeft);
-        statBarFillSprites_[i]->SetColor({ 0.28f, 0.80f, 1.0f, 1.0f });
+    // 足パーツパラメータテキスト (3種)
+    legSpecSprites_.clear();
+    for (int i = 0; i < legCount; ++i) {
+        auto spec = std::make_unique<Sprite>();
+        spec->Initialize("resources/Customize/LegSpec_" + std::to_string(i) + ".png");
+        spec->SetAnchorPoint(Anchor::Center);
+        spec->SetPosition({ panelCenter_.x, panelCenter_.y + 186.0f });
+        spec->SetSize({ 520.0f, 156.0f });
+        legSpecSprites_.push_back(std::move(spec));
     }
 
     // 画面下部操作ガイド
@@ -205,6 +200,8 @@ void CustomizeScene::Finalize()
 {
     weaponCardSprites_.clear();
     legCardSprites_.clear();
+    weaponSpecSprites_.clear();
+    legSpecSprites_.clear();
     playerObject_.reset();
     stageBackground_.reset();
     terrain_.reset();
@@ -247,38 +244,6 @@ void CustomizeScene::ApplySelectionToManager()
     mgr->SetMainWeapon(static_cast<MainWeaponType>(selectedWeaponIndex_));
     mgr->SetLegPart(static_cast<LegPartType>(selectedLegIndex_));
     equipmentVisual_.RefreshFromManager();
-}
-
-void CustomizeScene::ComputeTargetStatBars(std::array<float, kStatBarCount>& outValues) const
-{
-    auto* mgr = PlayerCustomizeManager::GetInstance();
-    if (activeCategory_ == Category::MainWeapon) {
-        const auto& w = mgr->GetMainWeaponSpec(static_cast<MainWeaponType>(selectedWeaponIndex_));
-        // 0: 連射速度 (0.055s -> 1.0, 0.35s -> 0.15)
-        float fireRate = std::clamp((1.0f / (std::max)(w.fireInterval, 0.01f)) / 18.5f, 0.08f, 1.0f);
-        // 1: 弾速 (最大 1.15 基準)
-        float bulletSpd = std::clamp(w.bulletSpeed / 1.15f, 0.08f, 1.0f);
-        // 2: 同時発射数 (最大 5発)
-        float pellets = std::clamp(static_cast<float>(w.pelletCount) / 5.0f, 0.18f, 1.0f);
-        // 3: 精度 (拡散角が小さいほど高い)
-        float accuracy = std::clamp(1.0f - (w.spreadAngleRad / 0.22f), 0.12f, 1.0f);
-        // 4: 放熱効率 (冷却速度 / 発熱量)
-        float heatEff = std::clamp((w.heatCoolRate / (std::max)(w.heatPerShot, 0.01f)) / 6.0f, 0.12f, 1.0f);
-        outValues = { fireRate, bulletSpd, pellets, accuracy, heatEff };
-    } else {
-        const auto& leg = mgr->GetLegPartSpec(static_cast<LegPartType>(selectedLegIndex_));
-        // 0: 移動速度
-        float walkSpd = std::clamp(leg.walkSpeedMult / 1.35f, 0.10f, 1.0f);
-        // 1: ダッシュ速度
-        float dashSpd = std::clamp(leg.dashSpeedMult / 1.35f, 0.10f, 1.0f);
-        // 2: ジャンプ性能 (基本倍率 + 追加空中ジャンプ)
-        float jumpPow = std::clamp((leg.jumpMult + leg.extraAirJumps * 0.35f) / 1.50f, 0.10f, 1.0f);
-        // 3: ホバー性能
-        float hoverPow = std::clamp((leg.hoverDurationMult * leg.hoverAscendMult) / 2.40f, 0.10f, 1.0f);
-        // 4: 壁蹴り性能
-        float wallKick = std::clamp(leg.wallKickMult / 1.35f, 0.10f, 1.0f);
-        outValues = { walkSpd, dashSpd, jumpPow, hoverPow, wallKick };
-    }
 }
 
 void CustomizeScene::StartExitTransition(bool saveChanges)
@@ -529,47 +494,16 @@ void CustomizeScene::UpdateUI()
         selectionFrameSprite_->Update();
     }
 
-    // ステータスバーのスムーズ補間更新
-    std::array<float, kStatBarCount> targetStats{};
-    ComputeTargetStatBars(targetStats);
-
+    // パラメータテキスト表示エリアの更新
     if (statBgSprite_) {
         statBgSprite_->SetPosition({ panelCenter_.x, panelCenter_.y + 186.0f });
         statBgSprite_->Update();
     }
-    if (statLabelWeaponSprite_) {
-        statLabelWeaponSprite_->SetPosition({ panelCenter_.x - 180.0f, panelCenter_.y + 186.0f });
-        statLabelWeaponSprite_->Update();
-    }
-    if (statLabelLegSprite_) {
-        statLabelLegSprite_->SetPosition({ panelCenter_.x - 180.0f, panelCenter_.y + 186.0f });
-        statLabelLegSprite_->Update();
-    }
 
-    const float barStartX = panelCenter_.x - 95.0f;
-    const float barStartY = panelCenter_.y + 124.0f;
-    const float barPitchY = 31.0f;
-    const float barMaxWidth = 340.0f;
-    const float barHeight = 16.0f;
-    const Vector4 fillColor = isWeaponTab
-        ? Vector4{ 0.28f, 0.80f, 1.0f, 1.0f }
-        : Vector4{ 0.98f, 0.72f, 0.24f, 1.0f };
-
-    for (int i = 0; i < kStatBarCount; ++i) {
-        currentStatValues_[i] += (targetStats[i] - currentStatValues_[i]) * 0.20f;
-        const float y = barStartY + barPitchY * static_cast<float>(i);
-
-        if (statBarBgSprites_[i]) {
-            statBarBgSprites_[i]->SetPosition({ barStartX, y });
-            statBarBgSprites_[i]->SetSize({ barMaxWidth, barHeight });
-            statBarBgSprites_[i]->Update();
-        }
-        if (statBarFillSprites_[i]) {
-            statBarFillSprites_[i]->SetPosition({ barStartX, y });
-            statBarFillSprites_[i]->SetSize({ (std::max)(4.0f, barMaxWidth * currentStatValues_[i]), barHeight });
-            statBarFillSprites_[i]->SetColor(fillColor);
-            statBarFillSprites_[i]->Update();
-        }
+    auto& activeSpecs = isWeaponTab ? weaponSpecSprites_ : legSpecSprites_;
+    if (activeIdx >= 0 && activeIdx < static_cast<int>(activeSpecs.size()) && activeSpecs[activeIdx]) {
+        activeSpecs[activeIdx]->SetPosition({ panelCenter_.x, panelCenter_.y + 186.0f });
+        activeSpecs[activeIdx]->Update();
     }
 
     if (guideFooterSprite_) {
@@ -612,14 +546,10 @@ void CustomizeScene::Draw()
     }
 
     if (statBgSprite_) statBgSprite_->Draw();
-    if (isWeaponTab) {
-        if (statLabelWeaponSprite_) statLabelWeaponSprite_->Draw();
-    } else {
-        if (statLabelLegSprite_) statLabelLegSprite_->Draw();
-    }
-    for (int i = 0; i < kStatBarCount; ++i) {
-        if (statBarBgSprites_[i]) statBarBgSprites_[i]->Draw();
-        if (statBarFillSprites_[i]) statBarFillSprites_[i]->Draw();
+    const auto& activeSpecs = isWeaponTab ? weaponSpecSprites_ : legSpecSprites_;
+    const int activeIdx = isWeaponTab ? selectedWeaponIndex_ : selectedLegIndex_;
+    if (activeIdx >= 0 && activeIdx < static_cast<int>(activeSpecs.size()) && activeSpecs[activeIdx]) {
+        activeSpecs[activeIdx]->Draw();
     }
 
     if (guideFooterSprite_) guideFooterSprite_->Draw();

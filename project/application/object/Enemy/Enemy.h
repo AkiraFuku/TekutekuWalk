@@ -294,6 +294,7 @@ public:
     float GetGravityScale() const { return gravityScale_; }
     bool IsDamaged() const { return isDamaged_; }
     bool IsDeathFinished() const { return isDeathFinished_; }
+    void DespawnByFall();
     void SetRadius(float radius) { 
         radius_ = radius; 
         config_.collider.radius = radius;

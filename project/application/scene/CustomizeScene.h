@@ -43,12 +43,9 @@ private:
         Count
     };
 
-    static constexpr int kStatBarCount = 5;
-
     void InitializeUI();
     void UpdateStickInput();
     void ApplySelectionToManager();
-    void ComputeTargetStatBars(std::array<float, kStatBarCount>& outValues) const;
     void UpdateUI();
     void StartExitTransition(bool saveChanges);
 
@@ -89,14 +86,10 @@ private:
     std::vector<std::unique_ptr<Sprite>> weaponCardSprites_;
     std::vector<std::unique_ptr<Sprite>> legCardSprites_;
     std::unique_ptr<Sprite> statBgSprite_;
-    std::unique_ptr<Sprite> statLabelWeaponSprite_;
-    std::unique_ptr<Sprite> statLabelLegSprite_;
-    std::array<std::unique_ptr<Sprite>, kStatBarCount> statBarBgSprites_;
-    std::array<std::unique_ptr<Sprite>, kStatBarCount> statBarFillSprites_;
+    std::vector<std::unique_ptr<Sprite>> weaponSpecSprites_;
+    std::vector<std::unique_ptr<Sprite>> legSpecSprites_;
     std::unique_ptr<Sprite> guideFooterSprite_;
 
-    // ステータスバーのスムーズ補間用現在値 (0.0 ~ 1.0)
-    std::array<float, kStatBarCount> currentStatValues_ = { 0.5f, 0.5f, 0.5f, 0.5f, 0.5f };
     float uiAnimTimer_ = 0.0f;
 
     // UIレイアウト調整用パラメータ

@@ -48,6 +48,8 @@ public:
 
     //プレイヤーが落下下かの判定
     void CheckPlayerFall();
+    // 奈落に落ちた敵をスコア加算なしで消滅させる判定
+    void CheckEnemyFall();
     bool IsFallDeathEnabled() const { return isFallDeathEnabled_; }
     void SetFallDeathEnabled(bool enabled) { isFallDeathEnabled_ = enabled; }
 

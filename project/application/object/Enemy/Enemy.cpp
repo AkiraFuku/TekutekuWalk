@@ -924,17 +924,11 @@ void Enemy::UpdateGravity() {
     }
   } else {
     // 地面が検出されない場合（落下中または奈落）
+    // minY による強制着地は行わず、fallLimit_ 到達による落下消滅まで自然落下させる
     isGrounded_ = false;
     velocity_.y +=
         (config_.movement.gravity * config_.movement.gravityScale) * deltaTime_;
     worldY_ += velocity_.y * deltaTime_;
-
-    // 奈落の最低保証
-    if (worldY_ <= rayHitParam_.minY + config_.movement.heightOffset) {
-      worldY_ = rayHitParam_.minY + config_.movement.heightOffset;
-      velocity_.y = 0.0f;
-      isGrounded_ = true;
-    }
   }
 }
 
@@ -1047,6 +1041,13 @@ const char *Enemy::GetBehaviorName() const {
 
 bool Enemy::IsDead() const {
   return isDeathFinished_ || (stateHolder_ && stateHolder_.Get()->IsDead());
+}
+
+void Enemy::DespawnByFall() {
+  // StateEnemyDead に遷移させずに消滅フラグのみ立てることで、
+  // スコア加算・撃破演出・武器ドロップを行わずに削除させる
+  isKnockback_ = false;
+  isDeathFinished_ = true;
 }
 
 void Enemy::ApplyProperties(const std::unordered_map<std::string, std::string> &properties) {
