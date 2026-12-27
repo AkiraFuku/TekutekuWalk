@@ -103,6 +103,27 @@ void BossHand::ForceRecover() {
     }
 }
 
+void BossHand::SetDefeatedMode(bool defeated) {
+    isDefeatedMode_ = defeated;
+    UpdateColliderActive();
+}
+
+void BossHand::SetVisible(bool visible) {
+    isVisible_ = visible;
+    if (Object3d* obj = GetObject3d()) {
+        obj->SetVisible(visible);
+    }
+}
+
+void BossHand::UpdateColliderActive() {
+    if (Collider* col = GetCollider()) {
+        bool active = !IsDead() && !isDefeatedMode_ &&
+                      handState_ != HandState::Stunned &&
+                      handState_ != HandState::Recovering;
+        col->SetCollide(active);
+    }
+}
+
 void BossHand::UpdatePositionFromOrbit(float yOffset) {
     RailMover* mover = GetRailMover();
     if (mover) {
@@ -130,11 +151,36 @@ void BossHand::UpdatePositionFromOrbit(float yOffset) {
 void BossHand::Update() {
     const float dt = GetDeltaTime();
 
+    if (isDefeatedMode_) {
+        UpdateColliderActive();
+        stunTimer_ += dt;
+        if (Object3d* obj = GetObject3d()) {
+            bool inPreDelay = owner_ && owner_->IsInDefeatPreDelay();
+            if (inPreDelay) {
+                // 撃破直後の「間（タメ）」：静止してゆっくり点滅
+                obj->SetTranslate(currentPosition_);
+                bool flash = (static_cast<int>(stunTimer_ / 0.14f) % 2) == 0;
+                obj->SetModelColor(flash ? Vector4{ 1.0f, 0.92f, 0.85f, 1.0f } : baseColor_);
+            } else {
+                // 連続爆発フェーズ：振動＆点滅
+                float shake = std::sin(stunTimer_ * 45.0f) * 0.12f;
+                obj->SetTranslate({ currentPosition_.x + shake, currentPosition_.y, currentPosition_.z - shake });
+                bool flash = (static_cast<int>(stunTimer_ / 0.06f) % 2) == 0;
+                obj->SetModelColor(flash ? Vector4{ 1.0f, 0.9f, 0.8f, 1.0f } : Vector4{ 0.95f, 0.25f, 0.15f, 1.0f });
+            }
+            obj->Update();
+        }
+        return;
+    }
+
     if (hitFlashTimer_ > 0.0f) {
         hitFlashTimer_ = (std::max)(0.0f, hitFlashTimer_ - dt);
     }
     if (damageCooldownTimer_ > 0.0f) {
         damageCooldownTimer_ = (std::max)(0.0f, damageCooldownTimer_ - dt);
+    }
+    if (avoidTurnCooldown_ > 0.0f) {
+        avoidTurnCooldown_ = (std::max)(0.0f, avoidTurnCooldown_ - dt);
     }
 
     bobbingTimer_ += dt * 3.5f;
@@ -142,6 +188,25 @@ void BossHand::Update() {
 
     switch (handState_) {
     case HandState::Orbiting: {
+        // 本体接近中、接近ゾーンへ入りそうなら進行方向を反転して本体と重ならないように回避
+        if (owner_ && owner_->IsBodyApproachingRail() && avoidTurnCooldown_ <= 0.0f) {
+            float nextDist = orbitDistance_ + orbitDirection_ * orbitSpeed_ * dt * 2.5f;
+            if (RailMover* mover = GetRailMover()) {
+                if (const RailPath* path = mover->GetRailPath()) {
+                    float totalLen = path->GetTotalLength();
+                    if (totalLen > 0.001f) {
+                        float wrapped = std::fmod(nextDist, totalLen);
+                        if (wrapped < 0.0f) wrapped += totalLen;
+                        Vector3 nextPos = path->GetPosition(path->GetTFromDistance(wrapped));
+                        if (owner_->IsAngleInsideApproachZone(nextPos)) {
+                            orbitDirection_ *= -1.0f;
+                            avoidTurnCooldown_ = 0.35f;
+                        }
+                    }
+                }
+            }
+        }
+
         // 円形レール上を周回移動
         orbitDistance_ += orbitDirection_ * orbitSpeed_ * dt;
         currentHeightY_ = baseHeightY_;
@@ -191,16 +256,11 @@ void BossHand::Update() {
 
     case HandState::Stunned: {
         // スタン中：移動停止・地面寄りに沈んで小刻みに振動
+        // 時間経過では解除せず、弱点に攻撃が当たって ForceRecover() が呼ばれるまでスタン維持
         float targetStunY = (std::max)(0.55f, baseHeightY_ - 0.35f);
         currentHeightY_ += (targetStunY - currentHeightY_) * (std::min)(1.0f, dt * 10.0f);
-        yOffset = std::sin(stunTimer_ * 32.0f) * 0.03f;
-
-        stunTimer_ -= dt;
-        if (stunTimer_ <= 0.0f) {
-            handHP_ = maxHandHP_;
-            handState_ = HandState::Recovering;
-            recoverTimer_ = recoverDuration_;
-        }
+        stunTimer_ += dt;
+        yOffset = std::sin(stunTimer_ * 24.0f) * 0.03f;
         break;
     }
 
@@ -224,6 +284,7 @@ void BossHand::Update() {
 
     UpdatePositionFromOrbit(yOffset);
     UpdateVisual(dt);
+    UpdateColliderActive();
 
     if (Collider* col = GetCollider()) {
         col->Update();
@@ -247,10 +308,9 @@ void BossHand::UpdateVisual(float dt) {
         scale = { r * pulse, r * (2.0f - pulse), r * pulse };
         color = { 1.0f, 0.78f, 0.22f, 1.0f }; // スポーン予兆のオレンジ発光
     } else if (handState_ == HandState::Stunned) {
-        // スタン中：少し潰れて黄〜灰の点滅（終了直前は速く点滅して復帰予兆）
+        // スタン中：少し潰れて黄〜灰の点滅
         scale = { r * 1.12f, r * 0.76f, r * 1.12f };
-        float blinkFreq = (stunTimer_ < 2.0f) ? 16.0f : 6.0f;
-        bool blink = (static_cast<int>(stunTimer_ * blinkFreq) % 2) == 0;
+        bool blink = (static_cast<int>(stunTimer_ * 6.0f) % 2) == 0;
         color = blink
             ? Vector4{ 0.95f, 0.88f, 0.25f, 1.0f }
             : Vector4{ 0.45f, 0.45f, 0.50f, 1.0f };
@@ -270,6 +330,9 @@ void BossHand::UpdateVisual(float dt) {
 }
 
 void BossHand::Draw() {
+    if (!isVisible_) {
+        return;
+    }
     if (Object3d* obj = GetObject3d()) {
         obj->Draw();
     }
@@ -280,8 +343,9 @@ void BossHand::Draw() {
 
 void BossHand::EnterStun() {
     handState_ = HandState::Stunned;
-    stunTimer_ = stunDuration_;
+    stunTimer_ = 0.0f;
     handHP_ = 0;
+    UpdateColliderActive();
 
     if (Scene* sc = GetScene()) {
         sc->TriggerHitStop(0.12f);
@@ -312,7 +376,9 @@ void BossHand::ApplyHandDamage(int damage, int popupValue) {
 }
 
 void BossHand::OnCollision(GameObject* other) {
-    if (!other || IsDead()) {
+    // ダウン（スタン）中・復帰中・撃破演出中は一切の当たり判定を無効化
+    if (!other || IsDead() || isDefeatedMode_ ||
+        handState_ == HandState::Stunned || handState_ == HandState::Recovering) {
         return;
     }
 

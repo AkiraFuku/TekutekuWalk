@@ -20,7 +20,7 @@ namespace F9Engine { class Camera; }
 struct BossPhaseParams {
     float handOrbitSpeed = 4.5f;   // 手の周回速度 (m/s)
     int handStunHP = 4;            // 手をスタンさせるのに必要な耐久値
-    float stunDuration = 8.0f;     // スタン継続時間（カバー開放時間）
+    float stunDuration = 8.0f;     // スタン継続時間（予備）
     float spawnInterval = 6.5f;    // 敵スポーン間隔 (秒)
     int maxMinions = 2;            // 同時存在できる雑魚敵の上限
     std::vector<Enemy::EnemyType> spawnPool; // スポーン候補（Cannonは供給保証あり）
@@ -45,6 +45,10 @@ public:
     void UpdateMatrix();
     void Draw();
 
+    void LoadConfig(const std::string& filePath = "resources/config/boss.json");
+    void SaveConfig(const std::string& filePath = "resources/config/boss.json");
+    void ImGuiDrawDebugInfo();
+
     void SetCamera(F9Engine::Camera* camera);
 
     // GameObject インターフェース
@@ -65,6 +69,10 @@ public:
     BossWeakPoint* GetWeakPoint() const { return weakPoint_; }
     BattlePhase GetBattlePhase() const { return battlePhase_; }
     bool IsAnyHandStunned() const;
+    bool IsBodyApproachingRail() const { return approachRatio_ > 0.05f || IsAnyHandStunned(); }
+    bool IsAngleInsideApproachZone(const F9Engine::Vector3& worldPos) const;
+    bool IsDefeating() const { return isDefeating_; }
+    bool IsInDefeatPreDelay() const { return isDefeating_ && (defeatTimer_ < defeatPreDelay_); }
     bool IsDefeatFinished() const { return isDefeatFinished_; }
     int GetHP() const { return hp_; }
     int GetMaxHP() const { return maxHP_; }
@@ -82,6 +90,13 @@ private:
     int CountAliveMinions(int* outCannonCount = nullptr) const;
     Enemy::EnemyType ChooseNextMinionType() const;
 
+    void EnterBattlePhase(BattlePhase nextPhase);
+    void StartDefeatSequence();
+    void UpdateDefeatSequence(float dt);
+    void ClearAllMinions();
+    float ResolveNonOverlappingApproachYaw(float desiredYaw) const;
+    F9Engine::Vector4 GetCurrentPhaseBodyColor(bool isExposed) const;
+
     GameScene* gameScene_ = nullptr;
     F9Engine::Camera* camera_ = nullptr;
 
@@ -94,12 +109,20 @@ private:
     F9Engine::Vector4 exposedBodyColor_ = { 0.78f, 0.26f, 0.36f, 1.0f };
     float bodyRadius_ = 3.2f;
 
-    // 向き・弱点・布カバーの配置オフセット
+    // 向き・接近演出・弱点・布カバーの配置オフセット
     float currentYaw_ = 0.0f;
+    float approachYaw_ = 0.0f;
     float turnSpeed_ = 3.5f;
+    float railRadius_ = 16.0f;
     float weakOffsetDist_ = 3.1f;
     float weakRadius_ = 1.35f;
-    float clothOffsetDist_ = 4.25f;
+    float approachRatio_ = 0.0f;     // 0.0: 中央待機 / 1.0: レール上へ弱点突き出し完了
+    float approachSpeed_ = 0.60f;    // 前進スピード (約1.6秒かけてゆっくり接近)
+    float retreatSpeed_ = 1.15f;     // 後退スピード
+    float approachOffsetDist_ = 4.5f; // プレイヤーから円周上で少し離れた位置に出る距離 (m)
+    float railBodyY_ = 1.85f;        // 接近時の本体高さ（身を乗り出す）
+    float railWeakY_ = 1.25f;        // 接近時の弱点高さ（近接攻撃が届く高さ）
+    bool wasExposed_ = false;
 
     // 手の配置設定（1段ジャンプで飛び越え可能なサイズ・高さ）
     float handHeightY_ = 0.95f;
@@ -115,10 +138,19 @@ private:
     // 戦闘フェーズ・スポーン管理
     std::array<BossPhaseParams, 3> phaseTable_{};
     BattlePhase battlePhase_ = BattlePhase::Phase1;
+    float phaseTransitionTimer_ = 0.0f;
     std::vector<PendingMinionSpawn> pendingSpawns_;
     mutable size_t spawnPoolCursor_ = 0;
 
+    // HP・撃破演出制御
     int maxHP_ = 3;
     int hp_ = 3;
+    bool isDefeating_ = false;
     bool isDefeatFinished_ = false;
+    float defeatTimer_ = 0.0f;
+    float defeatPreDelay_ = 0.65f;   // 撃破ヒット時のシェイクが収まるまでの静かな「間（タメ）」
+    float defeatDuration_ = 2.2f;    // タメ終了後の連続爆発＆消滅演出時間
+    float defeatExplosionTimer_ = 0.0f;
+    int defeatExplosionCount_ = 0;
+    F9Engine::Vector3 defeatStartPos_ = { 0.0f, 3.2f, 0.0f };
 };

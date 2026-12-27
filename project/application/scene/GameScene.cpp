@@ -1458,10 +1458,11 @@ Enemy* GameScene::AddEnemy(Vector2 pos, Enemy::EnemyType enemyType, const std::u
     newEnemy->Initialize();
 
     // 共通の設定
-    newEnemy->SetCamera(cameraMap_["Main"].get());
+    newEnemy->SetCamera(activeCamera_ ? activeCamera_ : cameraMap_["Main"].get());
     newEnemy->SetRail(rail);
     newEnemy->SetScene(this); // SetRailPosition 内で scene_ のレイキャストを使うため先に設定
     newEnemy->SetRailPosition(pos);
+    newEnemy->UpdateMatrix(); // 生成フレームでの画面前チラつき防止（本体＋サブパーツの初期WVP確定）
 
     Enemy* enemyPtr = newEnemy.get();
     // PG4: StageSpawner と FixedSlot<SpawnRecord, 8> で生成記録を一元管理
@@ -1520,7 +1521,7 @@ void GameScene::AddProjectile(const Projectile::ProjectileSpawnParam& param, Pro
         // 以前はここで direction.x しか見ていませんでしたが、
         // param 自体を Initialize に渡すことで y 方向（高度）の速度も反映させます。
 
-        newProjectile->SetCamera(cameraMap_["Main"].get());
+        newProjectile->SetCamera(activeCamera_ ? activeCamera_ : cameraMap_["Main"].get());
         newProjectile->SetScene(this);
 
         // Projectile側のInitializeにparamを丸ごと渡す

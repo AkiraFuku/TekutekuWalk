@@ -27,15 +27,21 @@ public:
     float GetLockOnScoreMultiplier() const override {
         return 0.30f;
     }
+    // 弱点に触れてもプレイヤーはダメージを受けない
+    bool CanDamagePlayer() const override {
+        return false;
+    }
 
     void SetAnchorPosition(const F9Engine::Vector3& worldPos) { anchorPosition_ = worldPos; }
     void SetExposed(bool exposed);
     bool IsExposed() const { return isExposed_; }
+    void SetVisible(bool visible);
 
 private:
     Boss* owner_ = nullptr;
     F9Engine::Vector3 anchorPosition_ = { 0.0f, 3.2f, 3.2f };
     bool isExposed_ = false;
+    bool isVisible_ = true;
     float pulseTimer_ = 0.0f;
     float hitFlashTimer_ = 0.0f;
     float hitCooldownTimer_ = 0.0f;

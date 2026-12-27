@@ -42,11 +42,22 @@ public:
     /// </summary>
     void ForceRecover();
 
+    /// <summary>
+    /// ボス撃破演出開始・終了時の制御
+    /// </summary>
+    void SetDefeatedMode(bool defeated);
+    void SetVisible(bool visible);
+
     void Update() override;
     void Draw() override;
     void OnCollision(GameObject* other) override;
     bool IsLockable() const override {
-        return !IsDead() && handState_ != HandState::Stunned && handState_ != HandState::Recovering;
+        return !IsDead() && !isDefeatedMode_ &&
+               handState_ != HandState::Stunned && handState_ != HandState::Recovering;
+    }
+    bool CanDamagePlayer() const override {
+        return !IsDead() && !isDefeatedMode_ &&
+               handState_ != HandState::Stunned && handState_ != HandState::Recovering;
     }
 
     HandSide GetSide() const { return side_; }
@@ -61,6 +72,7 @@ private:
     void ApplyHandDamage(int damage, int popupValue);
     void EnterStun();
     void UpdateVisual(float dt);
+    void UpdateColliderActive();
 
     Boss* owner_ = nullptr;
     HandSide side_ = HandSide::Left;
@@ -70,6 +82,7 @@ private:
     float orbitDistance_ = 0.0f;
     float orbitSpeed_ = 4.5f;
     float orbitDirection_ = 1.0f;
+    float avoidTurnCooldown_ = 0.0f;
     float baseHeightY_ = 0.95f;
     float currentHeightY_ = 0.95f;
     float bobbingTimer_ = 0.0f;
@@ -94,4 +107,6 @@ private:
     F9Engine::Vector4 baseColor_ = { 0.90f, 0.30f, 0.25f, 1.0f };
     float hitFlashTimer_ = 0.0f;
     float damageCooldownTimer_ = 0.0f;
+    bool isDefeatedMode_ = false;
+    bool isVisible_ = true;
 };

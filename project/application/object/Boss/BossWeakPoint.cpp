@@ -52,6 +52,13 @@ void BossWeakPoint::SetExposed(bool exposed) {
     isExposed_ = exposed;
 }
 
+void BossWeakPoint::SetVisible(bool visible) {
+    isVisible_ = visible;
+    if (Object3d* obj = GetObject3d()) {
+        obj->SetVisible(visible);
+    }
+}
+
 void BossWeakPoint::Update() {
     const float dt = GetDeltaTime();
     pulseTimer_ += dt;
@@ -90,6 +97,9 @@ void BossWeakPoint::Update() {
 }
 
 void BossWeakPoint::Draw() {
+    if (!isVisible_) {
+        return;
+    }
     if (Object3d* obj = GetObject3d()) {
         obj->Draw();
     }

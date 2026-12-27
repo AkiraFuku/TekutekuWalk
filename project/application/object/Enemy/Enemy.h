@@ -143,7 +143,7 @@ public:
     /// <summary>
     /// 移動や物理計算を行わず、最新のカメラ情報に合わせてWVP行列のみを再転送する
     /// </summary>
-    void UpdateMatrix() {
+    virtual void UpdateMatrix() {
         if (object_) {
             object_->Update();
         }
@@ -213,7 +213,7 @@ public:
     bool IsDead() const;
     virtual bool IsLockable() const { return true; }
     virtual float GetLockOnScoreMultiplier() const { return 1.0f; }
-    bool CanDamagePlayer() const;
+    virtual bool CanDamagePlayer() const;
     virtual void ApplyProperties(const std::unordered_map<std::string, std::string>& properties);
     bool IsTutorialDummy() const { return isTutorialDummy_; }
     void SetTutorialDummy(bool dummy) { isTutorialDummy_ = dummy; }

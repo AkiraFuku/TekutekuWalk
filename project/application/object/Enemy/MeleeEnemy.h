@@ -40,6 +40,7 @@ public:
 
     void Initialize() override;
     void Update() override;
+    void UpdateMatrix() override;
     void Draw() override;
 
 private:

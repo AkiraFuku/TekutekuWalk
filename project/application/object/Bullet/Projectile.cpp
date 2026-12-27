@@ -216,6 +216,17 @@ void Projectile::Initialize(const RailPath* path, const ProjectileSpawnParam& pa
     auto collider = std::make_unique<Collider>();
     collider->Initialize(this, radius_);
     SetCollider(std::move(collider));
+
+    // 生成直後のフレームで単位行列のまま画面前に描画されるのを防ぐため初期WVPを確定
+    if (object_) {
+        if (camera_) {
+            object_->SetCamera(camera_);
+        }
+        object_->Update();
+    }
+    if (Collider* col = GetCollider()) {
+        col->Update();
+    }
 }
 
 void Projectile::Update() {

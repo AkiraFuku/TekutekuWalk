@@ -157,11 +157,16 @@ void CannonEnemy::Update() {
                     baseScale.z * scaleFactor.z
                 });
                 obj->SetTranslate(Add(obj->GetTranslate(), cannonBehavior->GetVisualPosOffset()));
-                UpdateMatrix();
+                Enemy::UpdateMatrix();
             }
         }
     }
 
+    UpdateTurretParts();
+}
+
+void CannonEnemy::UpdateMatrix() {
+    Enemy::UpdateMatrix();
     UpdateTurretParts();
 }
 

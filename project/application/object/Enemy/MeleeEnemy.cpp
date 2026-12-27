@@ -162,11 +162,16 @@ void MeleeEnemy::Update() {
                     baseScale.z * scaleFactor.z
                 });
                 obj->SetTranslate(Add(obj->GetTranslate(), meleeBehavior->GetVisualPosOffset()));
-                UpdateMatrix();
+                Enemy::UpdateMatrix();
             }
         }
     }
 
+    UpdateFistParts();
+}
+
+void MeleeEnemy::UpdateMatrix() {
+    Enemy::UpdateMatrix();
     UpdateFistParts();
 }
 

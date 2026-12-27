@@ -1,0 +1,48 @@
+{
+  "body": {
+    "centerY": 3.2,
+    "scale": [3.2, 3.6, 3.2],
+    "radius": 3.2,
+    "turnSpeed": 3.5,
+    "weakOffsetDist": 3.1,
+    "weakRadius": 1.35
+  },
+  "approach": {
+    "speed": 0.60,
+    "retreatSpeed": 1.15,
+    "offsetDist": 4.5,
+    "railBodyY": 1.85,
+    "railWeakY": 1.25
+  },
+  "hand": {
+    "heightY": 0.95,
+    "radius": 0.90,
+    "leftInitRailRatio": 0.12,
+    "rightInitRailRatio": 0.62
+  },
+  "defeat": {
+    "maxHP": 3,
+    "preDelay": 0.65,
+    "duration": 2.2
+  },
+  "phases": [
+    {
+      "handOrbitSpeed": 4.2,
+      "handStunHP": 4,
+      "spawnInterval": 6.5,
+      "maxMinions": 2
+    },
+    {
+      "handOrbitSpeed": 5.8,
+      "handStunHP": 6,
+      "spawnInterval": 5.2,
+      "maxMinions": 3
+    },
+    {
+      "handOrbitSpeed": 7.0,
+      "handStunHP": 8,
+      "spawnInterval": 4.2,
+      "maxMinions": 4
+    }
+  ]
+}
