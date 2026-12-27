@@ -106,11 +106,31 @@ void BossHand::OnCollision(GameObject* other) {
             return;
         }
 
+        // 攻撃ヒット判定
         bool isHitByAttack =
             player->IsAttackHitboxActive() &&
             player->GetAttackCollider() &&
             GetCollider() &&
             player->GetAttackCollider()->Intersects(*GetCollider());
+
+        // 手とプレイヤー本体コライダーのめり込み防止（無敵中・攻撃中も含めて押し戻す）
+        Vector3 handPos = GetWorldPosition();
+        Vector3 playerPos = player->GetWorldPosition();
+        Vector3 diff = { playerPos.x - handPos.x, playerPos.y - handPos.y, playerPos.z - handPos.z };
+        float distSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
+        float playerRadius = player->GetCollider() ? player->GetCollider()->GetRadius() : 0.5f;
+        float minDist = GetRadius() + playerRadius;
+
+        Vector3 railDir = player->GetDirection();
+        float dotRail = diff.x * railDir.x + diff.z * railDir.z;
+        int pushDir = (dotRail >= 0.0f) ? 1 : -1;
+
+        // プレイヤーが無敵状態のときは押し戻さずすり抜ける
+        if (!player->IsInvincible() && distSq < minDist * minDist) {
+            float dist = std::sqrt(distSq);
+            float penetration = (minDist - dist) + 0.02f;
+            player->PushOutAlongRail(static_cast<float>(pushDir) * penetration);
+        }
 
         if (isHitByAttack) {
             if (!player->TryConsumeMeleeHit(this)) {
@@ -126,9 +146,9 @@ void BossHand::OnCollision(GameObject* other) {
             return;
         }
 
-        // 攻撃中でない通常接触はプレイヤーへのダメージ判定
+        // 攻撃中でない通常接触は、プレイヤーが無敵でないときのみノックバック＆ダメージを発生
         if (other->GetCategory() == CollisionCategory::kPlayer && CanDamagePlayer()) {
-            OnCollideWithPlayer(player);
+            player->TryReceiveEnemyAttack(pushDir);
         }
         return;
     }

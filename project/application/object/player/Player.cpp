@@ -407,6 +407,21 @@ void Player::Move(float ratio) {
   railMover_->Advance(ratio * (speed * deltaTime_));
 }
 
+void Player::PushOutAlongRail(float deltaMeters) {
+  if (!railMover_) {
+    return;
+  }
+  railMover_->Advance(deltaMeters);
+  Vector3 railPos = railMover_->GetCurrentPosition();
+  if (object_) {
+    object_->SetTranslate({ railPos.x, worldY_, railPos.z });
+    object_->Update();
+  }
+  if (Collider *col = GetCollider()) {
+    col->Update();
+  }
+}
+
 void Player::MoveAtSpeed(float speedMetersPerSec) {
   if (std::abs(speedMetersPerSec) > 0.001f) {
     isMoving_ = true;

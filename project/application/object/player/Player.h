@@ -114,6 +114,7 @@ public:
 
   void Move(float ratio);
   void MoveAtSpeed(float speedMetersPerSec);
+  void PushOutAlongRail(float deltaMeters); // めり込み解消用のレール沿い押し戻し
   void Jump();
   bool TryExecuteBufferedJump();
 
@@ -315,6 +316,10 @@ public:
   bool IsHit() const { return isDamaged_; }
   float GetHitVisualTimer() const { return hitInvincibilityTimer_; }
   void SetInvincible(bool invincible) { isInvincible_ = invincible; }
+  bool IsInvincible() const {
+    return isInvincible_ || (hitInvincibilityTimer_ > 0.0f) ||
+           (actionInvincibilityTimer_ > 0.0f);
+  }
   void TriggerInvincibility(float duration) {
     actionInvincibilityTimer_ = (std::max)(actionInvincibilityTimer_, duration);
   }

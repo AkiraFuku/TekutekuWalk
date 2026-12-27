@@ -49,9 +49,9 @@ private:
     F9Engine::Vector4 bodyColor_ = { 0.42f, 0.18f, 0.52f, 1.0f };
     float bodyRadius_ = 3.2f;
 
-    // 手の配置設定（フェーズ1：静止配置＋当たり判定）
-    float handHeightY_ = 1.6f;
-    float handRadius_ = 1.4f;
+    // 手の配置設定（フェーズ1：静止配置＋当たり判定、1段ジャンプで飛び越え可能なサイズ・高さ）
+    float handHeightY_ = 0.95f;
+    float handRadius_ = 0.90f;
     float leftHandRailRatio_ = 0.12f;
     float rightHandRailRatio_ = 0.88f;
 
