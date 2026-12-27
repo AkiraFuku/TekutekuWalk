@@ -4,6 +4,7 @@
 #include "Collider.h"
 #include "CollisionManager.h"
 #include "GoalObject.h"
+#include "Boss.h"
 #include "CameraController.h"
 #include "RailPath.h"
 #include "Projectile.h"
@@ -21,7 +22,9 @@ void PlayPhase::Update(Scene* scene)
 {
     GameScene* gameScene = static_cast<GameScene*>(scene);
 
-    gameScene->GetGoal()->Update();
+    if (auto* goal = gameScene->GetGoal()) {
+        goal->Update();
+    }
 
     // 2. ヒットストップ中はキャラクターや物理演算、衝突判定の更新をスキップする
     if (gameScene->IsHitStopActive()) {
@@ -60,6 +63,10 @@ void PlayPhase::Update(Scene* scene)
             enemy->SetDeltaTime(enemyScaledDt);
             enemy->Update();
         }
+    }
+
+    if (auto* boss = gameScene->GetBoss()) {
+        boss->Update(enemyScaledDt);
     }
 
     const auto& weaponDrops = gameScene->GetWeaponDrops();
@@ -107,6 +114,12 @@ void PlayPhase::Update(Scene* scene)
 
     if (goal_) {
         if (Collider* col = goal_->GetCollider()) {
+            colliders.push_back(col);
+        }
+    }
+
+    if (auto* boss = gameScene->GetBoss()) {
+        if (Collider* col = boss->GetCollider()) {
             colliders.push_back(col);
         }
     }

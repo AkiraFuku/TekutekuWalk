@@ -27,6 +27,7 @@
 #include <numbers>
 #include <Model.h>
 #include "GoalObject.h"
+#include "Boss.h"
 #include "Phase.h"
 #include "PlayPhase.h"
 #include "ClearPhase.h"
@@ -776,12 +777,23 @@ void GameScene::Initialize() {
     // カメラ初期化直後にプレイヤーを追尾・注視するように更新
     cameraController_->Update();
 
-    goal_ = std::make_unique<GoalObject>();
-    goal_->Initialize();
-    goal_->SetCamera(activeCamera_);
-    if (currentStageRail) {
-        goal_->SetRail(currentStageRail);
-        goal_->SetRailPosition(stageManager_->GetGoalRailPosition());
+    isBossStage_ = (selectedStagePath_.find("ring_island.json") != std::string::npos ||
+                    selectedStagePath_.find("stage2.json") != std::string::npos);
+
+    if (isBossStage_) {
+        // ステージ2はボス撃破がクリア条件のため、通常のゴールオブジェクトを無効化
+        goal_.reset();
+        boss_ = std::make_unique<Boss>();
+        boss_->Initialize(this, activeCamera_);
+    } else {
+        boss_.reset();
+        goal_ = std::make_unique<GoalObject>();
+        goal_->Initialize();
+        goal_->SetCamera(activeCamera_);
+        if (currentStageRail) {
+            goal_->SetRail(currentStageRail);
+            goal_->SetRailPosition(stageManager_->GetGoalRailPosition());
+        }
     }
 
 
@@ -878,6 +890,7 @@ void GameScene::Update() {
             enemies_.clear();
             enemySpawnTriggers_.clear();
             weaponDrops_.clear();
+            boss_.reset();
             stageManager_->Load(path, activeCamera_,
                 [this](const LevelObjectData& data) {
                     Enemy::EnemyType type = Enemy::EnemyType::Normal;
@@ -902,7 +915,14 @@ void GameScene::Update() {
                 player_->SetRail(sRail);
                 player_->SetRailPosition(stageManager_->GetPlayerSpawnRailPosition());
             }
-            if (sRail && goal_) {
+            std::string pathStr(path);
+            isBossStage_ = (pathStr.find("ring_island.json") != std::string::npos ||
+                            pathStr.find("stage2.json") != std::string::npos);
+            if (isBossStage_) {
+                goal_.reset();
+                boss_ = std::make_unique<Boss>();
+                boss_->Initialize(this, activeCamera_);
+            } else if (sRail && goal_) {
                 goal_->SetRail(sRail);
                 goal_->SetRailPosition(stageManager_->GetGoalRailPosition());
             }
@@ -1262,6 +1282,10 @@ void GameScene::Draw3D() {
     {
         goal_->Draw();
     }
+    if (boss_)
+    {
+        boss_->Draw();
+    }
 
     // 全てのProjectileを描画
     for (auto& projectile : projectiles_) {
@@ -1362,6 +1386,10 @@ void GameScene::CheckPhaseTransition()
             ChangePhase(std::make_unique<ClearPhase>()); // 次のフェーズに遷移
         }
     }
+    if (boss_ && boss_->IsDefeatFinished() && !isCleared_) {
+        isCleared_ = true;
+        ChangePhase(std::make_unique<ClearPhase>()); // ボス撃破演出完了後にクリアフェーズへ遷移
+    }
     CheckPlayerFall();
     //プレイヤーが死亡した場合のフェーズ遷移もここでチェックすることができます。
     if (player_)
@@ -1440,6 +1468,16 @@ Enemy* GameScene::AddEnemy(Vector2 pos, Enemy::EnemyType enemyType, const std::u
     RecordSpawnEvent("Enemy", pos.x, pos.y);
     // ベクターに追加
     enemies_.push_back(std::move(newEnemy));
+    return enemyPtr;
+}
+
+Enemy* GameScene::AddCustomEnemy(std::unique_ptr<Enemy> enemy)
+{
+    if (!enemy) {
+        return nullptr;
+    }
+    Enemy* enemyPtr = enemy.get();
+    enemies_.push_back(std::move(enemy));
     return enemyPtr;
 }
 
@@ -1748,6 +1786,9 @@ void GameScene::SetUsingDebugCamera(bool use) {
                     drop->SetCamera(cameraMap_["Debug"].get());
                 }
             }
+            if (boss_) {
+                boss_->SetCamera(cameraMap_["Debug"].get());
+            }
         }
     } else {
         if (cameraMap_.count("Main") && cameraMap_["Main"]) {
@@ -1757,6 +1798,9 @@ void GameScene::SetUsingDebugCamera(bool use) {
                 if (drop) {
                     drop->SetCamera(cameraMap_["Main"].get());
                 }
+            }
+            if (boss_) {
+                boss_->SetCamera(cameraMap_["Main"].get());
             }
         }
     }

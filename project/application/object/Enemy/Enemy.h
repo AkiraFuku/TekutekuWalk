@@ -211,6 +211,7 @@ public:
     const char* GetBehaviorName() const;
     // 敵が死んでいるかどうかを判定
     bool IsDead() const;
+    virtual bool IsLockable() const { return true; }
     bool CanDamagePlayer() const;
     virtual void ApplyProperties(const std::unordered_map<std::string, std::string>& properties);
     bool IsTutorialDummy() const { return isTutorialDummy_; }

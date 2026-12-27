@@ -114,7 +114,7 @@ void PlayerLockOn::UpdateTarget(GameScene *gameScene, const Camera *camera,
 
   for (const std::unique_ptr<Enemy> &enemyPtr : gameScene->GetEnemies()) {
     Enemy *enemy = enemyPtr.get();
-    if (!enemy || enemy->IsDead()) {
+    if (!enemy || enemy->IsDead() || !enemy->IsLockable()) {
       continue;
     }
 

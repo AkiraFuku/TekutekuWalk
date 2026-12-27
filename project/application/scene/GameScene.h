@@ -24,6 +24,7 @@ class TutorialManager;
 namespace F9Engine { class ParticleEmitter; }
 class RailPath;
 class GoalObject;
+class Boss;
 class Phase;
 class PlayerHPUI;
 class ScoreUI;
@@ -75,6 +76,12 @@ public:
     GoalObject* GetGoal() {
         return goal_.get();
     }
+    Boss* GetBoss() {
+        return boss_.get();
+    }
+    bool IsBossStage() const {
+        return isBossStage_;
+    }
     ScoreUI* GetScore() {
         return scoreUI_.get();
     }
@@ -101,6 +108,7 @@ public:
     ~GameScene() override;
 
     Enemy* AddEnemy(Vector2 pos, Enemy::EnemyType enemyType = Enemy::EnemyType::Normal, const std::unordered_map<std::string, std::string>& properties = {});
+    Enemy* AddCustomEnemy(std::unique_ptr<Enemy> enemy);
     void AddProjectile(const Projectile::ProjectileSpawnParam& param, Projectile::ProjectileOwner owner);
     void SpawnWeaponDrop(const Vector3& worldPos, PlayerDisposableWeaponType type, int ammo = 30);
     void AddTriangles(std::vector<Triangle> triangles);
@@ -133,6 +141,8 @@ private:
     std::unique_ptr<ParticleEmitter>emitter_;
 
     std::unique_ptr<GoalObject> goal_;
+    std::unique_ptr<Boss> boss_;
+    bool isBossStage_ = false;
 
     Vector3 position_ = { 2.0f,0.0f,0.0f };
     Quaternion rotation_ = { 0.0f,0.0f,0.0f,1.0f };

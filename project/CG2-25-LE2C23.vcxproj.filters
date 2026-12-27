@@ -28,6 +28,9 @@
     <Filter Include="application\object\Enemy">
       <UniqueIdentifier>{8181b40f-8654-47a7-8601-6282eb6a8a7f}</UniqueIdentifier>
     </Filter>
+    <Filter Include="application\object\Boss">
+      <UniqueIdentifier>{5d497b1e-1d82-4a9b-8f34-2e1c7a6b9012}</UniqueIdentifier>
+    </Filter>
     <Filter Include="application\object\Enemy\Behavior">
       <UniqueIdentifier>{1f8c584b-6abe-425c-a292-e1112908caeb}</UniqueIdentifier>
     </Filter>
@@ -211,6 +214,12 @@
     </ClCompile>
     <ClCompile Include="application\object\Enemy\EnemyFactory.cpp">
       <Filter>application\object\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="application\object\Boss\Boss.cpp">
+      <Filter>application\object\Boss</Filter>
+    </ClCompile>
+    <ClCompile Include="application\object\Boss\BossHand.cpp">
+      <Filter>application\object\Boss</Filter>
     </ClCompile>
     <ClCompile Include="application\object\Robot\BoundRobot.cpp">
       <Filter>application\object\Robot</Filter>
@@ -583,6 +592,12 @@
     </ClInclude>
     <ClInclude Include="application\object\Enemy\EnemyFactory.h">
       <Filter>application\object\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="application\object\Boss\Boss.h">
+      <Filter>application\object\Boss</Filter>
+    </ClInclude>
+    <ClInclude Include="application\object\Boss\BossHand.h">
+      <Filter>application\object\Boss</Filter>
     </ClInclude>
     <ClInclude Include="application\object\Robot\BoundRobot.h">
       <Filter>application\object\Robot</Filter>
