@@ -10,6 +10,7 @@
 #include "Player.h"
 #include "GoalObject.h"
 #include "Enemy.h"
+#include "Boss.h"
 #include "CameraController.h"
 #include "Camera.h"
 #include "ParticleManager.h"
@@ -654,11 +655,14 @@ void ClearPhase::UpdateCameraAndPlayer(Scene* scene, float dt)
         }
     }
 
-    // カメラ移動に伴うステージ内エネミーのWVP行列同期
+    // カメラ移動に伴うステージ内エネミー・ボスのWVP行列同期
     for (const auto& enemy : gameScene->GetEnemies()) {
         if (enemy) {
             enemy->UpdateMatrix();
         }
+    }
+    if (auto* boss = gameScene->GetBoss()) {
+        boss->UpdateMatrix();
     }
 }
 

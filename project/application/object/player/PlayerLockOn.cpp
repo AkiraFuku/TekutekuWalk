@@ -75,11 +75,13 @@ void PlayerLockOn::UpdateTarget(GameScene *gameScene, const Camera *camera,
     autoLockOnTimer_ = (std::max)(0.0f, autoLockOnTimer_ - deltaTime);
   }
 
-  if (isLockOnRushing && lockedTarget_ && lockedTarget_->IsDead()) {
+  if (isLockOnRushing && lockedTarget_ &&
+      (lockedTarget_->IsDead() || !lockedTarget_->IsLockable())) {
     lockedTarget_ = nullptr;
   }
 
-  if (lockedTarget_ && lockedTarget_->IsDead()) {
+  if (lockedTarget_ &&
+      (lockedTarget_->IsDead() || !lockedTarget_->IsLockable())) {
     lockedTarget_ = nullptr;
     isManualLockOnEnabled_ = false;
   }

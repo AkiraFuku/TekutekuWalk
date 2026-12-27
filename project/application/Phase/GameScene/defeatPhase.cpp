@@ -9,6 +9,7 @@
 #include "GameScene.h"
 #include "Player.h"
 #include "Enemy.h"
+#include "Boss.h"
 #include "CameraController.h"
 #include "Camera.h"
 #include "ParticleManager.h"
@@ -140,6 +141,9 @@ void DefeatPhase::Initialize(Scene* scene)
             if (enemy) {
                 enemy->UpdateMatrix();
             }
+        }
+        if (auto* boss = gameScene->GetBoss()) {
+            boss->UpdateMatrix();
         }
     }
 
@@ -418,6 +422,9 @@ void DefeatPhase::Update(Scene* scene)
             if (enemy) {
                 enemy->UpdateMatrix();
             }
+        }
+        if (auto* boss = gameScene->GetBoss()) {
+            boss->UpdateMatrix();
         }
     }
 
