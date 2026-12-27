@@ -212,6 +212,7 @@ public:
     // 敵が死んでいるかどうかを判定
     bool IsDead() const;
     virtual bool IsLockable() const { return true; }
+    virtual float GetLockOnScoreMultiplier() const { return 1.0f; }
     bool CanDamagePlayer() const;
     virtual void ApplyProperties(const std::unordered_map<std::string, std::string>& properties);
     bool IsTutorialDummy() const { return isTutorialDummy_; }

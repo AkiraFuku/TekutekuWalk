@@ -26,6 +26,8 @@
     <ClCompile Include="application\object\Enemy\EnemyFactory.cpp" />
     <ClCompile Include="application\object\Boss\Boss.cpp" />
     <ClCompile Include="application\object\Boss\BossHand.cpp" />
+    <ClCompile Include="application\object\Boss\BossWeakPoint.cpp" />
+    <ClCompile Include="application\object\Boss\BossClothCover.cpp" />
     <ClCompile Include="application\object\Robot\BoundRobot.cpp" />
     <ClCompile Include="application\object\Robot\HoverRobot.cpp" />
     <ClCompile Include="application\object\Robot\ShieldRobot.cpp" />
@@ -183,6 +185,8 @@
     <ClInclude Include="application\object\Enemy\EnemyFactory.h" />
     <ClInclude Include="application\object\Boss\Boss.h" />
     <ClInclude Include="application\object\Boss\BossHand.h" />
+    <ClInclude Include="application\object\Boss\BossWeakPoint.h" />
+    <ClInclude Include="application\object\Boss\BossClothCover.h" />
     <ClInclude Include="application\object\Robot\BoundRobot.h" />
     <ClInclude Include="application\object\Robot\HoverRobot.h" />
     <ClInclude Include="application\object\Robot\ShieldRobot.h" />

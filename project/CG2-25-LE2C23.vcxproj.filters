@@ -221,6 +221,12 @@
     <ClCompile Include="application\object\Boss\BossHand.cpp">
       <Filter>application\object\Boss</Filter>
     </ClCompile>
+    <ClCompile Include="application\object\Boss\BossWeakPoint.cpp">
+      <Filter>application\object\Boss</Filter>
+    </ClCompile>
+    <ClCompile Include="application\object\Boss\BossClothCover.cpp">
+      <Filter>application\object\Boss</Filter>
+    </ClCompile>
     <ClCompile Include="application\object\Robot\BoundRobot.cpp">
       <Filter>application\object\Robot</Filter>
     </ClCompile>
@@ -597,6 +603,12 @@
       <Filter>application\object\Boss</Filter>
     </ClInclude>
     <ClInclude Include="application\object\Boss\BossHand.h">
+      <Filter>application\object\Boss</Filter>
+    </ClInclude>
+    <ClInclude Include="application\object\Boss\BossWeakPoint.h">
+      <Filter>application\object\Boss</Filter>
+    </ClInclude>
+    <ClInclude Include="application\object\Boss\BossClothCover.h">
       <Filter>application\object\Boss</Filter>
     </ClInclude>
     <ClInclude Include="application\object\Robot\BoundRobot.h">

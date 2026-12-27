@@ -3,9 +3,26 @@
 #include "Collider.h"
 #include "GameScene.h"
 #include "ModelManager.h"
+#include "Player.h"
 #include "RailPath.h"
+#include <algorithm>
+#include <cmath>
+#include <numbers>
 
 using namespace F9Engine;
+
+namespace {
+float LerpAngle(float current, float target, float t) {
+    const float twoPi = 2.0f * std::numbers::pi_v<float>;
+    float diff = std::fmod(target - current, twoPi);
+    if (diff > std::numbers::pi_v<float>) {
+        diff -= twoPi;
+    } else if (diff < -std::numbers::pi_v<float>) {
+        diff += twoPi;
+    }
+    return current + diff * std::clamp(t, 0.0f, 1.0f);
+}
+} // namespace
 
 Boss::Boss() = default;
 Boss::~Boss() = default;
@@ -49,6 +66,7 @@ void Boss::Initialize(GameScene* gameScene, Camera* camera) {
     gameScene_ = gameScene;
     camera_ = camera;
     position_ = centerPosition_;
+    currentYaw_ = 0.0f;
     hp_ = maxHP_;
     battlePhase_ = BattlePhase::Phase1;
     isDefeatFinished_ = false;
@@ -56,6 +74,14 @@ void Boss::Initialize(GameScene* gameScene, Camera* camera) {
     spawnPoolCursor_ = 0;
 
     InitPhaseTable();
+
+    // 初期向きをプレイヤー方向へ合わせる
+    if (gameScene_ && gameScene_->GetPlayer()) {
+        Vector3 toPlayer = gameScene_->GetPlayer()->GetWorldPosition() - centerPosition_;
+        if (std::abs(toPlayer.x) > 0.001f || std::abs(toPlayer.z) > 0.001f) {
+            currentYaw_ = std::atan2(toPlayer.x, toPlayer.z);
+        }
+    }
 
     // 本体用の仮モデル（球体）を生成
     ModelManager::GetInstance()->CreateSphereModel("BossBody");
@@ -67,7 +93,7 @@ void Boss::Initialize(GameScene* gameScene, Camera* camera) {
     bodyObject_->SetEnableLighting(true);
     bodyObject_->SetModelColor(bodyColor_);
     bodyObject_->SetScale(bodyScale_);
-    bodyObject_->SetRotate({ 0.0f, 0.0f, 0.0f });
+    bodyObject_->SetRotate({ 0.0f, currentYaw_, 0.0f });
     bodyObject_->SetTranslate(position_);
     bodyObject_->SetCamera(camera_);
     bodyObject_->Update();
@@ -76,6 +102,14 @@ void Boss::Initialize(GameScene* gameScene, Camera* camera) {
     auto collider = std::make_unique<Collider>();
     collider->Initialize(this, bodyRadius_);
     SetCollider(std::move(collider));
+
+    // 弱点パーツを生成（カバーが閉じている間はロックオン不可）
+    weakPoint_ = SpawnWeakPoint();
+
+    // 弱点前面を覆う PBD 布カバーを生成（本体中心基準で本体球＋弱点球に沿わせる）
+    clothCover_ = std::make_unique<BossClothCover>();
+    clothCover_->Initialize(camera_, (std::max)(bodyScale_.x, bodyScale_.y), weakOffsetDist_, weakRadius_);
+    clothCover_->Update(position_, currentYaw_, 1.0f / 60.0f);
 
     // 円形ステージ上に左手・右手を180度対向で配置
     leftHand_ = SpawnHand(BossHand::HandSide::Left, leftHandRailRatio_);
@@ -108,6 +142,28 @@ BossHand* Boss::SpawnHand(BossHand::HandSide side, float railRatio) {
     return rawPtr;
 }
 
+BossWeakPoint* Boss::SpawnWeakPoint() {
+    if (!gameScene_) {
+        return nullptr;
+    }
+
+    Vector3 frontDir = { std::sin(currentYaw_), 0.0f, std::cos(currentYaw_) };
+    Vector3 weakPos = {
+        position_.x + frontDir.x * weakOffsetDist_,
+        position_.y,
+        position_.z + frontDir.z * weakOffsetDist_
+    };
+
+    auto wp = std::make_unique<BossWeakPoint>();
+    wp->SetScene(gameScene_);
+    wp->SetCamera(camera_);
+    wp->InitializeWeakPoint(this, weakPos, weakRadius_);
+
+    BossWeakPoint* rawPtr = wp.get();
+    gameScene_->AddCustomEnemy(std::move(wp));
+    return rawPtr;
+}
+
 int Boss::CountAliveMinions(int* outCannonCount) const {
     if (outCannonCount) {
         *outCannonCount = 0;
@@ -122,8 +178,8 @@ int Boss::CountAliveMinions(int* outCannonCount) const {
         if (!enemy || enemy->IsDead() || enemy->IsDeathFinished()) {
             continue;
         }
-        // ボス自身の手パーツは雑魚カウントから除外
-        if (enemy == leftHand_ || enemy == rightHand_) {
+        // ボス自身のパーツ（手・弱点）は雑魚カウントから除外
+        if (enemy == leftHand_ || enemy == rightHand_ || enemy == weakPoint_) {
             continue;
         }
         ++count;
@@ -186,12 +242,40 @@ void Boss::ProcessPendingMinionSpawns() {
 
 void Boss::OnHandStunned(BossHand::HandSide side) {
     (void)side;
-    // フェーズ3で布カバーめくれ＆弱点露出をここへ接続する
+    if (clothCover_) {
+        clothCover_->SetOpen(true);
+    }
+    if (weakPoint_) {
+        weakPoint_->SetExposed(true);
+    }
 }
 
 void Boss::OnHandRecovered(BossHand::HandSide side) {
     (void)side;
-    // フェーズ3で両手復帰時のカバー閉じをここへ接続する
+    bool stillExposed = IsAnyHandStunned();
+    if (clothCover_) {
+        clothCover_->SetOpen(stillExposed);
+    }
+    if (weakPoint_) {
+        weakPoint_->SetExposed(stillExposed);
+    }
+}
+
+void Boss::OnWeakPointHit(int damage) {
+    // フェーズ3ではHP減少とカバー閉じ・手復帰のフックまで実装（フェーズ4で本体接近・戦闘フェーズ遷移・撃破演出を完成）
+    hp_ = (std::max)(0, hp_ - damage);
+    if (leftHand_) {
+        leftHand_->ForceRecover();
+    }
+    if (rightHand_) {
+        rightHand_->ForceRecover();
+    }
+    if (clothCover_) {
+        clothCover_->SetOpen(false);
+    }
+    if (weakPoint_) {
+        weakPoint_->SetExposed(false);
+    }
 }
 
 bool Boss::IsAnyHandStunned() const {
@@ -204,28 +288,61 @@ void Boss::SetCamera(Camera* camera) {
     if (bodyObject_) {
         bodyObject_->SetCamera(camera);
     }
+    if (clothCover_) {
+        clothCover_->SetCamera(camera);
+    }
     if (leftHand_) {
         leftHand_->SetCamera(camera);
     }
     if (rightHand_) {
         rightHand_->SetCamera(camera);
     }
+    if (weakPoint_) {
+        weakPoint_->SetCamera(camera);
+    }
 }
 
 void Boss::Update(float deltaTime) {
-    (void)deltaTime;
-
     // 手からの敵スポーン要求を安全に処理
     ProcessPendingMinionSpawns();
 
+    // プレイヤー方向へ緩やかにY軸回転（円形ステージのどこからでも弱点と布カバーが正面を向く）
+    if (gameScene_ && gameScene_->GetPlayer()) {
+        Vector3 toPlayer = gameScene_->GetPlayer()->GetWorldPosition() - centerPosition_;
+        if (std::abs(toPlayer.x) > 0.001f || std::abs(toPlayer.z) > 0.001f) {
+            float targetYaw = std::atan2(toPlayer.x, toPlayer.z);
+            currentYaw_ = LerpAngle(currentYaw_, targetYaw, turnSpeed_ * deltaTime);
+        }
+    }
+
+    const bool shouldExpose = IsAnyHandStunned();
+    const Vector3 frontDir = { std::sin(currentYaw_), 0.0f, std::cos(currentYaw_) };
+
     if (bodyObject_) {
-        // フェーズ2段階でのスタン連動確認用：片手スタン中は本体色を少し明るく変化
-        bodyObject_->SetModelColor(IsAnyHandStunned() ? exposedBodyColor_ : bodyColor_);
+        bodyObject_->SetModelColor(shouldExpose ? exposedBodyColor_ : bodyColor_);
+        bodyObject_->SetRotate({ 0.0f, currentYaw_, 0.0f });
         bodyObject_->SetTranslate(position_);
         bodyObject_->Update();
     }
     if (Collider* col = GetCollider()) {
         col->Update();
+    }
+
+    // 弱点の位置・露出状態を同期
+    if (weakPoint_) {
+        Vector3 weakPos = {
+            position_.x + frontDir.x * weakOffsetDist_,
+            position_.y,
+            position_.z + frontDir.z * weakOffsetDist_
+        };
+        weakPoint_->SetAnchorPosition(weakPos);
+        weakPoint_->SetExposed(shouldExpose);
+    }
+
+    // PBD布カバーの位置・向き・開閉状態を更新（本体中心基準で体に沿う）
+    if (clothCover_) {
+        clothCover_->SetOpen(shouldExpose);
+        clothCover_->Update(position_, currentYaw_, deltaTime);
     }
 }
 
@@ -238,6 +355,9 @@ void Boss::UpdateMatrix() {
 void Boss::Draw() {
     if (bodyObject_) {
         bodyObject_->Draw();
+    }
+    if (clothCover_) {
+        clothCover_->Draw();
     }
     if (Collider* col = GetCollider()) {
         col->Draw();

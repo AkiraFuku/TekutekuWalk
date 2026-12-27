@@ -137,7 +137,7 @@ void PlayerLockOn::UpdateTarget(GameScene *gameScene, const Camera *camera,
       dot = (diff.x * facing.x + diff.y * facing.y + diff.z * facing.z) / dist;
     }
 
-    float score = dist * (dot >= 0.0f ? 0.85f : 1.45f);
+    float score = dist * (dot >= 0.0f ? 0.85f : 1.45f) * enemy->GetLockOnScoreMultiplier();
     if (score < bestScore) {
       bestScore = score;
       lockedTarget_ = enemy;

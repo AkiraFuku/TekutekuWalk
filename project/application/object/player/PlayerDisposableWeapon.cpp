@@ -295,10 +295,26 @@ void PlayerDisposableWeapon::Use(Player &owner,
 
     if (lockTarget != nullptr) {
       // ロックオン中：レールに縛られない3Dフリー移動＋3Dホーミング（レール外の敵にも対応）
+      Vector3 safeMuzzlePos = muzzleWorldPos + forward3D * config_.rpHomingMuzzleOffset;
+      // 地上発射時に弾コライダー下端が床にめり込んで即消滅するのを防ぐ
+      safeMuzzlePos.y = (std::max)(safeMuzzlePos.y, owner.GetWorldPosition().y + 0.45f);
+
+      // 初期発射方向をロックオン対象方向へ向け、少し上向きに打ち出して床擦りを防ぐ
+      Vector3 toTarget = lockTarget->GetWorldPosition() - safeMuzzlePos;
+      float targetDist = std::sqrt(toTarget.x * toTarget.x + toTarget.y * toTarget.y + toTarget.z * toTarget.z);
+      Vector3 launchDir = forward3D;
+      if (targetDist > 0.001f) {
+        Vector3 dirToTarget = toTarget / targetDist;
+        launchDir = dirToTarget + Vector3{0.0f, 0.22f, 0.0f};
+        float lLen = std::sqrt(launchDir.x * launchDir.x + launchDir.y * launchDir.y + launchDir.z * launchDir.z);
+        if (lLen > 0.001f) {
+          launchDir = launchDir / lLen;
+        }
+      }
+
       param.useFree3DMove = true;
-      param.worldStartPos =
-          muzzleWorldPos + forward3D * config_.rpHomingMuzzleOffset;
-      param.initialDirection3D = forward3D;
+      param.worldStartPos = safeMuzzlePos;
+      param.initialDirection3D = launchDir;
       param.speed3D = config_.rpSpeed3D;
       param.isHoming = true;
       param.homingTarget = lockTarget;

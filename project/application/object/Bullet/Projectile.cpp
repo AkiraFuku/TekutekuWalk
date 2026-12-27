@@ -398,7 +398,9 @@ bool Projectile::CheckMapCollision(const Vector3& prevPos, const Vector3& finalP
     ray.diff = Multiply(moveDist + radius_, moveDir);
 
     // 現在位置での球体データ（めり込み判定用）
-    Sphere sphere = { finalPos, radius_ };
+    // 3Dホーミング中のロケットパンチは床かすりでの誤爆を防ぐため地形判定球を絞る
+    float mapCheckRadius = (isRocketPunch_ && isHoming_) ? (radius_ * 0.35f) : radius_;
+    Sphere sphere = { finalPos, mapCheckRadius };
 
     for (const auto& tri : triangles) {
         // すり抜け足場(isOneway)は弾が貫通

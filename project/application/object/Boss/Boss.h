@@ -1,5 +1,7 @@
 #pragma once
+#include "BossClothCover.h"
 #include "BossHand.h"
+#include "BossWeakPoint.h"
 #include "Enemy.h"
 #include "GameObject.h"
 #include "Object3d.h"
@@ -50,15 +52,17 @@ public:
     F9Engine::Vector3 GetWorldPosition() const override { return position_; }
     CollisionCategory GetCategory() const override { return CollisionCategory::kCollisionObject; }
 
-    // ─── 手パーツからの通知・問い合わせ ───
+    // ─── パーツからの通知・問い合わせ ───
     bool CanSpawnMoreMinions() const;
     void RequestMinionSpawn(float railT, float worldY);
     void OnHandStunned(BossHand::HandSide side);
     void OnHandRecovered(BossHand::HandSide side);
+    void OnWeakPointHit(int damage);
 
     // 状態・パーツ参照
     BossHand* GetLeftHand() const { return leftHand_; }
     BossHand* GetRightHand() const { return rightHand_; }
+    BossWeakPoint* GetWeakPoint() const { return weakPoint_; }
     BattlePhase GetBattlePhase() const { return battlePhase_; }
     bool IsAnyHandStunned() const;
     bool IsDefeatFinished() const { return isDefeatFinished_; }
@@ -73,6 +77,7 @@ private:
 
     void InitPhaseTable();
     BossHand* SpawnHand(BossHand::HandSide side, float railRatio);
+    BossWeakPoint* SpawnWeakPoint();
     void ProcessPendingMinionSpawns();
     int CountAliveMinions(int* outCannonCount = nullptr) const;
     Enemy::EnemyType ChooseNextMinionType() const;
@@ -81,6 +86,7 @@ private:
     F9Engine::Camera* camera_ = nullptr;
 
     std::unique_ptr<F9Engine::Object3d> bodyObject_;
+    std::unique_ptr<BossClothCover> clothCover_;
     F9Engine::Vector3 centerPosition_ = { 0.0f, 3.2f, 0.0f };
     F9Engine::Vector3 position_ = { 0.0f, 3.2f, 0.0f };
     F9Engine::Vector3 bodyScale_ = { 3.2f, 3.6f, 3.2f };
@@ -88,15 +94,23 @@ private:
     F9Engine::Vector4 exposedBodyColor_ = { 0.78f, 0.26f, 0.36f, 1.0f };
     float bodyRadius_ = 3.2f;
 
+    // 向き・弱点・布カバーの配置オフセット
+    float currentYaw_ = 0.0f;
+    float turnSpeed_ = 3.5f;
+    float weakOffsetDist_ = 3.1f;
+    float weakRadius_ = 1.35f;
+    float clothOffsetDist_ = 4.25f;
+
     // 手の配置設定（1段ジャンプで飛び越え可能なサイズ・高さ）
     float handHeightY_ = 0.95f;
     float handRadius_ = 0.90f;
     float leftHandRailRatio_ = 0.12f;
     float rightHandRailRatio_ = 0.62f; // 180度対向配置
 
-    // GameScene::enemies_ が所有する手パーツへの非所有ポインタ
+    // GameScene::enemies_ が所有するパーツへの非所有ポインタ
     BossHand* leftHand_ = nullptr;
     BossHand* rightHand_ = nullptr;
+    BossWeakPoint* weakPoint_ = nullptr;
 
     // 戦闘フェーズ・スポーン管理
     std::array<BossPhaseParams, 3> phaseTable_{};
