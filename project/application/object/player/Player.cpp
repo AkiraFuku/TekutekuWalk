@@ -1289,14 +1289,15 @@ void Player::HandleInput() {
     return;
   }
 
-  std::vector<std::unique_ptr<ICommand>> commands = inputHandler_->HandleInput();
-  for (std::unique_ptr<ICommand> &command : commands) {
+  CommandBuffer &commands = inputHandler_->HandleInput();
+  for (size_t i = 0; i < commands.Size(); ++i) {
+    ICommand *command = commands.Get(i);
     if (command && command->GetType() == CommandType::LockOnToggle) {
       ToggleManualLockOn();
       continue;
     }
     if (IPlayerState *state = stateHolder_.Get()) {
-      state->HandleInput(this, command.get());
+      state->HandleInput(this, command);
     }
   }
 
