@@ -122,56 +122,81 @@ void RailPath::BuildDistanceTable() {
 
 void RailPath::DebugDraw()
 {
-
     if (points_.empty()) return;
 
+    auto* drawer = PrimitiveDrawer::GetInstance();
+    const Vector3 yLift = { 0.0f, 0.35f, 0.0f };
+
+    auto drawRibbon = [&](const Vector3& p0, const Vector3& p1, float halfWidth, const Vector4& color, const Vector4& edgeColor) {
+        Vector3 dir = p1 - p0;
+        float len = Length(dir);
+        if (len < 1e-4f) return;
+        dir = dir * (1.0f / len);
+        Vector3 side = Cross({ 0.0f, 1.0f, 0.0f }, dir);
+        float sideLen = Length(side);
+        if (sideLen < 1e-4f) {
+            side = { 1.0f, 0.0f, 0.0f };
+        } else {
+            side = side * (1.0f / sideLen);
+        }
+        Vector3 offset = side * halfWidth;
+
+        Vector3 v0 = p0 - offset;
+        Vector3 v1 = p0 + offset;
+        Vector3 v2 = p1 - offset;
+        Vector3 v3 = p1 + offset;
+
+        // 両面から見える立体リボン（表裏2組）
+        drawer->DrawTriangle(v0, v1, v3, color, FillMode::kSolid, BlendMode::Normal);
+        drawer->DrawTriangle(v0, v3, v2, color, FillMode::kSolid, BlendMode::Normal);
+        drawer->DrawTriangle(v0, v3, v1, color, FillMode::kSolid, BlendMode::Normal);
+        drawer->DrawTriangle(v0, v2, v3, color, FillMode::kSolid, BlendMode::Normal);
+
+        // 縁取り線
+        drawer->DrawLine(v0, v2, edgeColor);
+        drawer->DrawLine(v1, v3, edgeColor);
+    };
+
     float maxT = GetMaxT();
-    float step = 0.1f; // 分割精度
+    float step = 0.08f; // 分割精度
 
-    // --- 1. レール本体の描画 ---
-    for (float t = 0; t < maxT; t += step) {
-        float nextT = min(t + step, maxT);
-        
-        // 区間の開始インデックスから補間タイプを特定（色を変えると分かりやすい）
+    // --- 1. レール本体の強調リボン描画 ---
+    for (float t = 0.0f; t < maxT; t += step) {
+        float nextT = (std::min)(t + step, maxT);
+
         size_t index = static_cast<size_t>(t);
-        Vector4 color = { 1, 1, 1, 1 }; // デフォルト：白
+        if (index >= points_.size()) index = points_.size() - 1;
+        Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
+        if (points_[index].type == InterpolationType::Linear)     color = { 1.0f, 0.88f, 0.05f, 1.0f }; // 黄 (Linear)
+        if (points_[index].type == InterpolationType::CatmullRom) color = { 1.0f, 0.18f, 0.18f, 1.0f }; // 赤 (Catmull-Rom)
+        if (points_[index].type == InterpolationType::Bezier)     color = { 0.08f, 0.92f, 0.25f, 1.0f }; // 緑 (Bezier)
 
-        if (points_[index].type == InterpolationType::Linear)     color = { 1, 1, 0, 1 }; // 黄
-        if (points_[index].type == InterpolationType::CatmullRom) color = { 1, 0, 0, 1 }; // 赤
-        if (points_[index].type == InterpolationType::Bezier)     color = { 0, 1, 0, 1 }; // 緑
-
-        PrimitiveDrawer::GetInstance()->DrawLine(GetPosition(t), GetPosition(nextT), color);
+        Vector3 p0 = GetPosition(t) + yLift;
+        Vector3 p1 = GetPosition(nextT) + yLift;
+        drawRibbon(p0, p1, 0.24f, color, { 0.08f, 0.08f, 0.08f, 1.0f });
     }
 
-    // --- 2. 制御点（アンカー）とハンドルの描画 ---
+    // --- 2. 制御点（アンカー）とベジェハンドルの強調描画 ---
     for (size_t i = 0; i < points_.size(); ++i) {
         const auto& p = points_[i];
-        const auto& pnext = (i + 1 < points_.size()) ? points_[i + 1] : p; // 次の点（存在しない場合は同じ点）
+        Vector3 anchorPos = p.position + yLift;
 
-        // アンカーポイント（実際に通る点）を立方体や球で描画
-        // ※PrimitivaeDrawerにDrawBoxなどがある想定
-        PrimitiveDrawer::GetInstance()->DrawSphere({ p.position, 0.5f }, { 1, 1, 1, 1 }); // アンカーポイントを白い球で描画
+        // アンカーポイントを大きめの白球で描画
+        drawer->DrawSphere({ anchorPos, 0.65f }, { 1.0f, 1.0f, 1.0f, 1.0f });
 
-        // ベジェハンドルの描画
+        // ベジェハンドルの強調描画
         if (p.type == InterpolationType::Bezier) {
-            // 出ていくハンドル (controlOut)
-            PrimitiveDrawer::GetInstance()->DrawLine(p.position, p.controlOut, { 0, 0.8f, 1, 1 });
-            PrimitiveDrawer::GetInstance()->DrawLine(p.controlOut, pnext.position, { 0, 0.8f, 1, 1 });
+            Vector3 outPos = p.controlOut + yLift;
+            drawRibbon(anchorPos, outPos, 0.10f, { 0.0f, 0.85f, 1.0f, 1.0f }, { 0.0f, 0.35f, 0.55f, 1.0f });
+            drawer->DrawSphere({ outPos, 0.45f, { 0.0f, 0.0f, 0.0f, 1.0f } }, { 0.0f, 1.0f, 1.0f, 1.0f });
 
-            PrimitiveDrawer::GetInstance()->DrawSphere({ p.controlOut, 0.25f ,{ 0.0f,0.0f,0.0f,1.0f }}, { 0, 1.0f, 1, 1 }); // controlOutをシアンの球で描画
-            // 入ってくるハンドル (controlIn)
-            // ※ 次の点がある場合、次の点の controlIn と繋がっている
             if (i > 0) {
-                 PrimitiveDrawer::GetInstance()->DrawLine(p.position, p.controlIn, { 0, 0.5f, 1, 1 });
-                 PrimitiveDrawer::GetInstance()->DrawLine(p.controlIn, pnext.position, { 0, 0.5f, 1, 1 });
-
-                 PrimitiveDrawer::GetInstance()->DrawSphere({ p.controlIn, 0.25f,{ 0.0f,0.0f,0.0f,1.0f } }, { 0, 1.0f, 1, 1 }); // controlInを薄いシアンの球
+                Vector3 inPos = p.controlIn + yLift;
+                drawRibbon(anchorPos, inPos, 0.09f, { 0.1f, 0.65f, 1.0f, 1.0f }, { 0.0f, 0.25f, 0.45f, 1.0f });
+                drawer->DrawSphere({ inPos, 0.40f, { 0.0f, 0.0f, 0.0f, 1.0f } }, { 0.2f, 0.85f, 1.0f, 1.0f });
             }
         }
     }
-
-
-
 }
 
 float RailPath::GetDistanceFromT(float t) const {

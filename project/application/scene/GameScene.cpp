@@ -23,6 +23,7 @@
 #include "CollisionManager.h"
 #include "Physics.h"
 #include "Projectile.h"
+#include "Command.h"
 #include "PlayerState.h"
 #include <numbers>
 #include <Model.h>
@@ -917,6 +918,7 @@ void GameScene::Update() {
                 player_->SetRailPosition(stageManager_->GetPlayerSpawnRailPosition());
             }
             std::string pathStr(path);
+            selectedStagePath_ = pathStr;
             isBossStage_ = (pathStr.find("ring_island.json") != std::string::npos ||
                             pathStr.find("stage2.json") != std::string::npos ||
                             pathStr.find("doc_boss_showcase.json") != std::string::npos);
@@ -949,7 +951,12 @@ void GameScene::Update() {
             SetUsingDebugCamera(!isDebugCamera_);
         }
 
-        if (ImGui::CollapsingHeader("Slide Capture Studio (資料撮影モード)", ImGuiTreeNodeFlags_DefaultOpen)) {
+        const bool isCaptureShowcaseStage =
+            (selectedStagePath_.find("doc_action_showcase.json") != std::string::npos ||
+             selectedStagePath_.find("doc_boss_showcase.json") != std::string::npos);
+
+        if (isCaptureShowcaseStage &&
+            ImGui::CollapsingHeader("Slide Capture Studio (資料撮影モード)", ImGuiTreeNodeFlags_DefaultOpen)) {
             if (ImGui::Button("Load Doc: Action (アクション撮影)")) {
                 reloadStage("resources/Stagemap/doc_action_showcase.json");
                 isFallDeathEnabled_ = false;
@@ -962,6 +969,7 @@ void GameScene::Update() {
 
             if (cameraController_) {
                 if (ImGui::Button("P5 Before (固定カメラ / フレーミングOFF)")) {
+                    lockDebugCameraForCapture_ = false;
                     SetUsingDebugCamera(false);
                     cameraController_->SetCameraMode(CameraController::CameraMode::RailCamera);
                     auto& cfg = cameraController_->GetConfig();
@@ -970,6 +978,7 @@ void GameScene::Update() {
                 }
                 ImGui::SameLine();
                 if (ImGui::Button("P5 After (AutoOffset / フレーミングON)")) {
+                    lockDebugCameraForCapture_ = false;
                     SetUsingDebugCamera(false);
                     cameraController_->SetCameraMode(CameraController::CameraMode::AutoOffset);
                     auto& cfg = cameraController_->GetConfig();
@@ -982,10 +991,11 @@ void GameScene::Update() {
                 if (stageManager_) {
                     stageManager_->SetDebugDrawEnabled(true);
                 }
+                lockDebugCameraForCapture_ = true;
                 SetUsingDebugCamera(true);
                 if (cameraMap_.count("Debug") && cameraMap_["Debug"]) {
-                    cameraMap_["Debug"]->SetTranslate({ -14.0f, 22.0f, 38.0f });
-                    cameraMap_["Debug"]->SetRotate({ 0.55f, 1.32f, 0.0f });
+                    cameraMap_["Debug"]->SetTranslate({ -16.0f, 24.0f, 38.0f });
+                    cameraMap_["Debug"]->SetRotate({ 0.58f, 1.32f, 0.0f });
                 }
             }
             ImGui::SameLine();
@@ -1027,6 +1037,7 @@ void GameScene::Update() {
                     boss_->SetClothCoverOverride(false, false);
                 }
                 if (ImGui::Button("ボス布 正面アップカメラ")) {
+                    lockDebugCameraForCapture_ = true;
                     SetUsingDebugCamera(true);
                     if (cameraMap_.count("Debug") && cameraMap_["Debug"]) {
                         cameraMap_["Debug"]->SetTranslate({ 0.0f, 4.2f, 12.5f });
@@ -1057,11 +1068,12 @@ void GameScene::Update() {
 
             static int sCustomActionIdx = 1; // 1: ジャンプ
             static int sCustomWaitFrames = 18;
+            static bool sCustomGameViewOnly = true;
             static char sCustomPathBuf[128] = "screenshots/custom_shot.png";
             static const char* kCustomActions[] = {
                 "待機のみ (そのまま撮影)",
                 "ジャンプ",
-                "ホバー (ジャンプ→ホバー)",
+                "ホバー (ジャンプ→ホバー維持)",
                 "スライド",
                 "バックステップ",
                 "攻撃",
@@ -1072,9 +1084,10 @@ void GameScene::Update() {
             };
             ImGui::Combo("自動アクション", &sCustomActionIdx, kCustomActions, IM_ARRAYSIZE(kCustomActions));
             ImGui::DragInt("撮影まで待機 (Frame)", &sCustomWaitFrames, 1.0f, 1, 240);
+            ImGui::Checkbox("ゲーム画面のみ撮影 (OFFでImGui込み)", &sCustomGameViewOnly);
             ImGui::InputText("保存先PNG", sCustomPathBuf, sizeof(sCustomPathBuf));
             if (ImGui::Button("指定アクション実行 -> 自動スクショ")) {
-                EnqueueCustomActionCapture(sCustomActionIdx, sCustomWaitFrames, std::string(sCustomPathBuf));
+                EnqueueCustomActionCapture(sCustomActionIdx, sCustomWaitFrames, std::string(sCustomPathBuf), sCustomGameViewOnly);
             }
             const std::string& lastShot = DXCommon::GetInstance()->GetLastScreenshotPath();
             if (!lastShot.empty()) {
@@ -1279,7 +1292,9 @@ void GameScene::Update() {
 #endif
 
     // デバッグカメラ・メインカメラの更新（時止め中もデバッグカメラで周囲を観察可能）
-    debugCameraC_->Update();
+    if (!lockDebugCameraForCapture_) {
+        debugCameraC_->Update();
+    }
     activeCamera_->Update();
 
     if (!allowGameWorldUpdate) {
@@ -1398,8 +1413,12 @@ void GameScene::Draw3D() {
 
     if (stageManager_) {
         stageManager_->Draw();
-#ifdef _DEBUG
-        stageManager_->DebugDraw();
+#if defined(_DEBUG) || defined(USE_IMGUI)
+        if (stageManager_->IsDebugDrawEnabled()) {
+            if (RailPath* sRail = stageManager_->GetStageRail()) {
+                sRail->DebugDraw();
+            }
+        }
 #endif
     }
     if (tutorialManager_) {
@@ -2193,6 +2212,7 @@ void GameScene::ReloadStageForCapture(const char* path) {
         player_->SetRailPosition(stageManager_->GetPlayerSpawnRailPosition());
     }
     std::string pathStr(path);
+    selectedStagePath_ = pathStr;
     isBossStage_ = (pathStr.find("ring_island.json") != std::string::npos ||
                     pathStr.find("stage2.json") != std::string::npos ||
                     pathStr.find("doc_boss_showcase.json") != std::string::npos);
@@ -2219,12 +2239,18 @@ void GameScene::UpdateAutoCapture() {
     if (autoCaptureQueue_.empty()) {
         return;
     }
-    // 直前のスクショ保存が完了するまで次ステップへ進まない
+    // 直前のスクショ保存が完了するまで待機
     if (DXCommon::GetInstance()->IsScreenshotPending()) {
         return;
     }
 
     AutoCaptureStep& step = autoCaptureQueue_.front();
+    // すでに撮影を要求済みで、保存が完了していたらここで次ステップへ進む（1フレームズレ防止）
+    if (step.captureRequested) {
+        autoCaptureQueue_.pop_front();
+        return;
+    }
+
     if (!step.started) {
         if (step.onStart) {
             step.onStart();
@@ -2238,9 +2264,11 @@ void GameScene::UpdateAutoCapture() {
 
     if (step.elapsedFrames >= step.waitFrames) {
         if (!step.outputPath.empty()) {
-            DXCommon::GetInstance()->RequestScreenshot(step.outputPath);
+            DXCommon::GetInstance()->RequestScreenshot(step.outputPath, step.gameViewOnly);
+            step.captureRequested = true;
+        } else {
+            autoCaptureQueue_.pop_front();
         }
-        autoCaptureQueue_.pop_front();
     }
 }
 
@@ -2257,6 +2285,7 @@ void GameScene::StartActionAutoCaptureSequence() {
         s.onStart = [this]() {
             ReloadStageForCapture("resources/Stagemap/doc_action_showcase.json");
             if (stageManager_) stageManager_->SetDebugDrawEnabled(false);
+            lockDebugCameraForCapture_ = false;
             SetUsingDebugCamera(false);
             if (player_) player_->SetRailPosition({ 0.18f, 0.5f });
             if (cameraController_) {
@@ -2276,6 +2305,7 @@ void GameScene::StartActionAutoCaptureSequence() {
         s.waitFrames = 55;
         s.outputPath = "screenshots/02_p5_after.png";
         s.onStart = [this]() {
+            lockDebugCameraForCapture_ = false;
             SetUsingDebugCamera(false);
             if (player_) player_->SetRailPosition({ 0.18f, 0.5f });
             if (cameraController_) {
@@ -2288,7 +2318,7 @@ void GameScene::StartActionAutoCaptureSequence() {
         autoCaptureQueue_.push_back(std::move(s));
     }
 
-    // 3. P6 レール3種曲線デバッグ俯瞰
+    // 3. P6 レール3種曲線デバッグ俯瞰（立体リボン強調表示）
     {
         AutoCaptureStep s{};
         s.label = "03_p6_rail_3curves";
@@ -2296,10 +2326,11 @@ void GameScene::StartActionAutoCaptureSequence() {
         s.outputPath = "screenshots/03_p6_rail_3curves.png";
         s.onStart = [this]() {
             if (stageManager_) stageManager_->SetDebugDrawEnabled(true);
+            lockDebugCameraForCapture_ = true;
             SetUsingDebugCamera(true);
             if (cameraMap_.count("Debug") && cameraMap_["Debug"]) {
-                cameraMap_["Debug"]->SetTranslate({ -14.0f, 22.0f, 38.0f });
-                cameraMap_["Debug"]->SetRotate({ 0.55f, 1.32f, 0.0f });
+                cameraMap_["Debug"]->SetTranslate({ -16.0f, 24.0f, 38.0f });
+                cameraMap_["Debug"]->SetRotate({ 0.58f, 1.32f, 0.0f });
             }
         };
         autoCaptureQueue_.push_back(std::move(s));
@@ -2312,48 +2343,73 @@ void GameScene::StartActionAutoCaptureSequence() {
         s.waitFrames = 45;
         s.outputPath = "screenshots/04_p8_enemy_framing.png";
         s.onStart = [this]() {
+            lockDebugCameraForCapture_ = false;
             if (stageManager_) stageManager_->SetDebugDrawEnabled(false);
             SetUsingDebugCamera(false);
-            if (player_) player_->SetRailPosition({ 0.28f, 0.5f });
+            if (player_) player_->SetRailPosition({ 0.34f, 0.5f });
         };
         autoCaptureQueue_.push_back(std::move(s));
     }
 
-    // 5. P9 高所ジャンプ（着地点フレーミング）
+    // 5. P9 高所ジャンプ（高台上面から正規ジャンプで飛び出した空中＆着地点フレーミング発動中を撮影）
     {
         AutoCaptureStep s{};
         s.label = "05_p9_high_jump";
         s.waitFrames = 26;
         s.outputPath = "screenshots/05_p9_high_jump.png";
-        s.onStart = [this]() {
+        auto jumped = std::make_shared<bool>(false);
+        s.onStart = [this, jumped]() {
+            *jumped = false;
+            lockDebugCameraForCapture_ = false;
             SetUsingDebugCamera(false);
             if (player_) {
-                player_->SetRailPosition({ 4.08f, 4.6f });
-                player_->Jump();
+                player_->SetRailPosition({ 4.10f, 5.0f });
+                player_->SetVelocity({ 0.0f, -1.0f, 0.0f });
+                player_->TransitionBehavior(BehaviorType::Root);
             }
         };
-        s.onTick = [this]() {
-            if (player_) player_->MoveAtSpeed(5.5f);
+        s.onTick = [this, jumped]() {
+            if (!player_) return;
+            if (!(*jumped) && player_->IsGround()) {
+                player_->Jump();
+                *jumped = true;
+            }
+            player_->MoveAtSpeed(6.5f);
         };
         autoCaptureQueue_.push_back(std::move(s));
     }
 
-    // 6. P14 実機アクション（ホバー）
+    // 6. P14 実機アクション（ホバー：開けた直線で正規ジャンプ→JumpHold継続でホバー発動中を撮影）
     {
         AutoCaptureStep s{};
         s.label = "06_p14_action_hover";
-        s.waitFrames = 24;
+        s.waitFrames = 38;
         s.outputPath = "screenshots/06_p14_action_hover.png";
-        s.onStart = [this]() {
+        auto jumped = std::make_shared<bool>(false);
+        s.onStart = [this, jumped]() {
+            *jumped = false;
+            lockDebugCameraForCapture_ = false;
             SetUsingDebugCamera(false);
             if (player_) {
-                player_->SetRailPosition({ 4.08f, 4.6f });
-                player_->Jump();
-                player_->TransitionBehavior(BehaviorType::Hover);
+                // 高台ブロック(Z=75..81)から十分離れた開けた直線(Z≈88)で撮影
+                player_->SetRailPosition({ 4.55f, 0.5f });
+                player_->SetVelocity({ 0.0f, -1.0f, 0.0f });
+                player_->TransitionBehavior(BehaviorType::Root);
             }
         };
-        s.onTick = [this]() {
-            if (player_) player_->MoveAtSpeed(4.5f);
+        s.onTick = [this, jumped]() {
+            if (!player_) return;
+            if (!(*jumped) && player_->IsGround()) {
+                player_->Jump();
+                *jumped = true;
+            }
+            player_->MoveAtSpeed(4.5f);
+            if (*jumped) {
+                if (IPlayerState* st = player_->GetState()) {
+                    JumpHoldCommand holdCmd;
+                    st->HandleInput(player_.get(), &holdCmd);
+                }
+            }
         };
         autoCaptureQueue_.push_back(std::move(s));
     }
@@ -2423,22 +2479,24 @@ void GameScene::StartBossAutoCaptureSequence() {
     }
 }
 
-void GameScene::EnqueueCustomActionCapture(int actionIdx, int waitFrames, const std::string& outputPath) {
+void GameScene::EnqueueCustomActionCapture(int actionIdx, int waitFrames, const std::string& outputPath, bool gameViewOnly) {
     AutoCaptureStep s{};
     s.label = "CustomAction_" + std::to_string(actionIdx);
     s.waitFrames = (std::max)(1, waitFrames);
+    s.gameViewOnly = gameViewOnly;
     s.outputPath = outputPath.empty() ? "screenshots/custom_shot.png" : outputPath;
     s.onStart = [this, actionIdx]() {
         switch (actionIdx) {
         case 0: // 待機のみ
             break;
         case 1: // ジャンプ
-            if (player_) player_->Jump();
-            break;
-        case 2: // ホバー
             if (player_) {
                 player_->Jump();
-                player_->TransitionBehavior(BehaviorType::Hover);
+            }
+            break;
+        case 2: // ホバー（正規ジャンプで離陸し、onTickのJumpHoldCommand継続でホバー遷移）
+            if (player_) {
+                player_->Jump();
             }
             break;
         case 3: // スライド
@@ -2469,5 +2527,15 @@ void GameScene::EnqueueCustomActionCapture(int actionIdx, int waitFrames, const 
             break;
         }
     };
+    if (actionIdx == 2) {
+        s.onTick = [this]() {
+            if (player_) {
+                if (IPlayerState* st = player_->GetState()) {
+                    JumpHoldCommand holdCmd;
+                    st->HandleInput(player_.get(), &holdCmd);
+                }
+            }
+        };
+    }
     autoCaptureQueue_.push_back(std::move(s));
 }

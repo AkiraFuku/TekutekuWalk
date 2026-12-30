@@ -9,6 +9,9 @@
 #include <filesystem>
 #include <thread>
 #include "SrvManager.h"
+#ifdef USE_IMGUI
+#include "ImGuiManager.h"
+#endif
 
 namespace F9Engine {
 
@@ -74,8 +77,11 @@ void DXCommon::PostDraw()
     //バックバッファのインデックス取得
     UINT backBufferIndex = swapChain_->GetCurrentBackBufferIndex();
 
-    const bool doScreenshot = screenshotPending_ && !screenshotPath_.empty();
-    if (doScreenshot) {
+    // Gameビュー(renderTextures_[1])で未コピーの場合のみ、スワップチェーンからコピーする
+    const bool doSwapChainScreenshot =
+        screenshotPending_ && !screenshotCopiedThisFrame_ && !screenshotPath_.empty();
+
+    if (doSwapChainScreenshot) {
         ID3D12Resource* backBuffer = swapChainResources_[backBufferIndex].Get();
         EnsureScreenshotReadbackBuffer(backBuffer->GetDesc());
 
@@ -102,10 +108,12 @@ void DXCommon::PostDraw()
         barrier_.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_SOURCE;
         barrier_.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
         commandList_->ResourceBarrier(1, &barrier_);
+        screenshotCopiedThisFrame_ = true;
     } else {
         barrier_.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
         barrier_.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
         barrier_.Transition.pResource = swapChainResources_[backBufferIndex].Get();
+        barrier_.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
         barrier_.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
         barrier_.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
         //リソースバリアでプレゼント可能に変更
@@ -133,9 +141,10 @@ void DXCommon::PostDraw()
         WaitForSingleObject(fenceEvent_, INFINITE);
         CloseHandle(fenceEvent_);
     }
-    if (doScreenshot) {
+    if (screenshotCopiedThisFrame_) {
         SaveReadbackBufferToPng();
         screenshotPending_ = false;
+        screenshotCopiedThisFrame_ = false;
     }
     // FPS固定更新
     UpdateFixFPS();
@@ -215,10 +224,41 @@ void DXCommon::EndPostEffectToTexture(size_t index)
 {
     assert(index < renderTextures_.size() && index != 0);
 
+    ID3D12Resource* targetRT = renderTextures_[index].resource.Get();
+    if (index == 1 && screenshotPending_ && screenshotGameViewOnly_ && !screenshotPath_.empty()) {
+        EnsureScreenshotReadbackBuffer(targetRT->GetDesc());
+
+        barrier_.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+        barrier_.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
+        barrier_.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+        barrier_.Transition.pResource = targetRT;
+        barrier_.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
+        barrier_.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_SOURCE;
+        commandList_->ResourceBarrier(1, &barrier_);
+
+        D3D12_TEXTURE_COPY_LOCATION dstLoc{};
+        dstLoc.pResource = screenshotReadbackBuffer_.Get();
+        dstLoc.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+        dstLoc.PlacedFootprint = screenshotFootprint_;
+
+        D3D12_TEXTURE_COPY_LOCATION srcLoc{};
+        srcLoc.pResource = targetRT;
+        srcLoc.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+        srcLoc.SubresourceIndex = 0;
+
+        commandList_->CopyTextureRegion(&dstLoc, 0, 0, 0, &srcLoc, nullptr);
+
+        barrier_.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_SOURCE;
+        barrier_.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+        commandList_->ResourceBarrier(1, &barrier_);
+        screenshotCopiedThisFrame_ = true;
+        return;
+    }
+
     barrier_.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
     barrier_.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
     barrier_.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-    barrier_.Transition.pResource = renderTextures_[index].resource.Get();
+    barrier_.Transition.pResource = targetRT;
     barrier_.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
     barrier_.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
     commandList_->ResourceBarrier(1, &barrier_);
@@ -940,12 +980,13 @@ void DXCommon::CreateDXCompiler()
 
 }
 
-void DXCommon::RequestScreenshot(const std::string& filePath)
+void DXCommon::RequestScreenshot(const std::string& filePath, bool captureGameViewOnly)
 {
     if (filePath.empty()) {
         return;
     }
     screenshotPath_ = filePath;
+    screenshotGameViewOnly_ = captureGameViewOnly;
     screenshotPending_ = true;
 }
 
@@ -1009,23 +1050,38 @@ void DXCommon::SaveReadbackBufferToPng()
         return;
     }
 
+    // Alphaを255(完全不透明)に揃えた一時バッファへコピーし、sRGB PNGとして正確に保存する
+    const size_t rowPitch = screenshotFootprint_.Footprint.RowPitch;
+    std::vector<uint8_t> opaquePixels(static_cast<size_t>(screenshotWidth_) * screenshotHeight_ * 4);
+    const uint8_t* srcBase = static_cast<const uint8_t*>(mapped);
+    for (UINT y = 0; y < screenshotHeight_; ++y) {
+        const uint8_t* srcRow = srcBase + y * rowPitch;
+        uint8_t* dstRow = opaquePixels.data() + static_cast<size_t>(y) * screenshotWidth_ * 4;
+        for (UINT x = 0; x < screenshotWidth_; ++x) {
+            dstRow[x * 4 + 0] = srcRow[x * 4 + 0];
+            dstRow[x * 4 + 1] = srcRow[x * 4 + 1];
+            dstRow[x * 4 + 2] = srcRow[x * 4 + 2];
+            dstRow[x * 4 + 3] = 255;
+        }
+    }
+
+    D3D12_RANGE writtenRange{ 0, 0 };
+    screenshotReadbackBuffer_->Unmap(0, &writtenRange);
+
     DirectX::Image img{};
     img.width = screenshotWidth_;
     img.height = screenshotHeight_;
-    img.format = DXGI_FORMAT_R8G8B8A8_UNORM;
-    img.rowPitch = screenshotFootprint_.Footprint.RowPitch;
+    img.format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+    img.rowPitch = static_cast<size_t>(screenshotWidth_) * 4;
     img.slicePitch = img.rowPitch * img.height;
-    img.pixels = static_cast<uint8_t*>(mapped);
+    img.pixels = opaquePixels.data();
 
     const std::wstring wPath = StringUtility::ConvertString(screenshotPath_);
     const HRESULT saveHr = DirectX::SaveToWICFile(
         img,
-        DirectX::WIC_FLAGS_NONE,
+        DirectX::WIC_FLAGS_FORCE_SRGB,
         DirectX::GetWICCodec(DirectX::WIC_CODEC_PNG),
         wPath.c_str());
-
-    D3D12_RANGE writtenRange{ 0, 0 };
-    screenshotReadbackBuffer_->Unmap(0, &writtenRange);
 
     if (SUCCEEDED(saveHr)) {
         lastScreenshotPath_ = screenshotPath_;

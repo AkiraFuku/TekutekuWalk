@@ -103,8 +103,9 @@ public:
         return depthTexture_.srvIndex;
     }
 
-    /// 次フレームの描画完了時にウィンドウバックバッファを PNG 保存する
-    void RequestScreenshot(const std::string& filePath);
+    /// 次フレームの描画完了時にスクリーンショットを PNG 保存する
+    /// captureGameViewOnly=true のとき、エディタ表示中でも Game ビュー(ゲーム画面のみ)を保存
+    void RequestScreenshot(const std::string& filePath, bool captureGameViewOnly = true);
     bool IsScreenshotPending() const { return screenshotPending_; }
     const std::string& GetLastScreenshotPath() const { return lastScreenshotPath_; }
 
@@ -218,6 +219,8 @@ private:
     void EnsureScreenshotReadbackBuffer(const D3D12_RESOURCE_DESC& backBufferDesc);
     void SaveReadbackBufferToPng();
     bool screenshotPending_ = false;
+    bool screenshotGameViewOnly_ = true;
+    bool screenshotCopiedThisFrame_ = false;
     std::string screenshotPath_;
     std::string lastScreenshotPath_;
     Microsoft::WRL::ComPtr<ID3D12Resource> screenshotReadbackBuffer_;

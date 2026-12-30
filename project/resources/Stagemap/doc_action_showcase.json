@@ -53,15 +53,15 @@
             "loop": false,
             "rail_points": [
                 {
-                    "co": [6.5, 2.0, 0.0],
-                    "handle_left": [6.5, 2.0, -5.0],
-                    "handle_right": [6.5, 2.0, 5.0],
+                    "co": [3.8, 1.8, 0.0],
+                    "handle_left": [3.8, 1.8, -5.0],
+                    "handle_right": [3.8, 1.8, 5.0],
                     "type": "LINEAR"
                 },
                 {
-                    "co": [6.5, 2.0, 98.0],
-                    "handle_left": [6.5, 2.0, 93.0],
-                    "handle_right": [6.5, 2.0, 103.0],
+                    "co": [3.8, 1.8, 98.0],
+                    "handle_left": [3.8, 1.8, 93.0],
+                    "handle_right": [3.8, 1.8, 103.0],
                     "type": "LINEAR"
                 }
             ]

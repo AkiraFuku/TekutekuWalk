@@ -670,8 +670,9 @@ void StageManager::LoadGenerationConfig(const std::string& filePath)
 void StageManager::PopulateDefaultProps(Camera* camera)
 {
     if (!stageRail_) return;
-    // ボス撮影用ステージでは自動装飾を生成しない
-    if (loadedPath_.find("doc_boss_showcase.json") != std::string::npos) return;
+    // 資料撮影用ステージでは自動装飾プロップを生成しない
+    if (loadedPath_.find("doc_boss_showcase.json") != std::string::npos ||
+        loadedPath_.find("doc_action_showcase.json") != std::string::npos) return;
     float totalLen = stageRail_->GetTotalLength();
     if (totalLen < genConfig_.propsMinRailLength) return;
 

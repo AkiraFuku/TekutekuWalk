@@ -301,13 +301,16 @@ private:
         int waitFrames = 30;
         int elapsedFrames = 0;
         bool started = false;
+        bool captureRequested = false;
+        bool gameViewOnly = true;
         std::string outputPath;
     };
     std::deque<AutoCaptureStep> autoCaptureQueue_;
+    bool lockDebugCameraForCapture_ = false;
     void ReloadStageForCapture(const char* path);
     void UpdateAutoCapture();
     void StartActionAutoCaptureSequence();
     void StartBossAutoCaptureSequence();
-    void EnqueueCustomActionCapture(int actionIdx, int waitFrames, const std::string& outputPath);
+    void EnqueueCustomActionCapture(int actionIdx, int waitFrames, const std::string& outputPath, bool gameViewOnly);
 };
 
