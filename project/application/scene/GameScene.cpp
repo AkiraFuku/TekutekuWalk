@@ -778,7 +778,8 @@ void GameScene::Initialize() {
     cameraController_->Update();
 
     isBossStage_ = (selectedStagePath_.find("ring_island.json") != std::string::npos ||
-                    selectedStagePath_.find("stage2.json") != std::string::npos);
+                    selectedStagePath_.find("stage2.json") != std::string::npos ||
+                    selectedStagePath_.find("doc_boss_showcase.json") != std::string::npos);
 
     if (isBossStage_) {
         // ステージ2はボス撃破がクリア条件のため、通常のゴールオブジェクトを無効化
@@ -917,7 +918,8 @@ void GameScene::Update() {
             }
             std::string pathStr(path);
             isBossStage_ = (pathStr.find("ring_island.json") != std::string::npos ||
-                            pathStr.find("stage2.json") != std::string::npos);
+                            pathStr.find("stage2.json") != std::string::npos ||
+                            pathStr.find("doc_boss_showcase.json") != std::string::npos);
             if (isBossStage_) {
                 goal_.reset();
                 boss_ = std::make_unique<Boss>();
@@ -945,6 +947,93 @@ void GameScene::Update() {
         }
         if (ImGui::Button("Switch Camera")) {
             SetUsingDebugCamera(!isDebugCamera_);
+        }
+
+        if (ImGui::CollapsingHeader("Slide Capture Studio (資料撮影モード)", ImGuiTreeNodeFlags_DefaultOpen)) {
+            if (ImGui::Button("Load Doc: Action (アクション撮影)")) {
+                reloadStage("resources/Stagemap/doc_action_showcase.json");
+                isFallDeathEnabled_ = false;
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Load Doc: Boss (ボス布撮影)")) {
+                reloadStage("resources/Stagemap/doc_boss_showcase.json");
+                isFallDeathEnabled_ = false;
+            }
+
+            if (cameraController_) {
+                if (ImGui::Button("P5 Before (固定カメラ / フレーミングOFF)")) {
+                    SetUsingDebugCamera(false);
+                    cameraController_->SetCameraMode(CameraController::CameraMode::RailCamera);
+                    auto& cfg = cameraController_->GetConfig();
+                    cfg.enemyFraming.enabled = false;
+                    cfg.landingFraming.enabled = false;
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("P5 After (AutoOffset / フレーミングON)")) {
+                    SetUsingDebugCamera(false);
+                    cameraController_->SetCameraMode(CameraController::CameraMode::AutoOffset);
+                    auto& cfg = cameraController_->GetConfig();
+                    cfg.enemyFraming.enabled = true;
+                    cfg.landingFraming.enabled = true;
+                }
+            }
+
+            if (ImGui::Button("P6 3種曲線デバッグ俯瞰 (黄/緑/赤)")) {
+                if (stageManager_) {
+                    stageManager_->SetDebugDrawEnabled(true);
+                }
+                SetUsingDebugCamera(true);
+                if (cameraMap_.count("Debug") && cameraMap_["Debug"]) {
+                    cameraMap_["Debug"]->SetTranslate({ -14.0f, 22.0f, 38.0f });
+                    cameraMap_["Debug"]->SetRotate({ 0.55f, 1.32f, 0.0f });
+                }
+            }
+            ImGui::SameLine();
+            if (stageManager_) {
+                bool dbgDraw = stageManager_->IsDebugDrawEnabled();
+                if (ImGui::Checkbox("Rail DebugDraw", &dbgDraw)) {
+                    stageManager_->SetDebugDrawEnabled(dbgDraw);
+                }
+            }
+
+            if (player_) {
+                if (ImGui::Button("Warp Zone A (敵接近)")) {
+                    SetUsingDebugCamera(false);
+                    player_->SetRailPosition({ 0.18f, 0.5f });
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Warp Zone B (3種曲線)")) {
+                    player_->SetRailPosition({ 1.25f, 0.5f });
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Warp Zone C (高所ジャンプ台)")) {
+                    SetUsingDebugCamera(false);
+                    player_->SetRailPosition({ 4.08f, 4.6f });
+                }
+            }
+
+            if (boss_) {
+                ImGui::Separator();
+                ImGui::Text("P17 ボス布物理 3コマ撮影:");
+                if (ImGui::Button("コマ1: 通常(閉)")) {
+                    boss_->SetClothCoverOverride(true, false);
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("コマ2/3: スタン(開・上昇風)")) {
+                    boss_->SetClothCoverOverride(true, true);
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("オーバーライド解除")) {
+                    boss_->SetClothCoverOverride(false, false);
+                }
+                if (ImGui::Button("ボス布 正面アップカメラ")) {
+                    SetUsingDebugCamera(true);
+                    if (cameraMap_.count("Debug") && cameraMap_["Debug"]) {
+                        cameraMap_["Debug"]->SetTranslate({ 0.0f, 4.2f, 12.5f });
+                        cameraMap_["Debug"]->SetRotate({ 0.10f, 3.14159f, 0.0f });
+                    }
+                }
+            }
         }
         ImGui::Checkbox("Enable Fall Death", &isFallDeathEnabled_);
         ImGui::DragFloat("Fall Limit Y", &fallLimit_, 0.5f, -50.0f, 10.0f);

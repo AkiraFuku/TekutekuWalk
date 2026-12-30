@@ -687,8 +687,20 @@ void Boss::Update(float deltaTime) {
 
     // 3. PBD布カバーの位置・向き・開閉状態を更新（本体中心基準で体に沿う）
     if (clothCover_) {
-        clothCover_->SetOpen(shouldExpose);
+        const bool clothOpen = clothCoverOverrideEnabled_ ? clothCoverOverrideOpen_ : shouldExpose;
+        clothCover_->SetOpen(clothOpen);
         clothCover_->Update(position_, currentYaw_, deltaTime);
+    }
+}
+
+void Boss::SetClothCoverOverride(bool enabled, bool open) {
+    clothCoverOverrideEnabled_ = enabled;
+    clothCoverOverrideOpen_ = open;
+    if (clothCover_ && enabled) {
+        clothCover_->SetOpen(open);
+    }
+    if (weakPoint_) {
+        weakPoint_->SetExposed(enabled ? open : IsAnyHandStunned());
     }
 }
 

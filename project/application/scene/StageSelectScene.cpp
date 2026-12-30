@@ -60,6 +60,8 @@ void StageSelectScene::Initialize()
         { ItemType::Stage, "Stage 4", "resources/Stagemap/stage4.json", "高難易度ステージ 4", "Stage4.png", false },
         { ItemType::Stage, "Stage 5", "resources/Stagemap/stage5.json", "巨大ステージ 5", "Stage5.png", false },
         { ItemType::Stage, "Test Stage", "resources/Stagemap/test_stage.json", "開発・テスト用ステージ", "Test.png", true },
+        { ItemType::Stage, "Doc: Action", "resources/Stagemap/doc_action_showcase.json", "資料撮影用（アクション・レール・カメラ）", "Test.png", true },
+        { ItemType::Stage, "Doc: Boss", "resources/Stagemap/doc_boss_showcase.json", "資料撮影用（ボス・GPU PBD布物理）", "Stage2.png", true },
         { ItemType::Customize, "Customize", "", "武器・足パーツを換装するガレージ", "Customize.png", true, "telop_customize.png" },
         { ItemType::BackToTitle, "Title に戻る", "", "タイトル画面に戻ります", "Back.png", true },
     };

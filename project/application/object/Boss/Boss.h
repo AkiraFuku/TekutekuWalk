@@ -77,6 +77,11 @@ public:
     int GetHP() const { return hp_; }
     int GetMaxHP() const { return maxHP_; }
 
+    /// 資料撮影用：PBD布カバーの開閉を強制オーバーライド
+    void SetClothCoverOverride(bool enabled, bool open);
+    bool IsClothCoverOverrideEnabled() const { return clothCoverOverrideEnabled_; }
+    bool IsClothCoverOverrideOpen() const { return clothCoverOverrideOpen_; }
+
 private:
     struct PendingMinionSpawn {
         float railT = 0.0f;
@@ -153,4 +158,8 @@ private:
     float defeatExplosionTimer_ = 0.0f;
     int defeatExplosionCount_ = 0;
     F9Engine::Vector3 defeatStartPos_ = { 0.0f, 3.2f, 0.0f };
+
+    // 資料撮影用：布カバー強制開閉オーバーライド
+    bool clothCoverOverrideEnabled_ = false;
+    bool clothCoverOverrideOpen_ = false;
 };

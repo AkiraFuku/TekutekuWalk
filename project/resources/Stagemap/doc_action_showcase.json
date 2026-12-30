@@ -1,0 +1,224 @@
+{
+    "name": "DocActionShowcase",
+    "coordinate_system": "GAME",
+    "objects": [
+        {
+            "name": "StageRail",
+            "type": "CURVE",
+            "object_type": "STAGE_RAIL",
+            "loop": false,
+            "rail_points": [
+                {
+                    "co": [0.0, 0.0, 0.0],
+                    "handle_left": [0.0, 0.0, -5.0],
+                    "handle_right": [0.0, 0.0, 5.0],
+                    "type": "LINEAR"
+                },
+                {
+                    "co": [0.0, 0.0, 24.0],
+                    "handle_left": [0.0, 0.0, 18.0],
+                    "handle_right": [0.0, 4.5, 36.0],
+                    "type": "BEZIER"
+                },
+                {
+                    "co": [14.0, 0.0, 44.0],
+                    "handle_left": [5.0, 3.5, 44.0],
+                    "handle_right": [20.0, 0.0, 44.0],
+                    "type": "CATMULL_ROM"
+                },
+                {
+                    "co": [24.0, 0.0, 62.0],
+                    "handle_left": [24.0, 0.0, 56.0],
+                    "handle_right": [24.0, 0.0, 68.0],
+                    "type": "CATMULL_ROM"
+                },
+                {
+                    "co": [24.0, 0.0, 76.0],
+                    "handle_left": [24.0, 0.0, 72.0],
+                    "handle_right": [24.0, 0.0, 80.0],
+                    "type": "LINEAR"
+                },
+                {
+                    "co": [24.0, 0.0, 98.0],
+                    "handle_left": [24.0, 0.0, 94.0],
+                    "handle_right": [24.0, 0.0, 102.0],
+                    "type": "LINEAR"
+                }
+            ]
+        },
+        {
+            "name": "CameraRail",
+            "type": "CURVE",
+            "object_type": "CAMERA_RAIL",
+            "loop": false,
+            "rail_points": [
+                {
+                    "co": [6.5, 2.0, 0.0],
+                    "handle_left": [6.5, 2.0, -5.0],
+                    "handle_right": [6.5, 2.0, 5.0],
+                    "type": "LINEAR"
+                },
+                {
+                    "co": [6.5, 2.0, 98.0],
+                    "handle_left": [6.5, 2.0, 93.0],
+                    "handle_right": [6.5, 2.0, 103.0],
+                    "type": "LINEAR"
+                }
+            ]
+        },
+        {
+            "name": "CameraConfig",
+            "type": "CAMERA",
+            "object_type": "CAMERA",
+            "properties": {
+                "camera_mode": "AUTO_OFFSET",
+                "camera_distance": "7.5",
+                "camera_height": "2.5",
+                "draw_distance": "500.0"
+            }
+        },
+        {
+            "name": "SkyIslandBackground",
+            "type": "EMPTY",
+            "object_type": "STAGE_BACKGROUND",
+            "properties": {
+                "enabled": "true",
+                "layer0_style": "HorizonMountain",
+                "layer0_distance": "125.0",
+                "layer0_bottom_y": "-38.0",
+                "layer0_base_height": "28.0",
+                "layer0_amplitude": "6.5",
+                "layer0_frequency": "6.0",
+                "layer0_phase": "1.2",
+                "layer0_uv_scale_u": "10.0",
+                "layer0_texture": "resources/white.png",
+                "layer0_color": "0.62,0.86,0.95,1.0",
+                "layer1_style": "HorizonSky",
+                "layer1_distance": "185.0",
+                "layer1_bottom_y": "-45.0",
+                "layer1_base_height": "155.0",
+                "layer1_uv_scale_u": "6.0",
+                "layer1_texture": "resources/terrain/sky_clouds.png",
+                "layer1_color": "1.0,1.0,1.0,1.0",
+                "layer2_style": "HorizonGround",
+                "layer2_skirt_depth": "45.0",
+                "layer2_distance": "195.0",
+                "layer2_bottom_y": "-38.0",
+                "layer2_uv_scale_u": "8.0",
+                "layer2_texture": "resources/terrain/sky_clouds.png",
+                "layer2_color": "0.82,0.93,1.0,1.0"
+            }
+        },
+        {
+            "name": "PlayerSpawn",
+            "type": "EMPTY",
+            "object_type": "PLAYER_SPAWN",
+            "rail_pos": [0.12, 0.0],
+            "transform": {
+                "translation": [0.0, 0.5, 2.88],
+                "rotation": [0.0, 0.0, 0.0],
+                "scaling": [1.0, 1.0, 1.0]
+            }
+        },
+        {
+            "name": "Goal",
+            "type": "EMPTY",
+            "object_type": "GOAL",
+            "rail_pos": [4.9, 0.0],
+            "transform": {
+                "translation": [24.0, 0.5, 96.0],
+                "rotation": [0.0, 0.0, 0.0],
+                "scaling": [1.0, 1.0, 1.0]
+            }
+        },
+        {
+            "name": "DocActionTerrain",
+            "type": "MESH",
+            "object_type": "TERRAIN",
+            "transform": {
+                "translation": [12.0, 0.0, 49.0],
+                "rotation": [0.0, 0.0, 0.0],
+                "scaling": [1.0, 1.0, 1.0]
+            },
+            "properties": {
+                "size_x": "60.0",
+                "size_y": "130.0",
+                "divisions_x": "48",
+                "divisions_y": "96",
+                "uv_tile": "12.0",
+                "grass_texture": "resources/terrain/grass_vivid.png",
+                "road_texture": "resources/terrain/road_cobble.png"
+            }
+        },
+        {
+            "name": "ZoneA_MeleeEnemy",
+            "type": "EMPTY",
+            "object_type": "ENEMY",
+            "enemy_type": "Melee",
+            "file_name": "taru.obj",
+            "model_dir": "resources",
+            "rail_pos": [0.46, 0.5],
+            "properties": {
+                "spawn_mode": "IMMEDIATE"
+            },
+            "transform": {
+                "translation": [0.0, 0.5, 11.0],
+                "rotation": [0.0, 0.0, 0.0],
+                "scaling": [1.0, 1.0, 1.0]
+            }
+        },
+        {
+            "name": "ZoneA_HoverEnemy",
+            "type": "EMPTY",
+            "object_type": "ENEMY",
+            "enemy_type": "Hover",
+            "file_name": "taru.obj",
+            "model_dir": "resources",
+            "rail_pos": [0.72, 2.8],
+            "properties": {
+                "spawn_mode": "IMMEDIATE"
+            },
+            "transform": {
+                "translation": [0.0, 2.8, 17.3],
+                "rotation": [0.0, 0.0, 0.0],
+                "scaling": [1.0, 1.0, 1.0]
+            }
+        },
+        {
+            "name": "ZoneC_ApproachStep1",
+            "type": "MESH",
+            "object_type": "BLOCK",
+            "file_name": "box",
+            "texture": "resources/terrain/grass_vivid.png",
+            "transform": {
+                "translation": [24.0, -7.25, 70.0],
+                "rotation": [0.0, 0.0, 0.0],
+                "scaling": [6.0, 17.5, 4.0]
+            }
+        },
+        {
+            "name": "ZoneC_ApproachStep2",
+            "type": "MESH",
+            "object_type": "BLOCK",
+            "file_name": "box",
+            "texture": "resources/terrain/grass_vivid.png",
+            "transform": {
+                "translation": [24.0, -6.5, 73.5],
+                "rotation": [0.0, 0.0, 0.0],
+                "scaling": [6.0, 19.0, 4.0]
+            }
+        },
+        {
+            "name": "ZoneC_HighJumpPlatform",
+            "type": "MESH",
+            "object_type": "BLOCK",
+            "file_name": "box",
+            "texture": "resources/terrain/grass_vivid.png",
+            "transform": {
+                "translation": [24.0, -5.75, 78.0],
+                "rotation": [0.0, 0.0, 0.0],
+                "scaling": [6.0, 20.5, 6.0]
+            }
+        }
+    ]
+}
