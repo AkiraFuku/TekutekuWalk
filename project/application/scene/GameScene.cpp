@@ -1034,6 +1034,52 @@ void GameScene::Update() {
                     }
                 }
             }
+
+            ImGui::Separator();
+            ImGui::Text("--- Auto Action & Screenshot (自動撮影) ---");
+            if (ImGui::Button("[全自動] アクション7枚一括撮影")) {
+                StartActionAutoCaptureSequence();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("[全自動] ボス布3コマ一括撮影")) {
+                StartBossAutoCaptureSequence();
+            }
+            if (!autoCaptureQueue_.empty()) {
+                ImGui::SameLine();
+                if (ImGui::Button("停止")) {
+                    autoCaptureQueue_.clear();
+                }
+                const auto& cur = autoCaptureQueue_.front();
+                ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.2f, 1.0f),
+                    "実行中: %s (%d/%dF) [残%zu件]",
+                    cur.label.c_str(), cur.elapsedFrames, cur.waitFrames, autoCaptureQueue_.size());
+            }
+
+            static int sCustomActionIdx = 1; // 1: ジャンプ
+            static int sCustomWaitFrames = 18;
+            static char sCustomPathBuf[128] = "screenshots/custom_shot.png";
+            static const char* kCustomActions[] = {
+                "待機のみ (そのまま撮影)",
+                "ジャンプ",
+                "ホバー (ジャンプ→ホバー)",
+                "スライド",
+                "バックステップ",
+                "攻撃",
+                "ダッシュ攻撃",
+                "ロケットパンチ発射",
+                "ボス布オープン (上昇風)",
+                "ボス布クローズ (通常)"
+            };
+            ImGui::Combo("自動アクション", &sCustomActionIdx, kCustomActions, IM_ARRAYSIZE(kCustomActions));
+            ImGui::DragInt("撮影まで待機 (Frame)", &sCustomWaitFrames, 1.0f, 1, 240);
+            ImGui::InputText("保存先PNG", sCustomPathBuf, sizeof(sCustomPathBuf));
+            if (ImGui::Button("指定アクション実行 -> 自動スクショ")) {
+                EnqueueCustomActionCapture(sCustomActionIdx, sCustomWaitFrames, std::string(sCustomPathBuf));
+            }
+            const std::string& lastShot = DXCommon::GetInstance()->GetLastScreenshotPath();
+            if (!lastShot.empty()) {
+                ImGui::Text("最終保存: %s", lastShot.c_str());
+            }
         }
         ImGui::Checkbox("Enable Fall Death", &isFallDeathEnabled_);
         ImGui::DragFloat("Fall Limit Y", &fallLimit_, 0.5f, -50.0f, 10.0f);
@@ -1260,6 +1306,9 @@ void GameScene::Update() {
 
     // 統合物理システム(Physics)にステージの三角ポリゴンリストを登録
     Physics::SetTriangles(&GetTriangle());
+
+    // 自動アクション実行＆自動ウィンドウスクショ撮影シーケンサー更新
+    UpdateAutoCapture();
 
     CheckPhaseTransition();
 
@@ -2109,4 +2158,316 @@ void GameScene::DrawPG4FixedSlotSpawnerDebugUI() {
         ImGui::PopID();
     }
 #endif
+}
+
+void GameScene::ReloadStageForCapture(const char* path) {
+    if (!stageManager_ || !path) {
+        return;
+    }
+    enemies_.clear();
+    enemySpawnTriggers_.clear();
+    weaponDrops_.clear();
+    boss_.reset();
+    stageManager_->Load(path, activeCamera_,
+        [this](const LevelObjectData& data) {
+            Enemy::EnemyType type = Enemy::EnemyType::Normal;
+            if (data.enemyType == "Bound") {
+                type = Enemy::EnemyType::Bound;
+            } else if (data.enemyType == "Chase") {
+                type = Enemy::EnemyType::Chase;
+            } else if (data.enemyType == "Hover") {
+                type = Enemy::EnemyType::Hover;
+            } else if (data.enemyType == "Shield") {
+                type = Enemy::EnemyType::Shield;
+            } else if (data.enemyType == "Cannon") {
+                type = Enemy::EnemyType::Cannon;
+            } else if (data.enemyType == "Melee") {
+                type = Enemy::EnemyType::Melee;
+            }
+            AddEnemy(data.railPos, type, data.properties);
+        }
+    );
+    RailPath* sRail = GetStageRaill();
+    if (sRail && player_) {
+        player_->SetRail(sRail);
+        player_->SetRailPosition(stageManager_->GetPlayerSpawnRailPosition());
+    }
+    std::string pathStr(path);
+    isBossStage_ = (pathStr.find("ring_island.json") != std::string::npos ||
+                    pathStr.find("stage2.json") != std::string::npos ||
+                    pathStr.find("doc_boss_showcase.json") != std::string::npos);
+    if (isBossStage_) {
+        goal_.reset();
+        boss_ = std::make_unique<Boss>();
+        boss_->Initialize(this, activeCamera_);
+    } else if (sRail && goal_) {
+        goal_->SetRail(sRail);
+        goal_->SetRailPosition(stageManager_->GetGoalRailPosition());
+    }
+    if (stageManager_->GetCameraRail() && cameraController_) {
+        cameraController_->SetRailPath(stageManager_->GetCameraRail());
+    }
+    if (cameraController_) {
+        cameraController_->SetAutoOffsetParams(
+            stageManager_->GetStageCameraDistance(),
+            stageManager_->GetStageCameraHeight()
+        );
+    }
+}
+
+void GameScene::UpdateAutoCapture() {
+    if (autoCaptureQueue_.empty()) {
+        return;
+    }
+    // 直前のスクショ保存が完了するまで次ステップへ進まない
+    if (DXCommon::GetInstance()->IsScreenshotPending()) {
+        return;
+    }
+
+    AutoCaptureStep& step = autoCaptureQueue_.front();
+    if (!step.started) {
+        if (step.onStart) {
+            step.onStart();
+        }
+        step.started = true;
+    }
+    if (step.onTick) {
+        step.onTick();
+    }
+    ++step.elapsedFrames;
+
+    if (step.elapsedFrames >= step.waitFrames) {
+        if (!step.outputPath.empty()) {
+            DXCommon::GetInstance()->RequestScreenshot(step.outputPath);
+        }
+        autoCaptureQueue_.pop_front();
+    }
+}
+
+void GameScene::StartActionAutoCaptureSequence() {
+    autoCaptureQueue_.clear();
+    isFallDeathEnabled_ = false;
+
+    // 1. P5 Before (固定カメラ / フレーミングOFF)
+    {
+        AutoCaptureStep s{};
+        s.label = "01_p5_before";
+        s.waitFrames = 35;
+        s.outputPath = "screenshots/01_p5_before.png";
+        s.onStart = [this]() {
+            ReloadStageForCapture("resources/Stagemap/doc_action_showcase.json");
+            if (stageManager_) stageManager_->SetDebugDrawEnabled(false);
+            SetUsingDebugCamera(false);
+            if (player_) player_->SetRailPosition({ 0.18f, 0.5f });
+            if (cameraController_) {
+                cameraController_->SetCameraMode(CameraController::CameraMode::RailCamera);
+                auto& cfg = cameraController_->GetConfig();
+                cfg.enemyFraming.enabled = false;
+                cfg.landingFraming.enabled = false;
+            }
+        };
+        autoCaptureQueue_.push_back(std::move(s));
+    }
+
+    // 2. P5 After (AutoOffset / フレーミングON)
+    {
+        AutoCaptureStep s{};
+        s.label = "02_p5_after";
+        s.waitFrames = 55;
+        s.outputPath = "screenshots/02_p5_after.png";
+        s.onStart = [this]() {
+            SetUsingDebugCamera(false);
+            if (player_) player_->SetRailPosition({ 0.18f, 0.5f });
+            if (cameraController_) {
+                cameraController_->SetCameraMode(CameraController::CameraMode::AutoOffset);
+                auto& cfg = cameraController_->GetConfig();
+                cfg.enemyFraming.enabled = true;
+                cfg.landingFraming.enabled = true;
+            }
+        };
+        autoCaptureQueue_.push_back(std::move(s));
+    }
+
+    // 3. P6 レール3種曲線デバッグ俯瞰
+    {
+        AutoCaptureStep s{};
+        s.label = "03_p6_rail_3curves";
+        s.waitFrames = 15;
+        s.outputPath = "screenshots/03_p6_rail_3curves.png";
+        s.onStart = [this]() {
+            if (stageManager_) stageManager_->SetDebugDrawEnabled(true);
+            SetUsingDebugCamera(true);
+            if (cameraMap_.count("Debug") && cameraMap_["Debug"]) {
+                cameraMap_["Debug"]->SetTranslate({ -14.0f, 22.0f, 38.0f });
+                cameraMap_["Debug"]->SetRotate({ 0.55f, 1.32f, 0.0f });
+            }
+        };
+        autoCaptureQueue_.push_back(std::move(s));
+    }
+
+    // 4. P8/P9 敵接近フレーミング
+    {
+        AutoCaptureStep s{};
+        s.label = "04_p8_enemy_framing";
+        s.waitFrames = 45;
+        s.outputPath = "screenshots/04_p8_enemy_framing.png";
+        s.onStart = [this]() {
+            if (stageManager_) stageManager_->SetDebugDrawEnabled(false);
+            SetUsingDebugCamera(false);
+            if (player_) player_->SetRailPosition({ 0.28f, 0.5f });
+        };
+        autoCaptureQueue_.push_back(std::move(s));
+    }
+
+    // 5. P9 高所ジャンプ（着地点フレーミング）
+    {
+        AutoCaptureStep s{};
+        s.label = "05_p9_high_jump";
+        s.waitFrames = 26;
+        s.outputPath = "screenshots/05_p9_high_jump.png";
+        s.onStart = [this]() {
+            SetUsingDebugCamera(false);
+            if (player_) {
+                player_->SetRailPosition({ 4.08f, 4.6f });
+                player_->Jump();
+            }
+        };
+        s.onTick = [this]() {
+            if (player_) player_->MoveAtSpeed(5.5f);
+        };
+        autoCaptureQueue_.push_back(std::move(s));
+    }
+
+    // 6. P14 実機アクション（ホバー）
+    {
+        AutoCaptureStep s{};
+        s.label = "06_p14_action_hover";
+        s.waitFrames = 24;
+        s.outputPath = "screenshots/06_p14_action_hover.png";
+        s.onStart = [this]() {
+            SetUsingDebugCamera(false);
+            if (player_) {
+                player_->SetRailPosition({ 4.08f, 4.6f });
+                player_->Jump();
+                player_->TransitionBehavior(BehaviorType::Hover);
+            }
+        };
+        s.onTick = [this]() {
+            if (player_) player_->MoveAtSpeed(4.5f);
+        };
+        autoCaptureQueue_.push_back(std::move(s));
+    }
+
+    // 7. P14 実機アクション（誘導ロケットパンチ発射）
+    {
+        AutoCaptureStep s{};
+        s.label = "07_p14_action_rocket";
+        s.waitFrames = 14;
+        s.outputPath = "screenshots/07_p14_action_rocket.png";
+        s.onStart = [this]() {
+            SetUsingDebugCamera(false);
+            if (player_) {
+                player_->SetRailPosition({ 0.22f, 0.5f });
+                player_->AcquireDisposableWeapon(PlayerDisposableWeaponType::RocketPunchMissile, 1);
+                player_->UseDisposableWeapon();
+            }
+        };
+        autoCaptureQueue_.push_back(std::move(s));
+    }
+}
+
+void GameScene::StartBossAutoCaptureSequence() {
+    autoCaptureQueue_.clear();
+    isFallDeathEnabled_ = false;
+
+    // 1. P17 コマ1: 通常時（閉）
+    {
+        AutoCaptureStep s{};
+        s.label = "08_p17_boss_closed";
+        s.waitFrames = 45;
+        s.outputPath = "screenshots/08_p17_boss_closed.png";
+        s.onStart = [this]() {
+            ReloadStageForCapture("resources/Stagemap/doc_boss_showcase.json");
+            SetUsingDebugCamera(true);
+            if (cameraMap_.count("Debug") && cameraMap_["Debug"]) {
+                cameraMap_["Debug"]->SetTranslate({ 0.0f, 4.2f, 12.5f });
+                cameraMap_["Debug"]->SetRotate({ 0.10f, 3.14159f, 0.0f });
+            }
+            if (boss_) boss_->SetClothCoverOverride(true, false);
+        };
+        autoCaptureQueue_.push_back(std::move(s));
+    }
+
+    // 2. P17 コマ2: スタン直後（上昇風でめくれ始め）
+    {
+        AutoCaptureStep s{};
+        s.label = "09_p17_boss_opening";
+        s.waitFrames = 18;
+        s.outputPath = "screenshots/09_p17_boss_opening.png";
+        s.onStart = [this]() {
+            if (boss_) boss_->SetClothCoverOverride(true, true);
+        };
+        autoCaptureQueue_.push_back(std::move(s));
+    }
+
+    // 3. P17 コマ3: 完全露出
+    {
+        AutoCaptureStep s{};
+        s.label = "10_p17_boss_exposed";
+        s.waitFrames = 45;
+        s.outputPath = "screenshots/10_p17_boss_exposed.png";
+        s.onStart = [this]() {
+            if (boss_) boss_->SetClothCoverOverride(true, true);
+        };
+        autoCaptureQueue_.push_back(std::move(s));
+    }
+}
+
+void GameScene::EnqueueCustomActionCapture(int actionIdx, int waitFrames, const std::string& outputPath) {
+    AutoCaptureStep s{};
+    s.label = "CustomAction_" + std::to_string(actionIdx);
+    s.waitFrames = (std::max)(1, waitFrames);
+    s.outputPath = outputPath.empty() ? "screenshots/custom_shot.png" : outputPath;
+    s.onStart = [this, actionIdx]() {
+        switch (actionIdx) {
+        case 0: // 待機のみ
+            break;
+        case 1: // ジャンプ
+            if (player_) player_->Jump();
+            break;
+        case 2: // ホバー
+            if (player_) {
+                player_->Jump();
+                player_->TransitionBehavior(BehaviorType::Hover);
+            }
+            break;
+        case 3: // スライド
+            if (player_) player_->TransitionBehavior(BehaviorType::Slide);
+            break;
+        case 4: // バックステップ
+            if (player_) player_->TransitionBehavior(BehaviorType::BackStep);
+            break;
+        case 5: // 攻撃
+            if (player_) player_->TransitionBehavior(BehaviorType::Attack);
+            break;
+        case 6: // ダッシュ攻撃
+            if (player_) player_->TransitionBehavior(BehaviorType::DashAttack);
+            break;
+        case 7: // ロケットパンチ発射
+            if (player_) {
+                player_->AcquireDisposableWeapon(PlayerDisposableWeaponType::RocketPunchMissile, 1);
+                player_->UseDisposableWeapon();
+            }
+            break;
+        case 8: // ボス布オープン
+            if (boss_) boss_->SetClothCoverOverride(true, true);
+            break;
+        case 9: // ボス布クローズ
+            if (boss_) boss_->SetClothCoverOverride(true, false);
+            break;
+        default:
+            break;
+        }
+    };
+    autoCaptureQueue_.push_back(std::move(s));
 }

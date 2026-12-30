@@ -7,6 +7,8 @@
 #include "Player.h"
 #include "Scene.h"
 #include <memory>
+#include <deque>
+#include <functional>
 #include "SkyBox.h"
 #include "CameraController.h"
 #include "Vector2.h"
@@ -290,5 +292,22 @@ private:
 
     void RecordSpawnEvent(const std::string& kind, float posX, float posY);
     void DrawPG4FixedSlotSpawnerDebugUI();
+
+    // ── 自動アクション実行 ＆ 自動ウィンドウスクショ撮影シーケンサー ──
+    struct AutoCaptureStep {
+        std::string label;
+        std::function<void()> onStart;
+        std::function<void()> onTick;
+        int waitFrames = 30;
+        int elapsedFrames = 0;
+        bool started = false;
+        std::string outputPath;
+    };
+    std::deque<AutoCaptureStep> autoCaptureQueue_;
+    void ReloadStageForCapture(const char* path);
+    void UpdateAutoCapture();
+    void StartActionAutoCaptureSequence();
+    void StartBossAutoCaptureSequence();
+    void EnqueueCustomActionCapture(int actionIdx, int waitFrames, const std::string& outputPath);
 };
 

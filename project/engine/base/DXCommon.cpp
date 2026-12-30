@@ -6,6 +6,7 @@
 #include "Logger.h"
 #include "StringUtility.h"
 #include <format>
+#include <filesystem>
 #include <thread>
 #include "SrvManager.h"
 
@@ -73,13 +74,43 @@ void DXCommon::PostDraw()
     //バックバッファのインデックス取得
     UINT backBufferIndex = swapChain_->GetCurrentBackBufferIndex();
 
-    barrier_.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier_.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-    barrier_.Transition.pResource = swapChainResources_[backBufferIndex].Get();
-    barrier_.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
-    barrier_.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
-    //リソースバリアでプレゼント可能に変更
-    commandList_->ResourceBarrier(1, &barrier_);
+    const bool doScreenshot = screenshotPending_ && !screenshotPath_.empty();
+    if (doScreenshot) {
+        ID3D12Resource* backBuffer = swapChainResources_[backBufferIndex].Get();
+        EnsureScreenshotReadbackBuffer(backBuffer->GetDesc());
+
+        barrier_.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+        barrier_.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
+        barrier_.Transition.pResource = backBuffer;
+        barrier_.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+        barrier_.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
+        barrier_.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_SOURCE;
+        commandList_->ResourceBarrier(1, &barrier_);
+
+        D3D12_TEXTURE_COPY_LOCATION dstLoc{};
+        dstLoc.pResource = screenshotReadbackBuffer_.Get();
+        dstLoc.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+        dstLoc.PlacedFootprint = screenshotFootprint_;
+
+        D3D12_TEXTURE_COPY_LOCATION srcLoc{};
+        srcLoc.pResource = backBuffer;
+        srcLoc.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+        srcLoc.SubresourceIndex = 0;
+
+        commandList_->CopyTextureRegion(&dstLoc, 0, 0, 0, &srcLoc, nullptr);
+
+        barrier_.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_SOURCE;
+        barrier_.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
+        commandList_->ResourceBarrier(1, &barrier_);
+    } else {
+        barrier_.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+        barrier_.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
+        barrier_.Transition.pResource = swapChainResources_[backBufferIndex].Get();
+        barrier_.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
+        barrier_.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
+        //リソースバリアでプレゼント可能に変更
+        commandList_->ResourceBarrier(1, &barrier_);
+    }
     //コマンドリストのクローズ
     hr_ = commandList_->Close();
     assert(SUCCEEDED(hr_));
@@ -101,6 +132,10 @@ void DXCommon::PostDraw()
         fence_.Get()->SetEventOnCompletion(fenceValue_, fenceEvent_);
         WaitForSingleObject(fenceEvent_, INFINITE);
         CloseHandle(fenceEvent_);
+    }
+    if (doScreenshot) {
+        SaveReadbackBufferToPng();
+        screenshotPending_ = false;
     }
     // FPS固定更新
     UpdateFixFPS();
@@ -903,6 +938,101 @@ void DXCommon::CreateDXCompiler()
     hr_ = dxcUtils->CreateDefaultIncludeHandler(&includeHandler);
     assert(SUCCEEDED(hr_));
 
+}
+
+void DXCommon::RequestScreenshot(const std::string& filePath)
+{
+    if (filePath.empty()) {
+        return;
+    }
+    screenshotPath_ = filePath;
+    screenshotPending_ = true;
+}
+
+void DXCommon::EnsureScreenshotReadbackBuffer(const D3D12_RESOURCE_DESC& backBufferDesc)
+{
+    UINT numRows = 0;
+    UINT64 rowSizeInBytes = 0;
+    UINT64 totalBytes = 0;
+    device_->GetCopyableFootprints(
+        &backBufferDesc, 0, 1, 0,
+        &screenshotFootprint_, &numRows, &rowSizeInBytes, &totalBytes);
+
+    screenshotWidth_ = static_cast<UINT>(backBufferDesc.Width);
+    screenshotHeight_ = backBufferDesc.Height;
+
+    if (screenshotReadbackBuffer_ && screenshotTotalBytes_ >= totalBytes) {
+        return;
+    }
+
+    screenshotTotalBytes_ = totalBytes;
+
+    D3D12_HEAP_PROPERTIES heapProps{};
+    heapProps.Type = D3D12_HEAP_TYPE_READBACK;
+
+    D3D12_RESOURCE_DESC bufDesc{};
+    bufDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+    bufDesc.Width = totalBytes;
+    bufDesc.Height = 1;
+    bufDesc.DepthOrArraySize = 1;
+    bufDesc.MipLevels = 1;
+    bufDesc.Format = DXGI_FORMAT_UNKNOWN;
+    bufDesc.SampleDesc.Count = 1;
+    bufDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+
+    hr_ = device_->CreateCommittedResource(
+        &heapProps,
+        D3D12_HEAP_FLAG_NONE,
+        &bufDesc,
+        D3D12_RESOURCE_STATE_COPY_DEST,
+        nullptr,
+        IID_PPV_ARGS(&screenshotReadbackBuffer_));
+    assert(SUCCEEDED(hr_));
+}
+
+void DXCommon::SaveReadbackBufferToPng()
+{
+    if (!screenshotReadbackBuffer_ || screenshotPath_.empty()) {
+        return;
+    }
+
+    std::error_code ec;
+    std::filesystem::path outPath(screenshotPath_);
+    if (outPath.has_parent_path()) {
+        std::filesystem::create_directories(outPath.parent_path(), ec);
+    }
+
+    void* mapped = nullptr;
+    D3D12_RANGE readRange{ 0, static_cast<SIZE_T>(screenshotTotalBytes_) };
+    hr_ = screenshotReadbackBuffer_->Map(0, &readRange, &mapped);
+    if (FAILED(hr_) || !mapped) {
+        return;
+    }
+
+    DirectX::Image img{};
+    img.width = screenshotWidth_;
+    img.height = screenshotHeight_;
+    img.format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    img.rowPitch = screenshotFootprint_.Footprint.RowPitch;
+    img.slicePitch = img.rowPitch * img.height;
+    img.pixels = static_cast<uint8_t*>(mapped);
+
+    const std::wstring wPath = StringUtility::ConvertString(screenshotPath_);
+    const HRESULT saveHr = DirectX::SaveToWICFile(
+        img,
+        DirectX::WIC_FLAGS_NONE,
+        DirectX::GetWICCodec(DirectX::WIC_CODEC_PNG),
+        wPath.c_str());
+
+    D3D12_RANGE writtenRange{ 0, 0 };
+    screenshotReadbackBuffer_->Unmap(0, &writtenRange);
+
+    if (SUCCEEDED(saveHr)) {
+        lastScreenshotPath_ = screenshotPath_;
+        OutputDebugStringA(("[DXCommon] Saved screenshot: " + screenshotPath_ + "\n").c_str());
+    } else {
+        OutputDebugStringA(("[DXCommon] Failed to save screenshot: " + screenshotPath_ + "\n").c_str());
+    }
 }
 
 } // namespace F9Engine

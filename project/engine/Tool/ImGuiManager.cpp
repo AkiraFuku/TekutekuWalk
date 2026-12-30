@@ -2,6 +2,7 @@
 #include "SrvManager.h"
 #include "WinApp.h"
 #include "DXCommon.h"
+#include <filesystem>
 #ifdef USE_IMGUI
 #include"imgui.h"
 #include"imgui_impl_dx12.h"
@@ -18,6 +19,25 @@ void ImGuiManager::Initialize() {
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     io.IniFilename = "externals/imgui/my_imgui_settings.ini";
+
+    // 日本語フォントの読み込み（Windows標準フォントを優先順に探索）
+    static const char* kJapaneseFontCandidates[] = {
+        "C:/Windows/Fonts/meiryo.ttc",
+        "C:/Windows/Fonts/YuGothM.ttc",
+        "C:/Windows/Fonts/msgothic.ttc"
+    };
+    for (const char* fontPath : kJapaneseFontCandidates) {
+        std::error_code ec;
+        if (std::filesystem::exists(fontPath, ec)) {
+            ImFont* jpFont = io.Fonts->AddFontFromFileTTF(
+                fontPath, 16.0f, nullptr, io.Fonts->GetGlyphRangesJapanese());
+            if (jpFont) {
+                io.FontDefault = jpFont;
+                break;
+            }
+        }
+    }
+
     ImGui::StyleColorsDark();
     ImGui_ImplWin32_Init(WinApp::GetInstance()->GetHwnd());
 

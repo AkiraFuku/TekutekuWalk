@@ -103,6 +103,11 @@ public:
         return depthTexture_.srvIndex;
     }
 
+    /// 次フレームの描画完了時にウィンドウバックバッファを PNG 保存する
+    void RequestScreenshot(const std::string& filePath);
+    bool IsScreenshotPending() const { return screenshotPending_; }
+    const std::string& GetLastScreenshotPath() const { return lastScreenshotPath_; }
+
 protected:
     DXCommon() = default;
     ~DXCommon() override = default;
@@ -208,6 +213,18 @@ private:
     D3D12_RESOURCE_BARRIER barrier_{};
     // フェンス値
     uint64_t fenceValue_ = 0;
+
+    // スクリーンショット自動保存用
+    void EnsureScreenshotReadbackBuffer(const D3D12_RESOURCE_DESC& backBufferDesc);
+    void SaveReadbackBufferToPng();
+    bool screenshotPending_ = false;
+    std::string screenshotPath_;
+    std::string lastScreenshotPath_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> screenshotReadbackBuffer_;
+    D3D12_PLACED_SUBRESOURCE_FOOTPRINT screenshotFootprint_{};
+    UINT64 screenshotTotalBytes_ = 0;
+    UINT screenshotWidth_ = 0;
+    UINT screenshotHeight_ = 0;
 };
 
 } // namespace F9Engine
