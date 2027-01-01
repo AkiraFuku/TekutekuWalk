@@ -656,6 +656,18 @@
     <ClInclude Include="application\scene\GameScene.h">
       <Filter>application\scene</Filter>
     </ClInclude>
+    <ClInclude Include="application\common\ResourcePaths.h">
+      <Filter>application</Filter>
+    </ClInclude>
+    <ClInclude Include="application\common\EngineIncludes.h">
+      <Filter>application</Filter>
+    </ClInclude>
+    <ClInclude Include="application\Phase\GameScene\GamePhases.h">
+      <Filter>application</Filter>
+    </ClInclude>
+    <ClInclude Include="application\UI\GameUIs.h">
+      <Filter>application</Filter>
+    </ClInclude>
     <ClInclude Include="application\scene\TitleScene.h">
       <Filter>application\scene</Filter>
     </ClInclude>

@@ -1,0 +1,20 @@
+#pragma once
+
+// シーンから共通利用するエンジン基本機能の集約ヘッダー
+#include "Audio.h"
+#include "EffectManager.h"
+#include "Fade.h"
+#include "GpuParticleManager.h"
+#include "Input.h"
+#include "JsonConfigHelper.h"
+#include "LightManager.h"
+#include "ModelManager.h"
+#include "Object3d.h"
+#include "OffScreen.h"
+#include "ParticleManager.h"
+#include "PrimitiveDrawer.h"
+#include "RailPath.h"
+#include "SceneManager.h"
+#include "SkyBox.h"
+#include "Sprite.h"
+#include "TextureManager.h"

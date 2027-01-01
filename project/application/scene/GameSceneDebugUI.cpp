@@ -1,6 +1,10 @@
 #include "GameScene.h"
+#include "application/common/EngineIncludes.h"
+#include "application/common/ResourcePaths.h"
 #include "application/level/StageManager.h"
 #include "application/level/TutorialManager.h"
+#include "application/Phase/GameScene/GamePhases.h"
+#include "application/UI/GameUIs.h"
 #include "Animation.h"
 #include "Boss.h"
 #include "CameraController.h"
@@ -10,23 +14,13 @@
 #include "EditorManager.h"
 #include "Enemy.h"
 #include "FixedSlot.h"
-#include "GaidUI.h"
 #include "GoalObject.h"
-#include "Object3d.h"
 #include "ParticleEmitter.h"
-#include "PauseMenu.h"
 #include "PbdSolver.h"
 #include "PerfRecorder.h"
-#include "Phase.h"
 #include "Player.h"
 #include "PlayerAction.h"
-#include "PlayerHPUI.h"
 #include "PlayerState.h"
-#include "PrimitiveDrawer.h"
-#include "RailPath.h"
-#include "ScoreUI.h"
-#include "SkyBox.h"
-#include "Sprite.h"
 #include "StageSpawner.h"
 #include "imgui.h"
 #include <algorithm>
@@ -216,10 +210,10 @@ void GameScene::RegisterDebugUI() {
         }
 
         if (ImGui::Button("Reload Test Stage (test_stage.json)")) {
-            ReloadStageForCapture("resources/stages/maps/test_stage.json");
+            ReloadStageForCapture(ResourcePaths::kStageMapTest);
         }
         if (ImGui::Button("Reload Stage (stage1.json)")) {
-            ReloadStageForCapture("resources/stages/maps/stage1.json");
+            ReloadStageForCapture(ResourcePaths::kStageMap1);
         }
         if (ImGui::Button("Switch Camera")) {
             SetUsingDebugCamera(!isDebugCamera_);
@@ -232,12 +226,12 @@ void GameScene::RegisterDebugUI() {
         if (isCaptureShowcaseStage &&
             ImGui::CollapsingHeader("Slide Capture Studio (資料撮影モード)", ImGuiTreeNodeFlags_DefaultOpen)) {
             if (ImGui::Button("Load Doc: Action (アクション撮影)")) {
-                ReloadStageForCapture("resources/stages/maps/doc_action_showcase.json");
+                ReloadStageForCapture(ResourcePaths::kStageMapDocAction);
                 isFallDeathEnabled_ = false;
             }
             ImGui::SameLine();
             if (ImGui::Button("Load Doc: Boss (ボス布撮影)")) {
-                ReloadStageForCapture("resources/stages/maps/doc_boss_showcase.json");
+                ReloadStageForCapture(ResourcePaths::kStageMapDocBoss);
                 isFallDeathEnabled_ = false;
             }
 
@@ -658,9 +652,7 @@ void GameScene::ReloadStageForCapture(const char* path) {
     std::string pathStr(path);
     selectedStagePath_ = pathStr;
     PerfRecorder::GetInstance()->SetCurrentStageName(selectedStagePath_);
-    isBossStage_ = (pathStr.find("ring_island.json") != std::string::npos ||
-                    pathStr.find("stage2.json") != std::string::npos ||
-                    pathStr.find("doc_boss_showcase.json") != std::string::npos);
+    isBossStage_ = ResourcePaths::IsBossStagePath(pathStr);
     if (isBossStage_) {
         goal_.reset();
         boss_ = std::make_unique<Boss>();
@@ -721,7 +713,7 @@ void GameScene::StartActionAutoCaptureSequence() {
         s.waitFrames = 35;
         s.outputPath = "screenshots/01_p5_before.png";
         s.onStart = [this]() {
-            ReloadStageForCapture("resources/stages/maps/doc_action_showcase.json");
+            ReloadStageForCapture(ResourcePaths::kStageMapDocAction);
             if (stageManager_) stageManager_->SetDebugDrawEnabled(false);
             PrimitiveDrawer::GetInstance()->SetEnable(false);
             debugCtx_->lockDebugCameraForCapture = false;
@@ -891,7 +883,7 @@ void GameScene::StartBossAutoCaptureSequence() {
         s.waitFrames = 45;
         s.outputPath = "screenshots/08_p17_boss_closed.png";
         s.onStart = [this]() {
-            ReloadStageForCapture("resources/stages/maps/doc_boss_showcase.json");
+            ReloadStageForCapture(ResourcePaths::kStageMapDocBoss);
             SetUsingDebugCamera(false);
             debugCtx_->lockDebugCameraForCapture = true;
             debugCtx_->captureCamTranslate = { 0.0f, 4.2f, 12.5f };

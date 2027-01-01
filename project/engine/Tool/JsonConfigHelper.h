@@ -1,19 +1,18 @@
 #pragma once
 #include "JsonManager.h"
 #include "Logger.h"
+#include "Vector2.h"
+#include "Vector3.h"
+#include "Vector4.h"
 #include <string>
 
 namespace F9Engine {
-
 
 /// <summary>
 /// JsonManager を使った設定の読み込み・保存の定型処理を共通化するテンプレート群
 /// </summary>
 namespace JsonConfigHelper {
 
-/// <summary>
-/// JSON オブジェクトから指定キーの値を型安全に読み込む（未存在時はデフォルト値を維持）
-/// </summary>
 template <typename T>
 void ReadValue(const JsonManager::json& obj, const char* key, T& outValue) {
     if (obj.contains(key)) {
@@ -21,19 +20,99 @@ void ReadValue(const JsonManager::json& obj, const char* key, T& outValue) {
     }
 }
 
-/// <summary>
-/// JSON オブジェクトから指定セクションが存在する場合のみコールバックを実行する
-/// </summary>
+inline void ReadVec2(const JsonManager::json& obj, const char* key, Vector2& outValue) {
+    if (obj.contains(key) && obj[key].is_array() && obj[key].size() >= 2) {
+        outValue = { obj[key][0].get<float>(), obj[key][1].get<float>() };
+    }
+}
+
+inline void ReadVec3(const JsonManager::json& obj, const char* key, Vector3& outValue) {
+    if (obj.contains(key) && obj[key].is_array() && obj[key].size() >= 3) {
+        outValue = { obj[key][0].get<float>(), obj[key][1].get<float>(), obj[key][2].get<float>() };
+    }
+}
+
+inline void ReadVec4(const JsonManager::json& obj, const char* key, Vector4& outValue) {
+    if (obj.contains(key) && obj[key].is_array() && obj[key].size() >= 4) {
+        outValue = { obj[key][0].get<float>(), obj[key][1].get<float>(), obj[key][2].get<float>(), obj[key][3].get<float>() };
+    }
+}
+
+inline JsonManager::json ToJsonVec2(const Vector2& v) { return { v.x, v.y }; }
+inline JsonManager::json ToJsonVec3(const Vector3& v) { return { v.x, v.y, v.z }; }
+inline JsonManager::json ToJsonVec4(const Vector4& v) { return { v.x, v.y, v.z, v.w }; }
+
 template <typename Func>
 void ReadSection(const JsonManager::json& root, const char* sectionKey, Func&& onSection) {
-    if (root.contains(sectionKey)) {
+    if (root.contains(sectionKey) && root[sectionKey].is_object()) {
         onSection(root[sectionKey]);
     }
 }
 
 /// <summary>
-/// 指定キー・パスから JSON を読み込み、成功時にコールバックを実行する
+/// Load / Save を1つのバインド関数で両方実行する双方向 JSON バインダー
 /// </summary>
+class JsonBinder {
+public:
+    enum class Mode { Load, Save };
+
+    JsonBinder(JsonManager::json& target, Mode mode) : j_(target), mode_(mode) {}
+    bool IsLoading() const { return mode_ == Mode::Load; }
+    bool IsSaving() const { return mode_ == Mode::Save; }
+    JsonManager::json& Raw() { return j_; }
+
+    template <typename T>
+    void Field(const char* key, T& value) {
+        if (mode_ == Mode::Load) {
+            ReadValue(j_, key, value);
+        } else {
+            j_[key] = value;
+        }
+    }
+
+    void Field(const char* key, Vector2& value) {
+        if (mode_ == Mode::Load) {
+            ReadVec2(j_, key, value);
+        } else {
+            j_[key] = ToJsonVec2(value);
+        }
+    }
+
+    void Field(const char* key, Vector3& value) {
+        if (mode_ == Mode::Load) {
+            ReadVec3(j_, key, value);
+        } else {
+            j_[key] = ToJsonVec3(value);
+        }
+    }
+
+    void Field(const char* key, Vector4& value) {
+        if (mode_ == Mode::Load) {
+            ReadVec4(j_, key, value);
+        } else {
+            j_[key] = ToJsonVec4(value);
+        }
+    }
+
+    template <typename Func>
+    void Section(const char* sectionKey, Func&& onSection) {
+        if (mode_ == Mode::Load) {
+            if (j_.contains(sectionKey) && j_[sectionKey].is_object()) {
+                JsonBinder sub(j_[sectionKey], Mode::Load);
+                onSection(sub);
+            }
+        } else {
+            j_[sectionKey] = JsonManager::json::object();
+            JsonBinder sub(j_[sectionKey], Mode::Save);
+            onSection(sub);
+        }
+    }
+
+private:
+    JsonManager::json& j_;
+    Mode mode_;
+};
+
 template <typename Func>
 bool LoadConfig(const std::string& cacheKey,
                 const std::string& filePath,
@@ -50,9 +129,6 @@ bool LoadConfig(const std::string& cacheKey,
     return true;
 }
 
-/// <summary>
-/// コールバックで構築した JSON データを指定パスへ保存する
-/// </summary>
 template <typename Func>
 bool SaveConfig(const std::string& filePath,
                 const std::string& logTag,

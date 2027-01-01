@@ -13,6 +13,7 @@
 #include "Imgui.h"
 #include "EditorManager.h"
 #include <cstdlib>
+#include "JsonConfigHelper.h"
 #include "JsonManager.h"
 #include "Logger.h"
 
@@ -24,201 +25,101 @@ using namespace F9Engine;
 CameraController::CameraController() = default;
 CameraController::~CameraController() = default;
 
+namespace {
+template <typename CamCfg>
+void BindCameraConfig(JsonConfigHelper::JsonBinder& b, CamCfg& cfg) {
+    b.Section("autoOffset", [&](JsonConfigHelper::JsonBinder& ja) {
+        ja.Field("distance", cfg.autoOffset.distance);
+        ja.Field("height", cfg.autoOffset.height);
+        ja.Field("lookAtHeight", cfg.autoOffset.lookAtHeight);
+        ja.Field("smoothSpeed", cfg.autoOffset.smoothSpeed);
+        ja.Field("smoothSpeedY", cfg.autoOffset.smoothSpeedY);
+        ja.Field("camFollowSpeedY", cfg.autoOffset.camFollowSpeedY);
+        ja.Field("maxLagY", cfg.autoOffset.maxLagY);
+        ja.Field("clampCamY", cfg.autoOffset.clampCamY);
+        ja.Field("minCamY", cfg.autoOffset.minCamY);
+        ja.Field("maxCamY", cfg.autoOffset.maxCamY);
+        ja.Field("flipSide", cfg.autoOffset.flipSide);
+        ja.Field("adaptiveYThreshold", cfg.autoOffset.adaptiveYThreshold);
+        ja.Field("adaptiveYMultiplier", cfg.autoOffset.adaptiveYMultiplier);
+        ja.Field("adaptiveYMaxRate", cfg.autoOffset.adaptiveYMaxRate);
+        ja.Field("lookAheadDistance", cfg.autoOffset.lookAheadDistance);
+        ja.Field("lookAheadCamWeight", cfg.autoOffset.lookAheadCamWeight);
+    });
+    b.Section("rendering", [&](JsonConfigHelper::JsonBinder& jr) {
+        jr.Field("drawDistance", cfg.rendering.drawDistance);
+    });
+    b.Section("clearPhase", [&](JsonConfigHelper::JsonBinder& jc) {
+        jc.Field("targetOffsetGoal", cfg.clearPhase.targetOffsetGoal);
+        jc.Field("clearOffset", cfg.clearPhase.clearOffset);
+    });
+    b.Section("enemyFraming", [&](JsonConfigHelper::JsonBinder& je) {
+        je.Field("enabled", cfg.enemyFraming.enabled);
+        je.Field("detectRange", cfg.enemyFraming.detectRange);
+        je.Field("detectRangeY", cfg.enemyFraming.detectRangeY);
+        je.Field("blendStartRatio", cfg.enemyFraming.blendStartRatio);
+        je.Field("focusWeight", cfg.enemyFraming.focusWeight);
+        je.Field("focusWeightY", cfg.enemyFraming.focusWeightY);
+        je.Field("camYFollowRatio", cfg.enemyFraming.camYFollowRatio);
+        je.Field("minCamOffsetY", cfg.enemyFraming.minCamOffsetY);
+        je.Field("extraHeightRatio", cfg.enemyFraming.extraHeightRatio);
+        je.Field("paddingHorizontal", cfg.enemyFraming.paddingHorizontal);
+        je.Field("paddingVertical", cfg.enemyFraming.paddingVertical);
+        je.Field("maxExtraDistance", cfg.enemyFraming.maxExtraDistance);
+        je.Field("focusSmoothSpeed", cfg.enemyFraming.focusSmoothSpeed);
+        je.Field("focusSmoothSpeedY", cfg.enemyFraming.focusSmoothSpeedY);
+        je.Field("zoomSmoothSpeed", cfg.enemyFraming.zoomSmoothSpeed);
+    });
+    b.Section("landingFraming", [&](JsonConfigHelper::JsonBinder& jl) {
+        jl.Field("enabled", cfg.landingFraming.enabled);
+        jl.Field("minHeightThreshold", cfg.landingFraming.minHeightThreshold);
+        jl.Field("focusDownRatio", cfg.landingFraming.focusDownRatio);
+        jl.Field("maxFocusDown", cfg.landingFraming.maxFocusDown);
+        jl.Field("camDownRatio", cfg.landingFraming.camDownRatio);
+        jl.Field("maxCamDown", cfg.landingFraming.maxCamDown);
+        jl.Field("maxExtraDistance", cfg.landingFraming.maxExtraDistance);
+        jl.Field("paddingBottom", cfg.landingFraming.paddingBottom);
+        jl.Field("headMarginTop", cfg.landingFraming.headMarginTop);
+        jl.Field("smoothSpeed", cfg.landingFraming.smoothSpeed);
+        jl.Field("zoomSmoothSpeed", cfg.landingFraming.zoomSmoothSpeed);
+    });
+    b.Section("abyssFraming", [&](JsonConfigHelper::JsonBinder& jab) {
+        jab.Field("enabled", cfg.abyssFraming.enabled);
+        jab.Field("detectMarginXZ", cfg.abyssFraming.detectMarginXZ);
+        jab.Field("minExtraDistance", cfg.abyssFraming.minExtraDistance);
+        jab.Field("maxExtraDistance", cfg.abyssFraming.maxExtraDistance);
+        jab.Field("extraHeight", cfg.abyssFraming.extraHeight);
+        jab.Field("focusDownOffset", cfg.abyssFraming.focusDownOffset);
+        jab.Field("pitLookDepth", cfg.abyssFraming.pitLookDepth);
+        jab.Field("paddingHorizontal", cfg.abyssFraming.paddingHorizontal);
+        jab.Field("paddingBottom", cfg.abyssFraming.paddingBottom);
+        jab.Field("smoothSpeed", cfg.abyssFraming.smoothSpeed);
+        jab.Field("zoomSmoothSpeed", cfg.abyssFraming.zoomSmoothSpeed);
+    });
+}
+} // namespace
+
 void CameraController::LoadConfig(const std::string& filePath)
 {
-    auto jsonMgr = JsonManager::GetInstance();
-    if (!jsonMgr->Load("CameraConfig", filePath)) {
-        Logger::Log("[Camera] Could not open " + filePath + ". Using default config.\n");
-        return;
-    }
-
-    const auto& j = jsonMgr->Get("CameraConfig");
-
-    if (j.contains("mode")) {
-        std::string modeStr = j.value("mode", "AutoOffset");
-        if (modeStr == "RailCamera") {
-            mode_ = CameraMode::RailCamera;
-            config_.mode = 1;
-        } else {
-            mode_ = CameraMode::AutoOffset;
-            config_.mode = 0;
+    JsonConfigHelper::LoadConfig("CameraConfig", filePath, "Camera", [&](const JsonManager::json& jConst) {
+        JsonManager::json& j = const_cast<JsonManager::json&>(jConst);
+        if (j.contains("mode")) {
+            std::string modeStr = j.value("mode", "AutoOffset");
+            mode_ = (modeStr == "RailCamera") ? CameraMode::RailCamera : CameraMode::AutoOffset;
+            config_.mode = (mode_ == CameraMode::RailCamera) ? 1 : 0;
         }
-    }
-
-    if (j.contains("autoOffset")) {
-        const auto& ja = j["autoOffset"];
-        config_.autoOffset.distance = ja.value("distance", config_.autoOffset.distance);
-        config_.autoOffset.height = ja.value("height", config_.autoOffset.height);
-        config_.autoOffset.lookAtHeight = ja.value("lookAtHeight", config_.autoOffset.lookAtHeight);
-        config_.autoOffset.smoothSpeed = ja.value("smoothSpeed", config_.autoOffset.smoothSpeed);
-        config_.autoOffset.smoothSpeedY = ja.value("smoothSpeedY", config_.autoOffset.smoothSpeedY);
-        config_.autoOffset.camFollowSpeedY = ja.value("camFollowSpeedY", config_.autoOffset.camFollowSpeedY);
-        config_.autoOffset.maxLagY = ja.value("maxLagY", config_.autoOffset.maxLagY);
-        config_.autoOffset.clampCamY = ja.value("clampCamY", config_.autoOffset.clampCamY);
-        config_.autoOffset.minCamY = ja.value("minCamY", config_.autoOffset.minCamY);
-        config_.autoOffset.maxCamY = ja.value("maxCamY", config_.autoOffset.maxCamY);
-        config_.autoOffset.flipSide = ja.value("flipSide", config_.autoOffset.flipSide);
-        config_.autoOffset.adaptiveYThreshold = ja.value("adaptiveYThreshold", config_.autoOffset.adaptiveYThreshold);
-        config_.autoOffset.adaptiveYMultiplier = ja.value("adaptiveYMultiplier", config_.autoOffset.adaptiveYMultiplier);
-        config_.autoOffset.adaptiveYMaxRate = ja.value("adaptiveYMaxRate", config_.autoOffset.adaptiveYMaxRate);
-        config_.autoOffset.lookAheadDistance = ja.value("lookAheadDistance", config_.autoOffset.lookAheadDistance);
-        config_.autoOffset.lookAheadCamWeight = ja.value("lookAheadCamWeight", config_.autoOffset.lookAheadCamWeight);
-    }
-
-    if (j.contains("rendering")) {
-        const auto& jr = j["rendering"];
-        config_.rendering.drawDistance = jr.value("drawDistance", config_.rendering.drawDistance);
-    }
-
-    if (j.contains("clearPhase")) {
-        const auto& jc = j["clearPhase"];
-        if (jc.contains("targetOffsetGoal") && jc["targetOffsetGoal"].is_array() && jc["targetOffsetGoal"].size() >= 3) {
-            config_.clearPhase.targetOffsetGoal = {
-                jc["targetOffsetGoal"][0].get<float>(),
-                jc["targetOffsetGoal"][1].get<float>(),
-                jc["targetOffsetGoal"][2].get<float>()
-            };
-        }
-        if (jc.contains("clearOffset") && jc["clearOffset"].is_array() && jc["clearOffset"].size() >= 3) {
-            config_.clearPhase.clearOffset = {
-                jc["clearOffset"][0].get<float>(),
-                jc["clearOffset"][1].get<float>(),
-                jc["clearOffset"][2].get<float>()
-            };
-        }
-    }
-
-    if (j.contains("enemyFraming")) {
-        const auto& je = j["enemyFraming"];
-        config_.enemyFraming.enabled = je.value("enabled", config_.enemyFraming.enabled);
-        config_.enemyFraming.detectRange = je.value("detectRange", config_.enemyFraming.detectRange);
-        config_.enemyFraming.detectRangeY = je.value("detectRangeY", config_.enemyFraming.detectRangeY);
-        config_.enemyFraming.blendStartRatio = je.value("blendStartRatio", config_.enemyFraming.blendStartRatio);
-        config_.enemyFraming.focusWeight = je.value("focusWeight", config_.enemyFraming.focusWeight);
-        config_.enemyFraming.focusWeightY = je.value("focusWeightY", config_.enemyFraming.focusWeightY);
-        config_.enemyFraming.camYFollowRatio = je.value("camYFollowRatio", config_.enemyFraming.camYFollowRatio);
-        config_.enemyFraming.minCamOffsetY = je.value("minCamOffsetY", config_.enemyFraming.minCamOffsetY);
-        config_.enemyFraming.extraHeightRatio = je.value("extraHeightRatio", config_.enemyFraming.extraHeightRatio);
-        config_.enemyFraming.paddingHorizontal = je.value("paddingHorizontal", config_.enemyFraming.paddingHorizontal);
-        config_.enemyFraming.paddingVertical = je.value("paddingVertical", config_.enemyFraming.paddingVertical);
-        config_.enemyFraming.maxExtraDistance = je.value("maxExtraDistance", config_.enemyFraming.maxExtraDistance);
-        config_.enemyFraming.focusSmoothSpeed = je.value("focusSmoothSpeed", config_.enemyFraming.focusSmoothSpeed);
-        config_.enemyFraming.focusSmoothSpeedY = je.value("focusSmoothSpeedY", config_.enemyFraming.focusSmoothSpeedY);
-        config_.enemyFraming.zoomSmoothSpeed = je.value("zoomSmoothSpeed", config_.enemyFraming.zoomSmoothSpeed);
-    }
-
-    if (j.contains("landingFraming")) {
-        const auto& jl = j["landingFraming"];
-        config_.landingFraming.enabled = jl.value("enabled", config_.landingFraming.enabled);
-        config_.landingFraming.minHeightThreshold = jl.value("minHeightThreshold", config_.landingFraming.minHeightThreshold);
-        config_.landingFraming.focusDownRatio = jl.value("focusDownRatio", config_.landingFraming.focusDownRatio);
-        config_.landingFraming.maxFocusDown = jl.value("maxFocusDown", config_.landingFraming.maxFocusDown);
-        config_.landingFraming.camDownRatio = jl.value("camDownRatio", config_.landingFraming.camDownRatio);
-        config_.landingFraming.maxCamDown = jl.value("maxCamDown", config_.landingFraming.maxCamDown);
-        config_.landingFraming.maxExtraDistance = jl.value("maxExtraDistance", config_.landingFraming.maxExtraDistance);
-        config_.landingFraming.paddingBottom = jl.value("paddingBottom", config_.landingFraming.paddingBottom);
-        config_.landingFraming.headMarginTop = jl.value("headMarginTop", config_.landingFraming.headMarginTop);
-        config_.landingFraming.smoothSpeed = jl.value("smoothSpeed", config_.landingFraming.smoothSpeed);
-        config_.landingFraming.zoomSmoothSpeed = jl.value("zoomSmoothSpeed", config_.landingFraming.zoomSmoothSpeed);
-    }
-
-    if (j.contains("abyssFraming")) {
-        const auto& jab = j["abyssFraming"];
-        config_.abyssFraming.enabled = jab.value("enabled", config_.abyssFraming.enabled);
-        config_.abyssFraming.detectMarginXZ = jab.value("detectMarginXZ", config_.abyssFraming.detectMarginXZ);
-        config_.abyssFraming.minExtraDistance = jab.value("minExtraDistance", config_.abyssFraming.minExtraDistance);
-        config_.abyssFraming.maxExtraDistance = jab.value("maxExtraDistance", config_.abyssFraming.maxExtraDistance);
-        config_.abyssFraming.extraHeight = jab.value("extraHeight", config_.abyssFraming.extraHeight);
-        config_.abyssFraming.focusDownOffset = jab.value("focusDownOffset", config_.abyssFraming.focusDownOffset);
-        config_.abyssFraming.pitLookDepth = jab.value("pitLookDepth", config_.abyssFraming.pitLookDepth);
-        config_.abyssFraming.paddingHorizontal = jab.value("paddingHorizontal", config_.abyssFraming.paddingHorizontal);
-        config_.abyssFraming.paddingBottom = jab.value("paddingBottom", config_.abyssFraming.paddingBottom);
-        config_.abyssFraming.smoothSpeed = jab.value("smoothSpeed", config_.abyssFraming.smoothSpeed);
-        config_.abyssFraming.zoomSmoothSpeed = jab.value("zoomSmoothSpeed", config_.abyssFraming.zoomSmoothSpeed);
-    }
+        JsonConfigHelper::JsonBinder b(j, JsonConfigHelper::JsonBinder::Mode::Load);
+        BindCameraConfig(b, config_);
+    });
 }
 
 void CameraController::SaveConfig(const std::string& filePath)
 {
-    nlohmann::json j;
-
-    j["mode"] = (mode_ == CameraMode::RailCamera) ? "RailCamera" : "AutoOffset";
-
-    j["autoOffset"] = {
-        { "distance", config_.autoOffset.distance },
-        { "height", config_.autoOffset.height },
-        { "lookAtHeight", config_.autoOffset.lookAtHeight },
-        { "smoothSpeed", config_.autoOffset.smoothSpeed },
-        { "smoothSpeedY", config_.autoOffset.smoothSpeedY },
-        { "camFollowSpeedY", config_.autoOffset.camFollowSpeedY },
-        { "maxLagY", config_.autoOffset.maxLagY },
-        { "clampCamY", config_.autoOffset.clampCamY },
-        { "minCamY", config_.autoOffset.minCamY },
-        { "maxCamY", config_.autoOffset.maxCamY },
-        { "flipSide", config_.autoOffset.flipSide },
-        { "adaptiveYThreshold", config_.autoOffset.adaptiveYThreshold },
-        { "adaptiveYMultiplier", config_.autoOffset.adaptiveYMultiplier },
-        { "adaptiveYMaxRate", config_.autoOffset.adaptiveYMaxRate },
-        { "lookAheadDistance", config_.autoOffset.lookAheadDistance },
-        { "lookAheadCamWeight", config_.autoOffset.lookAheadCamWeight }
-    };
-
-    j["rendering"] = {
-        { "drawDistance", config_.rendering.drawDistance }
-    };
-
-    j["clearPhase"] = {
-        { "targetOffsetGoal", { config_.clearPhase.targetOffsetGoal.x, config_.clearPhase.targetOffsetGoal.y, config_.clearPhase.targetOffsetGoal.z } },
-        { "clearOffset", { config_.clearPhase.clearOffset.x, config_.clearPhase.clearOffset.y, config_.clearPhase.clearOffset.z } }
-    };
-
-    j["enemyFraming"] = {
-        { "enabled", config_.enemyFraming.enabled },
-        { "detectRange", config_.enemyFraming.detectRange },
-        { "detectRangeY", config_.enemyFraming.detectRangeY },
-        { "blendStartRatio", config_.enemyFraming.blendStartRatio },
-        { "focusWeight", config_.enemyFraming.focusWeight },
-        { "focusWeightY", config_.enemyFraming.focusWeightY },
-        { "camYFollowRatio", config_.enemyFraming.camYFollowRatio },
-        { "minCamOffsetY", config_.enemyFraming.minCamOffsetY },
-        { "extraHeightRatio", config_.enemyFraming.extraHeightRatio },
-        { "paddingHorizontal", config_.enemyFraming.paddingHorizontal },
-        { "paddingVertical", config_.enemyFraming.paddingVertical },
-        { "maxExtraDistance", config_.enemyFraming.maxExtraDistance },
-        { "focusSmoothSpeed", config_.enemyFraming.focusSmoothSpeed },
-        { "focusSmoothSpeedY", config_.enemyFraming.focusSmoothSpeedY },
-        { "zoomSmoothSpeed", config_.enemyFraming.zoomSmoothSpeed }
-    };
-
-    j["landingFraming"] = {
-        { "enabled", config_.landingFraming.enabled },
-        { "minHeightThreshold", config_.landingFraming.minHeightThreshold },
-        { "focusDownRatio", config_.landingFraming.focusDownRatio },
-        { "maxFocusDown", config_.landingFraming.maxFocusDown },
-        { "camDownRatio", config_.landingFraming.camDownRatio },
-        { "maxCamDown", config_.landingFraming.maxCamDown },
-        { "maxExtraDistance", config_.landingFraming.maxExtraDistance },
-        { "paddingBottom", config_.landingFraming.paddingBottom },
-        { "headMarginTop", config_.landingFraming.headMarginTop },
-        { "smoothSpeed", config_.landingFraming.smoothSpeed },
-        { "zoomSmoothSpeed", config_.landingFraming.zoomSmoothSpeed }
-    };
-
-    j["abyssFraming"] = {
-        { "enabled", config_.abyssFraming.enabled },
-        { "detectMarginXZ", config_.abyssFraming.detectMarginXZ },
-        { "minExtraDistance", config_.abyssFraming.minExtraDistance },
-        { "maxExtraDistance", config_.abyssFraming.maxExtraDistance },
-        { "extraHeight", config_.abyssFraming.extraHeight },
-        { "focusDownOffset", config_.abyssFraming.focusDownOffset },
-        { "pitLookDepth", config_.abyssFraming.pitLookDepth },
-        { "paddingHorizontal", config_.abyssFraming.paddingHorizontal },
-        { "paddingBottom", config_.abyssFraming.paddingBottom },
-        { "smoothSpeed", config_.abyssFraming.smoothSpeed },
-        { "zoomSmoothSpeed", config_.abyssFraming.zoomSmoothSpeed }
-    };
-
-    JsonManager::GetInstance()->Save(filePath, j);
+    JsonConfigHelper::SaveConfig(filePath, "Camera", [&](JsonManager::json& j) {
+        j["mode"] = (mode_ == CameraMode::RailCamera) ? "RailCamera" : "AutoOffset";
+        JsonConfigHelper::JsonBinder b(j, JsonConfigHelper::JsonBinder::Mode::Save);
+        BindCameraConfig(b, config_);
+    });
 }
 
 void CameraController::Initialize(Camera* camera) {

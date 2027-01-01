@@ -1,53 +1,17 @@
 #include "GameScene.h"
+#include "application/common/EngineIncludes.h"
+#include "application/common/ResourcePaths.h"
 #include "application/level/StageManager.h"
 #include "application/level/TutorialManager.h"
-#include "CameraController.h"
-#include "DisposableWeaponDrop.h"
-#include "GaidUI.h"
-#include "SkyBox.h"
-#include "Sprite.h"
-#include "ModelManager.h"
-#include "Input.h"
-#include "imgui.h"
-#include "EditorManager.h"
-#include "PrimitiveDrawer.h"
-#include "SceneManager.h"
-#include "ParticleManager.h"
-#include "GpuParticleManager.h"//フレームワークに移植
-#include "ParticleEmitter.h"
-#include "PSOManager.h"
-#include "LightManager.h"
-#include "RailPath.h"
-#include "Object3d.h"
-#include "Animation.h"
-#include"Audio.h"
-#include "TextureManager.h"
-#include "RailPath.h"
-#include "Enemy.h"
-#include "EnemyFactory.h"
-#include "CollisionManager.h"
-#include "Physics.h"
-#include "Projectile.h"
-#include "Command.h"
-#include "PlayerState.h"
-#include <numbers>
-#include <Model.h>
-#include "GoalObject.h"
+#include "application/Phase/GameScene/GamePhases.h"
+#include "application/UI/GameUIs.h"
 #include "Boss.h"
-#include "Phase.h"
-#include "PlayPhase.h"
-#include "ClearPhase.h"
-#include "JsonManager.h"
-#include <format>
-#include "DefeatPhase.h"
-#include "PlayerHPUI.h"
-#include "ScoreUI.h"
-#include "StartPhase.h"
-#include "Fade.h"
-#include "PauseMenu.h"
-#include "DamagePopupManager.h"
-#include "OffScreen.h"
-#include "EffectManager.h"
+#include "CameraController.h"
+#include "CollisionManager.h"
+#include "DisposableWeaponDrop.h"
+#include "EnemyFactory.h"
+#include "GoalObject.h"
+#include "Physics.h"
 
 using namespace F9Engine;
 
@@ -73,13 +37,13 @@ void GameScene::Initialize() {
     ChangeActiveCamera(cameraMap_["Main"].get());
 
 
-    handle_ = Audio::GetInstance()->LoadAudio("resources/audio/BGM/bgm_Loop.mp3");
+    handle_ = Audio::GetInstance()->LoadAudio(ResourcePaths::kAudioBgmLoop);
 
     bgmHandle_=Audio::GetInstance()->PlayAudio(handle_,true,sceneConfig_.bgmVolume ,"BGM");
-    TextureManager::GetInstance()->LoadTexture("resources/textures/common/grass.png");
-    TextureManager::GetInstance()->LoadTexture("resources/textures/effects/gradationLine.png");
-    TextureManager::GetInstance()->LoadTexture("resources/textures/effects/Efect.png");
-    TextureManager::GetInstance()->LoadTexture("resources/textures/props/circle_shadow.png");
+    TextureManager::GetInstance()->LoadTexture(ResourcePaths::kTexGrass);
+    TextureManager::GetInstance()->LoadTexture(ResourcePaths::kTexGradationLine);
+    TextureManager::GetInstance()->LoadTexture(ResourcePaths::kTexEffect);
+    TextureManager::GetInstance()->LoadTexture(ResourcePaths::kTexCircleShadow);
 
     // 丸影用水平板モデル登録 (XZ [-0.5, 0.5], Y=0.0)
     {
@@ -90,7 +54,7 @@ void GameScene::Initialize() {
             { { 0.5f, 0.0f, -0.5f, 1.0f}, {1.0f, 1.0f}, {0.0f, 1.0f, 0.0f} },
         };
         std::vector<uint32_t> sInds = { 0, 1, 2,  2, 1, 3 };
-        auto sModel = Model::CreateFromMeshData(sVerts, sInds, "resources/textures/props/circle_shadow.png");
+        auto sModel = Model::CreateFromMeshData(sVerts, sInds, ResourcePaths::kTexCircleShadow);
         sModel->SetEnableLighting(false);
         ModelManager::GetInstance()->RegisterModel("shadow_plane", std::move(sModel));
     }
@@ -160,11 +124,11 @@ void GameScene::Initialize() {
 
         };
 
-    ParticleManager::GetInstance()->CreateParticleGroup("GameEffects", "Hit", "resources/textures/effects/Efect.png", ParticleManager::EffectType::Ring, initialize, update);
+    ParticleManager::GetInstance()->CreateParticleGroup("GameEffects", "Hit", ResourcePaths::kTexEffect, ParticleManager::EffectType::Ring, initialize, update);
     ParticleManager::GetInstance()->SetCamera(activeCamera_);
     GpuParticleManager::GetInstance()->SetCamera(activeCamera_);
     GpuParticleManager::GetInstance()->ResetParticles();
-    GpuParticleManager::GetInstance()->LoadEffectsFromJson("resources/config/gpu_particle_effects.json");
+    GpuParticleManager::GetInstance()->LoadEffectsFromJson(ResourcePaths::kConfigGpuParticles);
     LightManager::GetInstance()->AddDirectionalLight(
         sceneConfig_.dirLightColor, sceneConfig_.dirLightDirection, sceneConfig_.dirLightIntensity);
 
@@ -180,12 +144,12 @@ void GameScene::Initialize() {
     skyBox_ = std::make_unique<SkyBox>();
     skyBox_->Initialize();
     skyBox_->SetCamera(activeCamera_);
-    skyBox_->SetTextureByFilePath("resources/textures/skybox/output_skybox.dds");
+    skyBox_->SetTextureByFilePath(ResourcePaths::kTexSkybox);
 
     Object3dCommon::GetInstance()->SetDefaultSkyBox(skyBox_.get());
 
-    ModelManager::GetInstance()->LoadModel("resources/models/player", "playerCursor.obj");
-    ModelManager::GetInstance()->LoadModel("resources/models/player", "player.obj");
+    ModelManager::GetInstance()->LoadModel(ResourcePaths::kModelDirPlayer, ResourcePaths::kModelPlayerCursor);
+    ModelManager::GetInstance()->LoadModel(ResourcePaths::kModelDirPlayer, ResourcePaths::kModelPlayer);
 
 
 
@@ -296,9 +260,7 @@ void GameScene::Initialize() {
     // ステージロード完了後：計測レコーダへステージ名登録＆初回ベンチマーク実行
     RunInitialBenchmarks();
 
-    isBossStage_ = (selectedStagePath_.find("ring_island.json") != std::string::npos ||
-                    selectedStagePath_.find("stage2.json") != std::string::npos ||
-                    selectedStagePath_.find("doc_boss_showcase.json") != std::string::npos);
+    isBossStage_ = ResourcePaths::IsBossStagePath(selectedStagePath_);
 
     if (isBossStage_) {
         // ステージ2はボス撃破がクリア条件のため、通常のゴールオブジェクトを無効化
@@ -974,7 +936,7 @@ void GameScene::UpdateDropShadows()
             auto obj = std::make_unique<Object3d>();
             obj->Initialize();
             obj->SetModel("shadow_plane");
-            obj->SetTexture("resources/textures/props/circle_shadow.png");
+            obj->SetTexture(ResourcePaths::kTexCircleShadow);
             obj->SetCamera(activeCamera_);
             shadowObjects_.push_back(std::move(obj));
         }
@@ -1047,94 +1009,63 @@ void GameScene::SetUsingDebugCamera(bool use) {
     }
 }
 
+namespace {
+template <typename SceneCfg>
+void BindGameSceneConfig(JsonConfigHelper::JsonBinder& b, float& fallLimit, bool& enableFallDeath,
+                         Vector3& position, SceneCfg& cfg) {
+    b.Field("fallLimit", fallLimit);
+    b.Field("enableFallDeath", enableFallDeath);
+    b.Field("bgmVolume", cfg.bgmVolume);
+    b.Field("loopStageFadeInDuration", cfg.loopStageFadeInDuration);
+    b.Field("defaultEnemySpawnTriggerDistance", cfg.defaultEnemySpawnTriggerDistance);
+    b.Section("directionalLight", [&](JsonConfigHelper::JsonBinder& dl) {
+        dl.Field("color", cfg.dirLightColor);
+        dl.Field("direction", cfg.dirLightDirection);
+        dl.Field("intensity", cfg.dirLightIntensity);
+    });
+    b.Section("slowMotion", [&](JsonConfigHelper::JsonBinder& sm) {
+        sm.Field("minScale", cfg.slowMinScale);
+        sm.Field("cooldownExtraDuration", cfg.slowCooldownExtraDuration);
+        sm.Field("radialBlurStrength", cfg.slowRadialBlurStrength);
+    });
+    b.Section("dropShadow", [&](JsonConfigHelper::JsonBinder& ds) {
+        ds.Field("fallbackGroundY", cfg.shadowFallbackGroundY);
+        ds.Field("groundSearchToleranceY", cfg.shadowGroundSearchToleranceY);
+        ds.Field("maxHeightDiff", cfg.shadowMaxHeightDiff);
+        ds.Field("minScaleFactor", cfg.shadowMinScaleFactor);
+        ds.Field("scaleDecayPerMeter", cfg.shadowScaleDecayPerMeter);
+        ds.Field("minAlpha", cfg.shadowMinAlpha);
+        ds.Field("alphaDecayPerMeter", cfg.shadowAlphaDecayPerMeter);
+        ds.Field("groundOffsetY", cfg.shadowGroundOffsetY);
+        ds.Field("radiusScaleMultiplier", cfg.shadowRadiusScaleMultiplier);
+        ds.Field("playerRadius", cfg.shadowPlayerRadius);
+        ds.Field("enemyRadius", cfg.shadowEnemyRadius);
+        ds.Field("dropItemRadius", cfg.shadowDropItemRadius);
+    });
+    b.Field("position", position);
+}
+} // namespace
+
 bool GameScene::SaveSceneConfig() {
-    JsonManager::json root;
-    root["fallLimit"] = fallLimit_;
-    root["enableFallDeath"] = isFallDeathEnabled_;
-    root["bgmVolume"] = sceneConfig_.bgmVolume;
-    root["loopStageFadeInDuration"] = sceneConfig_.loopStageFadeInDuration;
-    root["defaultEnemySpawnTriggerDistance"] = sceneConfig_.defaultEnemySpawnTriggerDistance;
-    root["directionalLight"] = {
-        { "color", { sceneConfig_.dirLightColor.x, sceneConfig_.dirLightColor.y, sceneConfig_.dirLightColor.z, sceneConfig_.dirLightColor.w } },
-        { "direction", { sceneConfig_.dirLightDirection.x, sceneConfig_.dirLightDirection.y, sceneConfig_.dirLightDirection.z } },
-        { "intensity", sceneConfig_.dirLightIntensity }
-    };
-    root["slowMotion"] = {
-        { "minScale", sceneConfig_.slowMinScale },
-        { "cooldownExtraDuration", sceneConfig_.slowCooldownExtraDuration },
-        { "radialBlurStrength", sceneConfig_.slowRadialBlurStrength }
-    };
-    root["dropShadow"] = {
-        { "fallbackGroundY", sceneConfig_.shadowFallbackGroundY },
-        { "groundSearchToleranceY", sceneConfig_.shadowGroundSearchToleranceY },
-        { "maxHeightDiff", sceneConfig_.shadowMaxHeightDiff },
-        { "minScaleFactor", sceneConfig_.shadowMinScaleFactor },
-        { "scaleDecayPerMeter", sceneConfig_.shadowScaleDecayPerMeter },
-        { "minAlpha", sceneConfig_.shadowMinAlpha },
-        { "alphaDecayPerMeter", sceneConfig_.shadowAlphaDecayPerMeter },
-        { "groundOffsetY", sceneConfig_.shadowGroundOffsetY },
-        { "radiusScaleMultiplier", sceneConfig_.shadowRadiusScaleMultiplier },
-        { "playerRadius", sceneConfig_.shadowPlayerRadius },
-        { "enemyRadius", sceneConfig_.shadowEnemyRadius },
-        { "dropItemRadius", sceneConfig_.shadowDropItemRadius }
-    };
-    root["position"] = { position_.x, position_.y, position_.z };
+    JsonManager::json root = JsonManager::json::object();
+    JsonConfigHelper::JsonBinder b(root, JsonConfigHelper::JsonBinder::Mode::Save);
+    BindGameSceneConfig(b, fallLimit_, isFallDeathEnabled_, position_, sceneConfig_);
     if (player_ && player_->GetObject3d()) {
-        Vector3 pPos = player_->GetObject3d()->GetTranslate();
-        root["playerPos"] = { pPos.x, pPos.y, pPos.z };
+        root["playerPos"] = JsonConfigHelper::ToJsonVec3(player_->GetObject3d()->GetTranslate());
     }
-    return JsonManager::GetInstance()->Save("resources/config/scenes/GameScene.json", root);
+    return JsonManager::GetInstance()->Save(ResourcePaths::kConfigGameScene, root);
 }
 
 bool GameScene::LoadSceneConfig() {
     bool ok = false;
-    auto root = JsonManager::GetInstance()->LoadDirect("resources/config/scenes/GameScene.json", &ok);
+    auto root = JsonManager::GetInstance()->LoadDirect(ResourcePaths::kConfigGameScene, &ok);
     if (!ok) return false;
-    if (root.contains("fallLimit")) fallLimit_ = root["fallLimit"].get<float>();
-    if (root.contains("enableFallDeath")) isFallDeathEnabled_ = root["enableFallDeath"].get<bool>();
-    if (root.contains("bgmVolume")) sceneConfig_.bgmVolume = root["bgmVolume"].get<float>();
-    if (root.contains("loopStageFadeInDuration")) sceneConfig_.loopStageFadeInDuration = root["loopStageFadeInDuration"].get<float>();
-    if (root.contains("defaultEnemySpawnTriggerDistance")) sceneConfig_.defaultEnemySpawnTriggerDistance = root["defaultEnemySpawnTriggerDistance"].get<float>();
-
-    if (root.contains("directionalLight") && root["directionalLight"].is_object()) {
-        const auto& dl = root["directionalLight"];
-        if (dl.contains("color") && dl["color"].is_array() && dl["color"].size() >= 4) {
-            sceneConfig_.dirLightColor = { dl["color"][0].get<float>(), dl["color"][1].get<float>(), dl["color"][2].get<float>(), dl["color"][3].get<float>() };
-        }
-        if (dl.contains("direction") && dl["direction"].is_array() && dl["direction"].size() >= 3) {
-            sceneConfig_.dirLightDirection = { dl["direction"][0].get<float>(), dl["direction"][1].get<float>(), dl["direction"][2].get<float>() };
-        }
-        sceneConfig_.dirLightIntensity = dl.value("intensity", sceneConfig_.dirLightIntensity);
-    }
-
-    if (root.contains("slowMotion") && root["slowMotion"].is_object()) {
-        const auto& sm = root["slowMotion"];
-        sceneConfig_.slowMinScale = sm.value("minScale", sceneConfig_.slowMinScale);
-        sceneConfig_.slowCooldownExtraDuration = sm.value("cooldownExtraDuration", sceneConfig_.slowCooldownExtraDuration);
-        sceneConfig_.slowRadialBlurStrength = sm.value("radialBlurStrength", sceneConfig_.slowRadialBlurStrength);
-    }
-
-    if (root.contains("dropShadow") && root["dropShadow"].is_object()) {
-        const auto& ds = root["dropShadow"];
-        sceneConfig_.shadowFallbackGroundY = ds.value("fallbackGroundY", sceneConfig_.shadowFallbackGroundY);
-        sceneConfig_.shadowGroundSearchToleranceY = ds.value("groundSearchToleranceY", sceneConfig_.shadowGroundSearchToleranceY);
-        sceneConfig_.shadowMaxHeightDiff = ds.value("maxHeightDiff", sceneConfig_.shadowMaxHeightDiff);
-        sceneConfig_.shadowMinScaleFactor = ds.value("minScaleFactor", sceneConfig_.shadowMinScaleFactor);
-        sceneConfig_.shadowScaleDecayPerMeter = ds.value("scaleDecayPerMeter", sceneConfig_.shadowScaleDecayPerMeter);
-        sceneConfig_.shadowMinAlpha = ds.value("minAlpha", sceneConfig_.shadowMinAlpha);
-        sceneConfig_.shadowAlphaDecayPerMeter = ds.value("alphaDecayPerMeter", sceneConfig_.shadowAlphaDecayPerMeter);
-        sceneConfig_.shadowGroundOffsetY = ds.value("groundOffsetY", sceneConfig_.shadowGroundOffsetY);
-        sceneConfig_.shadowRadiusScaleMultiplier = ds.value("radiusScaleMultiplier", sceneConfig_.shadowRadiusScaleMultiplier);
-        sceneConfig_.shadowPlayerRadius = ds.value("playerRadius", sceneConfig_.shadowPlayerRadius);
-        sceneConfig_.shadowEnemyRadius = ds.value("enemyRadius", sceneConfig_.shadowEnemyRadius);
-        sceneConfig_.shadowDropItemRadius = ds.value("dropItemRadius", sceneConfig_.shadowDropItemRadius);
-    }
-
-    if (root.contains("position") && root["position"].is_array() && root["position"].size() == 3) {
-        position_ = { root["position"][0], root["position"][1], root["position"][2] };
-    }
-    if (root.contains("playerPos") && root["playerPos"].is_array() && root["playerPos"].size() == 3 && player_ && player_->GetObject3d()) {
-        player_->GetObject3d()->SetTranslate({ root["playerPos"][0], root["playerPos"][1], root["playerPos"][2] });
+    JsonConfigHelper::JsonBinder b(root, JsonConfigHelper::JsonBinder::Mode::Load);
+    BindGameSceneConfig(b, fallLimit_, isFallDeathEnabled_, position_, sceneConfig_);
+    if (player_ && player_->GetObject3d() && root.contains("playerPos")) {
+        Vector3 pPos = player_->GetObject3d()->GetTranslate();
+        JsonConfigHelper::ReadVec3(root, "playerPos", pPos);
+        player_->GetObject3d()->SetTranslate(pPos);
         player_->GetObject3d()->Update();
     }
     return true;

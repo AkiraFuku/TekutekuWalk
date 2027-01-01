@@ -206,6 +206,10 @@
     <ClInclude Include="application\object\Enemy\TestEnemy.h" />
     <ClInclude Include="application\object\Robot\TestRobot.h" />
     <ClInclude Include="application\scene\GameScene.h" />
+    <ClInclude Include="application\common\ResourcePaths.h" />
+    <ClInclude Include="application\common\EngineIncludes.h" />
+    <ClInclude Include="application\Phase\GameScene\GamePhases.h" />
+    <ClInclude Include="application\UI\GameUIs.h" />
     <ClInclude Include="application\scene\TitleScene.h" />
     <ClInclude Include="application\scene\StageSelectScene.h" />
     <ClInclude Include="application\scene\CustomizeScene.h" />

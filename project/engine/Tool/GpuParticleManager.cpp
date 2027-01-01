@@ -1,5 +1,5 @@
 #include "GpuParticleManager.h"
-#include "JsonManager.h"
+#include "JsonConfigHelper.h"
 #include "SrvManager.h"
 #include "TextureManager.h"
 #include <numbers>
@@ -733,21 +733,6 @@ bool GpuParticleManager::LoadEffectsFromJson(const std::string& filePath) {
         return false;
     }
 
-    auto readVec2 = [](const JsonManager::json& j, const char* key, Vector2& out) {
-        if (j.contains(key) && j[key].is_array() && j[key].size() >= 2) {
-            out = { j[key][0].get<float>(), j[key][1].get<float>() };
-        }
-    };
-    auto readVec3 = [](const JsonManager::json& j, const char* key, Vector3& out) {
-        if (j.contains(key) && j[key].is_array() && j[key].size() >= 3) {
-            out = { j[key][0].get<float>(), j[key][1].get<float>(), j[key][2].get<float>() };
-        }
-    };
-    auto readVec4 = [](const JsonManager::json& j, const char* key, Vector4& out) {
-        if (j.contains(key) && j[key].is_array() && j[key].size() >= 4) {
-            out = { j[key][0].get<float>(), j[key][1].get<float>(), j[key][2].get<float>(), j[key][3].get<float>() };
-        }
-    };
     auto parseBlendMode = [](const std::string& s) {
         if (s == "Normal")   return BlendMode::Normal;
         if (s == "Subtract") return BlendMode::Subtract;
@@ -773,32 +758,32 @@ bool GpuParticleManager::LoadEffectsFromJson(const std::string& filePath) {
         if (item.contains("config") && item["config"].is_object()) {
             const auto& c = item["config"];
             cfg.count = std::clamp(c.value("count", cfg.count), 1u, kMaxParticles);
-            readVec3(c, "emitRangeMin", cfg.emitRangeMin);
-            readVec3(c, "emitRangeMax", cfg.emitRangeMax);
+            JsonConfigHelper::ReadVec3(c, "emitRangeMin", cfg.emitRangeMin);
+            JsonConfigHelper::ReadVec3(c, "emitRangeMax", cfg.emitRangeMax);
             cfg.lifeTimeMin = (std::max)(0.01f, c.value("lifeTimeMin", cfg.lifeTimeMin));
             cfg.lifeTimeMax = (std::max)(cfg.lifeTimeMin, c.value("lifeTimeMax", cfg.lifeTimeMax));
-            readVec3(c, "startScaleMin", cfg.startScaleMin);
-            readVec3(c, "startScaleMax", cfg.startScaleMax);
-            readVec3(c, "endScaleMin", cfg.endScaleMin);
-            readVec3(c, "endScaleMax", cfg.endScaleMax);
-            readVec3(c, "rotateMin", cfg.rotateMin);
-            readVec3(c, "rotateMax", cfg.rotateMax);
-            readVec3(c, "velocityMin", cfg.velocityMin);
-            readVec3(c, "velocityMax", cfg.velocityMax);
-            readVec4(c, "startColorMin", cfg.startColorMin);
-            readVec4(c, "startColorMax", cfg.startColorMax);
-            readVec4(c, "endColorMin", cfg.endColorMin);
-            readVec4(c, "endColorMax", cfg.endColorMax);
-            readVec3(c, "angularVelocityMin", cfg.angularVelocityMin);
-            readVec3(c, "angularVelocityMax", cfg.angularVelocityMax);
-            readVec2(c, "uvOffset", cfg.uvOffset);
-            readVec2(c, "uvScale", cfg.uvScale);
-            readVec2(c, "uvScrollSpeed", cfg.uvScrollSpeed);
-            cfg.uvTwist = c.value("uvTwist", cfg.uvTwist);
-            cfg.flipUvY = c.value("flipUvY", cfg.flipUvY);
-            cfg.useUvWrap = c.value("useUvWrap", cfg.useUvWrap);
+            JsonConfigHelper::ReadVec3(c, "startScaleMin", cfg.startScaleMin);
+            JsonConfigHelper::ReadVec3(c, "startScaleMax", cfg.startScaleMax);
+            JsonConfigHelper::ReadVec3(c, "endScaleMin", cfg.endScaleMin);
+            JsonConfigHelper::ReadVec3(c, "endScaleMax", cfg.endScaleMax);
+            JsonConfigHelper::ReadVec3(c, "rotateMin", cfg.rotateMin);
+            JsonConfigHelper::ReadVec3(c, "rotateMax", cfg.rotateMax);
+            JsonConfigHelper::ReadVec3(c, "velocityMin", cfg.velocityMin);
+            JsonConfigHelper::ReadVec3(c, "velocityMax", cfg.velocityMax);
+            JsonConfigHelper::ReadVec4(c, "startColorMin", cfg.startColorMin);
+            JsonConfigHelper::ReadVec4(c, "startColorMax", cfg.startColorMax);
+            JsonConfigHelper::ReadVec4(c, "endColorMin", cfg.endColorMin);
+            JsonConfigHelper::ReadVec4(c, "endColorMax", cfg.endColorMax);
+            JsonConfigHelper::ReadVec3(c, "angularVelocityMin", cfg.angularVelocityMin);
+            JsonConfigHelper::ReadVec3(c, "angularVelocityMax", cfg.angularVelocityMax);
+            JsonConfigHelper::ReadVec2(c, "uvOffset", cfg.uvOffset);
+            JsonConfigHelper::ReadVec2(c, "uvScale", cfg.uvScale);
+            JsonConfigHelper::ReadVec2(c, "uvScrollSpeed", cfg.uvScrollSpeed);
+            JsonConfigHelper::ReadValue(c, "uvTwist", cfg.uvTwist);
+            JsonConfigHelper::ReadValue(c, "flipUvY", cfg.flipUvY);
+            JsonConfigHelper::ReadValue(c, "useUvWrap", cfg.useUvWrap);
             cfg.drag = (std::max)(0.0f, c.value("drag", cfg.drag));
-            cfg.gravity = c.value("gravity", cfg.gravity);
+            JsonConfigHelper::ReadValue(c, "gravity", cfg.gravity);
         }
 
         RegisterEffectGroup(
