@@ -38,127 +38,73 @@ void Enemy::SetRobot(std::unique_ptr<Robot> robot) {
   robot_ = std::move(robot);
 }
 
+namespace {
+void BindEnemyConfig(JsonConfigHelper::JsonBinder &b, EnemyConfig &cfg) {
+  b.Section("paths", [&](auto &s) {
+    s.Field("modelDir", cfg.paths.modelDir);
+    s.Field("modelFile", cfg.paths.modelFile);
+    s.Field("texture", cfg.paths.texture);
+  });
+  b.Section("transform", [&](auto &s) {
+    s.Field("scale", cfg.transform.scale);
+    s.Field("rotate", cfg.transform.rotate);
+  });
+  b.Section("movement", [&](auto &s) {
+    s.Field("moveSpeed", cfg.movement.moveSpeed);
+    s.Field("gravity", cfg.movement.gravity);
+    s.Field("gravityScale", cfg.movement.gravityScale);
+    s.Field("turnCooldown", cfg.movement.turnCooldown);
+    s.Field("heightOffset", cfg.movement.heightOffset);
+  });
+  b.Section("combat", [&](auto &s) {
+    s.Field("maxHP", cfg.combat.maxHP);
+    s.Field("hitInvincibilityDuration", cfg.combat.hitInvincibilityDuration);
+    s.Field("knockbackDuration", cfg.combat.knockbackDuration);
+    s.Field("knockbackSpeed", cfg.combat.knockbackSpeed);
+    s.Field("knockbackJumpForce", cfg.combat.knockbackJumpForce);
+  });
+  b.Section("hitFeedback", [&](auto &s) {
+    s.Field("meleeHitStop", cfg.hitFeedback.meleeHitStop);
+    s.Field("meleeShakeDuration", cfg.hitFeedback.meleeShakeDuration);
+    s.Field("meleeShakeIntensity", cfg.hitFeedback.meleeShakeIntensity);
+    s.Field("meleeDamagePopup", cfg.hitFeedback.meleeDamagePopup);
+    s.Field("rocketPunchHitStop", cfg.hitFeedback.rocketPunchHitStop);
+    s.Field("rocketPunchShakeDuration", cfg.hitFeedback.rocketPunchShakeDuration);
+    s.Field("rocketPunchShakeIntensity", cfg.hitFeedback.rocketPunchShakeIntensity);
+    s.Field("defaultBulletDamage", cfg.hitFeedback.defaultBulletDamage);
+    s.Field("defaultBulletPopup", cfg.hitFeedback.defaultBulletPopup);
+    s.Field("popupOffsetY", cfg.hitFeedback.popupOffsetY);
+    s.Field("bulletKnockbackDuration", cfg.hitFeedback.bulletKnockbackDuration);
+    s.Field("bulletKnockbackTilt", cfg.hitFeedback.bulletKnockbackTilt);
+    s.Field("deadlyKnockbackTilt", cfg.hitFeedback.deadlyKnockbackTilt);
+    s.Field("deadlyFlashDuration", cfg.hitFeedback.deadlyFlashDuration);
+    s.Field("hitFlashDuration", cfg.hitFeedback.hitFlashDuration);
+    s.Field("flashInterval", cfg.hitFeedback.flashInterval);
+    s.Field("deathRollSpeed", cfg.hitFeedback.deathRollSpeed);
+    s.Field("knockbackTiltReturnSpeed", cfg.hitFeedback.knockbackTiltReturnSpeed);
+    s.Field("knockbackLandEndRatio", cfg.hitFeedback.knockbackLandEndRatio);
+    s.Field("stanDuration", cfg.hitFeedback.stanDuration);
+  });
+  b.Section("collider", [&](auto &s) {
+    s.Field("radius", cfg.collider.radius);
+  });
+}
+} // namespace
+
 void Enemy::LoadConfig(const std::string &filePath) {
   JsonConfigHelper::LoadConfig(
-      "EnemyConfig", filePath, "Enemy", [this](const JsonManager::json &j) {
-        JsonConfigHelper::ReadSection(j, "paths", [&](const JsonManager::json &jp) {
-          JsonConfigHelper::ReadValue(jp, "modelDir", config_.paths.modelDir);
-          JsonConfigHelper::ReadValue(jp, "modelFile", config_.paths.modelFile);
-          JsonConfigHelper::ReadValue(jp, "texture", config_.paths.texture);
-        });
-
-        JsonConfigHelper::ReadSection(j, "transform", [&](const JsonManager::json &jt) {
-          if (jt.contains("scale") && jt["scale"].is_array() &&
-              jt["scale"].size() >= 3) {
-            config_.transform.scale = {jt["scale"][0].get<float>(),
-                                       jt["scale"][1].get<float>(),
-                                       jt["scale"][2].get<float>()};
-          }
-          if (jt.contains("rotate") && jt["rotate"].is_array() &&
-              jt["rotate"].size() >= 3) {
-            config_.transform.rotate = {jt["rotate"][0].get<float>(),
-                                        jt["rotate"][1].get<float>(),
-                                        jt["rotate"][2].get<float>()};
-          }
-        });
-
-        JsonConfigHelper::ReadSection(j, "movement", [&](const JsonManager::json &jm) {
-          JsonConfigHelper::ReadValue(jm, "moveSpeed", config_.movement.moveSpeed);
-          JsonConfigHelper::ReadValue(jm, "gravity", config_.movement.gravity);
-          JsonConfigHelper::ReadValue(jm, "gravityScale", config_.movement.gravityScale);
-          JsonConfigHelper::ReadValue(jm, "turnCooldown", config_.movement.turnCooldown);
-          JsonConfigHelper::ReadValue(jm, "heightOffset", config_.movement.heightOffset);
-        });
-
-        JsonConfigHelper::ReadSection(j, "combat", [&](const JsonManager::json &jc) {
-          JsonConfigHelper::ReadValue(jc, "maxHP", config_.combat.maxHP);
-          JsonConfigHelper::ReadValue(jc, "hitInvincibilityDuration", config_.combat.hitInvincibilityDuration);
-          JsonConfigHelper::ReadValue(jc, "knockbackDuration", config_.combat.knockbackDuration);
-          JsonConfigHelper::ReadValue(jc, "knockbackSpeed", config_.combat.knockbackSpeed);
-          JsonConfigHelper::ReadValue(jc, "knockbackJumpForce", config_.combat.knockbackJumpForce);
-        });
-
-        JsonConfigHelper::ReadSection(j, "hitFeedback", [&](const JsonManager::json &jh) {
-          JsonConfigHelper::ReadValue(jh, "meleeHitStop", config_.hitFeedback.meleeHitStop);
-          JsonConfigHelper::ReadValue(jh, "meleeShakeDuration", config_.hitFeedback.meleeShakeDuration);
-          JsonConfigHelper::ReadValue(jh, "meleeShakeIntensity", config_.hitFeedback.meleeShakeIntensity);
-          JsonConfigHelper::ReadValue(jh, "meleeDamagePopup", config_.hitFeedback.meleeDamagePopup);
-          JsonConfigHelper::ReadValue(jh, "rocketPunchHitStop", config_.hitFeedback.rocketPunchHitStop);
-          JsonConfigHelper::ReadValue(jh, "rocketPunchShakeDuration", config_.hitFeedback.rocketPunchShakeDuration);
-          JsonConfigHelper::ReadValue(jh, "rocketPunchShakeIntensity", config_.hitFeedback.rocketPunchShakeIntensity);
-          JsonConfigHelper::ReadValue(jh, "defaultBulletDamage", config_.hitFeedback.defaultBulletDamage);
-          JsonConfigHelper::ReadValue(jh, "defaultBulletPopup", config_.hitFeedback.defaultBulletPopup);
-          JsonConfigHelper::ReadValue(jh, "popupOffsetY", config_.hitFeedback.popupOffsetY);
-          JsonConfigHelper::ReadValue(jh, "bulletKnockbackDuration", config_.hitFeedback.bulletKnockbackDuration);
-          JsonConfigHelper::ReadValue(jh, "bulletKnockbackTilt", config_.hitFeedback.bulletKnockbackTilt);
-          JsonConfigHelper::ReadValue(jh, "deadlyKnockbackTilt", config_.hitFeedback.deadlyKnockbackTilt);
-          JsonConfigHelper::ReadValue(jh, "deadlyFlashDuration", config_.hitFeedback.deadlyFlashDuration);
-          JsonConfigHelper::ReadValue(jh, "hitFlashDuration", config_.hitFeedback.hitFlashDuration);
-          JsonConfigHelper::ReadValue(jh, "flashInterval", config_.hitFeedback.flashInterval);
-          JsonConfigHelper::ReadValue(jh, "deathRollSpeed", config_.hitFeedback.deathRollSpeed);
-          JsonConfigHelper::ReadValue(jh, "knockbackTiltReturnSpeed", config_.hitFeedback.knockbackTiltReturnSpeed);
-          JsonConfigHelper::ReadValue(jh, "knockbackLandEndRatio", config_.hitFeedback.knockbackLandEndRatio);
-          JsonConfigHelper::ReadValue(jh, "stanDuration", config_.hitFeedback.stanDuration);
-        });
-
-        JsonConfigHelper::ReadSection(j, "collider", [&](const JsonManager::json &jc) {
-          JsonConfigHelper::ReadValue(jc, "radius", config_.collider.radius);
-        });
+      "EnemyConfig", filePath, "Enemy", [this](const JsonManager::json &src) {
+        JsonManager::json copy = src;
+        JsonConfigHelper::JsonBinder binder(copy, JsonConfigHelper::JsonBinder::Mode::Load);
+        BindEnemyConfig(binder, config_);
       });
 }
 
 void Enemy::SaveConfig(const std::string &filePath) {
-  nlohmann::json j;
-
-  j["paths"] = {{"modelDir", config_.paths.modelDir},
-                {"modelFile", config_.paths.modelFile},
-                {"texture", config_.paths.texture}};
-
-  j["transform"] = {{"scale",
-                     {config_.transform.scale.x, config_.transform.scale.y,
-                      config_.transform.scale.z}},
-                    {"rotate",
-                     {config_.transform.rotate.x, config_.transform.rotate.y,
-                      config_.transform.rotate.z}}};
-
-  j["movement"] = {{"moveSpeed", config_.movement.moveSpeed},
-                   {"gravity", config_.movement.gravity},
-                   {"gravityScale", config_.movement.gravityScale},
-                   {"turnCooldown", config_.movement.turnCooldown},
-                   {"heightOffset", config_.movement.heightOffset}};
-
-  j["combat"] = {
-      {"maxHP", config_.combat.maxHP},
-      {"hitInvincibilityDuration", config_.combat.hitInvincibilityDuration},
-      {"knockbackDuration", config_.combat.knockbackDuration},
-      {"knockbackSpeed", config_.combat.knockbackSpeed},
-      {"knockbackJumpForce", config_.combat.knockbackJumpForce}};
-
-  j["hitFeedback"] = {
-      {"meleeHitStop", config_.hitFeedback.meleeHitStop},
-      {"meleeShakeDuration", config_.hitFeedback.meleeShakeDuration},
-      {"meleeShakeIntensity", config_.hitFeedback.meleeShakeIntensity},
-      {"meleeDamagePopup", config_.hitFeedback.meleeDamagePopup},
-      {"rocketPunchHitStop", config_.hitFeedback.rocketPunchHitStop},
-      {"rocketPunchShakeDuration", config_.hitFeedback.rocketPunchShakeDuration},
-      {"rocketPunchShakeIntensity", config_.hitFeedback.rocketPunchShakeIntensity},
-      {"defaultBulletDamage", config_.hitFeedback.defaultBulletDamage},
-      {"defaultBulletPopup", config_.hitFeedback.defaultBulletPopup},
-      {"popupOffsetY", config_.hitFeedback.popupOffsetY},
-      {"bulletKnockbackDuration", config_.hitFeedback.bulletKnockbackDuration},
-      {"bulletKnockbackTilt", config_.hitFeedback.bulletKnockbackTilt},
-      {"deadlyKnockbackTilt", config_.hitFeedback.deadlyKnockbackTilt},
-      {"deadlyFlashDuration", config_.hitFeedback.deadlyFlashDuration},
-      {"hitFlashDuration", config_.hitFeedback.hitFlashDuration},
-      {"flashInterval", config_.hitFeedback.flashInterval},
-      {"deathRollSpeed", config_.hitFeedback.deathRollSpeed},
-      {"knockbackTiltReturnSpeed", config_.hitFeedback.knockbackTiltReturnSpeed},
-      {"knockbackLandEndRatio", config_.hitFeedback.knockbackLandEndRatio},
-      {"stanDuration", config_.hitFeedback.stanDuration}};
-
-  j["collider"] = {{"radius", config_.collider.radius}};
-
-  JsonManager::GetInstance()->Save(filePath, j);
+  JsonConfigHelper::SaveConfig(filePath, "Enemy", [this](JsonManager::json &j) {
+    JsonConfigHelper::JsonBinder binder(j, JsonConfigHelper::JsonBinder::Mode::Save);
+    BindEnemyConfig(binder, config_);
+  });
 }
 
 void Enemy::ApplyColliderConfig() {
@@ -280,133 +226,6 @@ void Enemy::UpdateTransform() {
   if (auto *col = GetCollider()) {
     col->Update();
   }
-}
-
-void Enemy::ImGuiDrawDebugInfo() {
-#ifdef USE_IMGUI
-  std::string enemyId = std::format("Enemy_{:x}", reinterpret_cast<uintptr_t>(this));
-  std::string enemyLabel = std::format("Enemy ({})", behaviorHolder_ ? behaviorHolder_.GetName() : "Normal");
-  EditorManager::GetInstance()->RegisterInspectorItem(enemyId, enemyLabel, "Enemies", [this]() {
-    // 敵の基本情報 & Transform編集
-    if (object_) {
-      if (ImGui::CollapsingHeader("Transform (時間停止中も編集可)", ImGuiTreeNodeFlags_DefaultOpen)) {
-        Vector3 pos = object_->GetTranslate();
-        Vector3 rot = object_->GetRotate();
-        Vector3 scl = object_->GetScale();
-        bool changed = false;
-        if (ImGui::DragFloat3("Translate", &pos.x, 0.05f)) {
-          object_->SetTranslate(pos);
-          worldY_ = pos.y;
-          changed = true;
-        }
-        if (ImGui::DragFloat3("Rotate", &rot.x, 0.02f)) {
-          object_->SetRotate(rot);
-          changed = true;
-        }
-        if (ImGui::DragFloat3("Scale", &scl.x, 0.02f)) {
-          object_->SetScale(scl);
-          changed = true;
-        }
-        if (changed) {
-          object_->Update();
-        }
-      }
-    }
-
-    // レールの進捗
-    if (railMover_) {
-      ImGui::Text("Rail Progress: %.2f", railMover_->GetProgress());
-      Vector3 dir = railMover_->GetCurrentDirection();
-      ImGui::Text("Direction: (%.2f, %.2f, %.2f)", dir.x, dir.y, dir.z);
-    }
-
-    ImGui::Separator();
-    ImGui::Text("--- Config File Actions ---");
-    if (ImGui::Button("Save Enemy Config to JSON")) {
-      SaveConfig();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Reload from JSON")) {
-      LoadConfig();
-      ApplyColliderConfig();
-    }
-
-    ImGui::Separator();
-    ImGui::Text("--- Movement Parameters ---");
-    if (ImGui::SliderFloat("Move Speed", &config_.movement.moveSpeed, 0.5f, 30.0f,
-                           "%.1f m/s")) {
-      moveSpeed_ = config_.movement.moveSpeed;
-    }
-    ImGui::SliderFloat("Gravity", &config_.movement.gravity, -120.0f, -10.0f,
-                       "%.1f");
-    ImGui::SliderFloat("Gravity Scale", &config_.movement.gravityScale, 0.1f,
-                       5.0f, "%.2f");
-    ImGui::SliderFloat("Turn Cooldown", &config_.movement.turnCooldown, 0.05f,
-                       2.0f, "%.2f s");
-    ImGui::SliderFloat("Height Offset", &config_.movement.heightOffset, -0.5f,
-                       2.0f, "%.2f m");
-
-    ImGui::Separator();
-    ImGui::Text("--- Combat Parameters ---");
-    ImGui::SliderInt("Max HP (Bullets to Kill)", &config_.combat.maxHP, 1, 20);
-    ImGui::SliderFloat("Invincibility Duration",
-                       &config_.combat.hitInvincibilityDuration, 0.1f, 3.0f,
-                       "%.2f s");
-    ImGui::SliderFloat("Knockback Duration", &config_.combat.knockbackDuration,
-                       0.1f, 2.0f, "%.2f s");
-    ImGui::SliderFloat("Knockback Speed", &config_.combat.knockbackSpeed, 1.0f,
-                       25.0f, "%.1f m/s");
-    ImGui::SliderFloat("Knockback Jump Force", &config_.combat.knockbackJumpForce,
-                       1.0f, 30.0f, "%.1f");
-
-    ImGui::Separator();
-    ImGui::Text("--- Collider Parameters ---");
-    if (ImGui::SliderFloat("Collider Radius", &config_.collider.radius, 0.1f,
-                           3.0f, "%.2f m")) {
-      ApplyColliderConfig();
-    }
-
-    ImGui::Separator();
-    ImGui::Text("--- Enemy States ---");
-
-    // 敵の状態表示
-    if (stateHolder_) {
-      ImGui::TextColored(ImVec4(0.0f, 1.0f, 1.0f, 1.0f), "State: %s",
-                         stateHolder_.GetName());
-    } else {
-      ImGui::Text("State: None");
-    }
-
-    // 敵の行動表示
-    if (behaviorHolder_) {
-      ImGui::TextColored(ImVec4(1.0f, 1.0f, 0.0f, 1.0f), "Behavior: %s",
-                         behaviorHolder_.GetName());
-    } else {
-      ImGui::Text("Behavior: None");
-    }
-
-    ImGui::Separator();
-
-    // 物理情報
-    ImGui::Text("IsGrounded: %s", isGrounded_ ? "True" : "False");
-    ImGui::Text("WorldY: %.2f", worldY_);
-    ImGui::Text("Velocity: (%.2f, %.2f, %.2f)", velocity_.x, velocity_.y,
-                velocity_.z);
-
-    ImGui::Separator();
-    if (isDamaged_) {
-      ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.0f, 1.0f),
-                         "Status: CoolDown (Hit!)");
-    } else {
-      ImGui::Text("Status: Ready");
-    }
-    ImGui::ProgressBar(hitInvincibilityTimer_ /
-                           config_.combat.hitInvincibilityDuration,
-                       ImVec2(0, 0), "CD Timer");
-  },
-  [this]() { return object_ ? object_->IsVisible() : true; },
-  [this](bool v) { if (object_) object_->SetVisible(v); });
-#endif // USE_IMGUI
 }
 
 void Enemy::Draw() {

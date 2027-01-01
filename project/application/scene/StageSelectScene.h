@@ -66,6 +66,7 @@ private:
     bool ValidateStageItem(const SelectItem& item, std::string& outReason) const;
     void ValidateSelectableItems();
     bool CanSelectItem(int index) const;
+    void RegisterDebugUI();
 
     // 選択項目リスト
     std::vector<SelectItem> itemList_;

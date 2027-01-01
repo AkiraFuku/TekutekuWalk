@@ -1,4 +1,5 @@
 #include "Projectile.h"
+#include "application/common/ResourcePaths.h"
 #include "Enemy.h"
 #include "GameScene.h"
 #include "RailMover.h"
@@ -50,41 +51,27 @@ Vector3 RotateVectorAroundAxis(const Vector3& v, const Vector3& unitAxis, float 
 } // namespace
 
 
-void Projectile::LoadGlobalConfig(const std::string& filePath) {
-    JsonConfigHelper::LoadConfig("GameObjectsConfig", filePath, "Projectile", [](const nlohmann::json& root) {
-        if (!root.contains("projectile")) return;
+namespace {
+void BindProjectileConfig(JsonConfigHelper::JsonBinder& b, Projectile::ProjectileConfig& cfg) {
+    b.Field("modelPath", cfg.modelPath);
+    b.Field("scale", cfg.scale);
+    b.Field("radius", cfg.radius);
+    b.Field("lifeTimer", cfg.lifeTimer);
+    b.Field("gravity", cfg.gravity);
+    b.Field("drag", cfg.drag);
+}
+} // namespace
 
-        const auto& j = root["projectile"];
-        sConfig.modelPath = j.value("modelPath", sConfig.modelPath);
-        if (j.contains("scale") && j["scale"].is_array() && j["scale"].size() >= 3) {
-            sConfig.scale.x = j["scale"][0].get<float>();
-            sConfig.scale.y = j["scale"][1].get<float>();
-            sConfig.scale.z = j["scale"][2].get<float>();
-        }
-        sConfig.radius = j.value("radius", sConfig.radius);
-        sConfig.lifeTimer = j.value("lifeTimer", sConfig.lifeTimer);
-        sConfig.gravity = j.value("gravity", sConfig.gravity);
-        sConfig.drag = j.value("drag", sConfig.drag);
+void Projectile::LoadGlobalConfig(const std::string& filePath) {
+    JsonConfigHelper::LoadSectionWithBinder("GameObjectsConfig", filePath, "projectile", [](auto& b) {
+        BindProjectileConfig(b, sConfig);
     });
 }
 
 void Projectile::SaveGlobalConfig(const std::string& filePath) {
-    auto jsonMgr = JsonManager::GetInstance();
-    nlohmann::json root;
-    if (jsonMgr->Load("GameObjectsConfig", filePath)) {
-        root = jsonMgr->Get("GameObjectsConfig");
-    }
-
-    root["projectile"] = {
-        {"modelPath", sConfig.modelPath},
-        {"scale", {sConfig.scale.x, sConfig.scale.y, sConfig.scale.z}},
-        {"radius", sConfig.radius},
-        {"lifeTimer", sConfig.lifeTimer},
-        {"gravity", sConfig.gravity},
-        {"drag", sConfig.drag}
-    };
-
-    jsonMgr->Save(filePath, root);
+    JsonConfigHelper::SaveSectionWithBinder("GameObjectsConfig", filePath, "projectile", [](auto& b) {
+        BindProjectileConfig(b, sConfig);
+    });
 }
 
 void Projectile::ImGuiDrawDebugInfo() {
@@ -170,7 +157,7 @@ void Projectile::Initialize(const RailPath* path, const ProjectileSpawnParam& pa
         (param.useCustomParams && !param.modelPath.empty()) ? param.modelPath : sConfig.modelPath;
     object_->SetModel(modelToUse);
     if (isRocketPunch_) {
-        object_->SetTexture("resources/textures/common/white.png");
+        object_->SetTexture(ResourcePaths::kTexWhite);
         object_->SetEnableLighting(true);
     }
     object_->SetScale(baseScale_);

@@ -4,7 +4,7 @@
 #include "PrimitiveDrawer.h"
 #include "Collider.h"
 #include "Camera.h"
-#include "JsonManager.h"
+#include "JsonConfigHelper.h"
 #include "Logger.h"
 #include <cmath>
 
@@ -16,40 +16,27 @@
 using namespace F9Engine;
 
 
-void Coin::LoadGlobalConfig(const std::string& filePath) {
-    auto jsonMgr = JsonManager::GetInstance();
-    if (!jsonMgr->Load("GameObjectsConfig", filePath)) {
-        return;
-    }
-    const auto& root = jsonMgr->Get("GameObjectsConfig");
-    if (!root.contains("coin")) return;
+namespace {
+void BindCoinConfig(JsonConfigHelper::JsonBinder& b, Coin::CoinConfig& cfg) {
+    b.Field("scoreValue", cfg.scoreValue);
+    b.Field("radius", cfg.radius);
+    b.Field("rotateSpeed", cfg.rotateSpeed);
+    b.Field("bobbingSpeed", cfg.bobbingSpeed);
+    b.Field("bobbingHeight", cfg.bobbingHeight);
+    b.Field("collectAnimDuration", cfg.collectAnimDuration);
+}
+} // namespace
 
-    const auto& j = root["coin"];
-    sConfig.scoreValue = j.value("scoreValue", sConfig.scoreValue);
-    sConfig.radius = j.value("radius", sConfig.radius);
-    sConfig.rotateSpeed = j.value("rotateSpeed", sConfig.rotateSpeed);
-    sConfig.bobbingSpeed = j.value("bobbingSpeed", sConfig.bobbingSpeed);
-    sConfig.bobbingHeight = j.value("bobbingHeight", sConfig.bobbingHeight);
-    sConfig.collectAnimDuration = j.value("collectAnimDuration", sConfig.collectAnimDuration);
+void Coin::LoadGlobalConfig(const std::string& filePath) {
+    JsonConfigHelper::LoadSectionWithBinder("GameObjectsConfig", filePath, "coin", [](auto& b) {
+        BindCoinConfig(b, sConfig);
+    });
 }
 
 void Coin::SaveGlobalConfig(const std::string& filePath) {
-    auto jsonMgr = JsonManager::GetInstance();
-    nlohmann::json root;
-    if (jsonMgr->Load("GameObjectsConfig", filePath)) {
-        root = jsonMgr->Get("GameObjectsConfig");
-    }
-
-    root["coin"] = {
-        {"scoreValue", sConfig.scoreValue},
-        {"radius", sConfig.radius},
-        {"rotateSpeed", sConfig.rotateSpeed},
-        {"bobbingSpeed", sConfig.bobbingSpeed},
-        {"bobbingHeight", sConfig.bobbingHeight},
-        {"collectAnimDuration", sConfig.collectAnimDuration}
-    };
-
-    jsonMgr->Save(filePath, root);
+    JsonConfigHelper::SaveSectionWithBinder("GameObjectsConfig", filePath, "coin", [](auto& b) {
+        BindCoinConfig(b, sConfig);
+    });
 }
 
 void Coin::ImGuiDrawDebugInfo() {

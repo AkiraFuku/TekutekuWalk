@@ -1,6 +1,7 @@
 #include "MeleeEnemy.h"
+#include "application/common/ResourcePaths.h"
 #include "Collider.h"
-#include "JsonManager.h"
+#include "JsonConfigHelper.h"
 #include "MathFunction.h"
 #include "ModelManager.h"
 #include "Player.h"
@@ -38,66 +39,39 @@ Vector3 GetHorizontalForwardDir(const Enemy* enemy) {
 }
 } // namespace
 
-void MeleeEnemy::LoadGlobalConfig(const std::string& filePath) {
-    auto jsonMgr = JsonManager::GetInstance();
-    if (!jsonMgr->Load("EnemyTypesConfig", filePath)) {
-        return;
-    }
-    const auto& root = jsonMgr->Get("EnemyTypesConfig");
-    if (!root.contains("melee")) {
-        return;
-    }
+namespace {
+void BindMeleeConfig(JsonConfigHelper::JsonBinder& b, MeleeEnemy::MeleeConfig& cfg) {
+    b.Field("texture", cfg.texture);
+    b.Field("patrolSpeed", cfg.patrolSpeed);
+    b.Field("ledgeCheckForward", cfg.ledgeCheckForward);
+    b.Field("ledgeDropThreshold", cfg.ledgeDropThreshold);
+    b.Field("detectRadius", cfg.detectRadius);
+    b.Field("telegraphDuration", cfg.telegraphDuration);
+    b.Field("attackDuration", cfg.attackDuration);
+    b.Field("recoveryDuration", cfg.recoveryDuration);
+    b.Field("attackCooldown", cfg.attackCooldown);
+    b.Field("initialCooldown", cfg.initialCooldown);
+    b.Field("ledgeTurnCooldown", cfg.ledgeTurnCooldown);
+    b.Field("lungeSpeed", cfg.lungeSpeed);
+    b.Field("punchReach", cfg.punchReach);
+    b.Field("attackHitOffset", cfg.attackHitOffset);
+    b.Field("attackHitHeightOffset", cfg.attackHitHeightOffset);
+    b.Field("attackHitRadius", cfg.attackHitRadius);
+    b.Field("shakePosAmplitude", cfg.shakePosAmplitude);
+    b.Field("shakeFrequency", cfg.shakeFrequency);
+}
+} // namespace
 
-    const auto& j = root["melee"];
-    sConfig.texture = j.value("texture", sConfig.texture);
-    sConfig.patrolSpeed = j.value("patrolSpeed", sConfig.patrolSpeed);
-    sConfig.ledgeCheckForward = j.value("ledgeCheckForward", sConfig.ledgeCheckForward);
-    sConfig.ledgeDropThreshold = j.value("ledgeDropThreshold", sConfig.ledgeDropThreshold);
-    sConfig.detectRadius = j.value("detectRadius", sConfig.detectRadius);
-    sConfig.telegraphDuration = j.value("telegraphDuration", sConfig.telegraphDuration);
-    sConfig.attackDuration = j.value("attackDuration", sConfig.attackDuration);
-    sConfig.recoveryDuration = j.value("recoveryDuration", sConfig.recoveryDuration);
-    sConfig.attackCooldown = j.value("attackCooldown", sConfig.attackCooldown);
-    sConfig.initialCooldown = j.value("initialCooldown", sConfig.initialCooldown);
-    sConfig.ledgeTurnCooldown = j.value("ledgeTurnCooldown", sConfig.ledgeTurnCooldown);
-    sConfig.lungeSpeed = j.value("lungeSpeed", sConfig.lungeSpeed);
-    sConfig.punchReach = j.value("punchReach", sConfig.punchReach);
-    sConfig.attackHitOffset = j.value("attackHitOffset", sConfig.attackHitOffset);
-    sConfig.attackHitHeightOffset = j.value("attackHitHeightOffset", sConfig.attackHitHeightOffset);
-    sConfig.attackHitRadius = j.value("attackHitRadius", sConfig.attackHitRadius);
-    sConfig.shakePosAmplitude = j.value("shakePosAmplitude", sConfig.shakePosAmplitude);
-    sConfig.shakeFrequency = j.value("shakeFrequency", sConfig.shakeFrequency);
+void MeleeEnemy::LoadGlobalConfig(const std::string& filePath) {
+    JsonConfigHelper::LoadSectionWithBinder("EnemyTypesConfig", filePath, "melee", [](auto& b) {
+        BindMeleeConfig(b, sConfig);
+    });
 }
 
 void MeleeEnemy::SaveGlobalConfig(const std::string& filePath) {
-    auto jsonMgr = JsonManager::GetInstance();
-    nlohmann::json root;
-    if (jsonMgr->Load("EnemyTypesConfig", filePath)) {
-        root = jsonMgr->Get("EnemyTypesConfig");
-    }
-
-    root["melee"] = {
-        {"texture", sConfig.texture},
-        {"patrolSpeed", sConfig.patrolSpeed},
-        {"ledgeCheckForward", sConfig.ledgeCheckForward},
-        {"ledgeDropThreshold", sConfig.ledgeDropThreshold},
-        {"detectRadius", sConfig.detectRadius},
-        {"telegraphDuration", sConfig.telegraphDuration},
-        {"attackDuration", sConfig.attackDuration},
-        {"recoveryDuration", sConfig.recoveryDuration},
-        {"attackCooldown", sConfig.attackCooldown},
-        {"initialCooldown", sConfig.initialCooldown},
-        {"ledgeTurnCooldown", sConfig.ledgeTurnCooldown},
-        {"lungeSpeed", sConfig.lungeSpeed},
-        {"punchReach", sConfig.punchReach},
-        {"attackHitOffset", sConfig.attackHitOffset},
-        {"attackHitHeightOffset", sConfig.attackHitHeightOffset},
-        {"attackHitRadius", sConfig.attackHitRadius},
-        {"shakePosAmplitude", sConfig.shakePosAmplitude},
-        {"shakeFrequency", sConfig.shakeFrequency}
-    };
-
-    jsonMgr->Save(filePath, root);
+    JsonConfigHelper::SaveSectionWithBinder("EnemyTypesConfig", filePath, "melee", [](auto& b) {
+        BindMeleeConfig(b, sConfig);
+    });
 }
 
 MeleeEnemy::MeleeEnemy() = default;
@@ -128,7 +102,7 @@ void MeleeEnemy::InitializeFistParts() {
         auto part = std::make_unique<Object3d>();
         part->Initialize();
         part->SetModel(kMeleeFistBoxModel);
-        part->SetTexture("resources/textures/common/white.png");
+        part->SetTexture(ResourcePaths::kTexWhite);
         part->SetEnableLighting(true);
         part->SetScale(scale);
         part->SetModelColor(color);

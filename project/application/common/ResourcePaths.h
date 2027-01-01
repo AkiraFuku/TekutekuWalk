@@ -25,8 +25,10 @@ inline constexpr const char* kConfigStageGeneration    = "resources/config/stage
 inline constexpr const char* kConfigStageList          = "resources/config/stage_list.json";
 inline constexpr const char* kConfigTutorial           = "resources/config/tutorial.json";
 inline constexpr const char* kConfigGameScene          = "resources/config/scenes/GameScene.json";
+inline constexpr const char* kConfigStageSelectScene   = "resources/config/scenes/StageSelectScene.json";
 
 // ── Stage Maps ──
+inline constexpr const char* kStageMapsDir             = "resources/stages/maps";
 inline constexpr const char* kStageMap1                = "resources/stages/maps/stage1.json";
 inline constexpr const char* kStageMap2                = "resources/stages/maps/stage2.json";
 inline constexpr const char* kStageMapTest             = "resources/stages/maps/test_stage.json";
@@ -37,16 +39,29 @@ inline constexpr const char* kStageMapDocBoss          = "resources/stages/maps/
 inline constexpr const char* kAudioBgmLoop             = "resources/audio/BGM/bgm_Loop.mp3";
 
 // ── Textures ──
+inline constexpr const char* kTexWhite                 = "resources/textures/common/white.png";
+inline constexpr const char* kTexYellow                = "resources/textures/common/Yellow.png";
 inline constexpr const char* kTexGrass                 = "resources/textures/common/grass.png";
 inline constexpr const char* kTexGradationLine         = "resources/textures/effects/gradationLine.png";
 inline constexpr const char* kTexEffect                = "resources/textures/effects/Efect.png";
 inline constexpr const char* kTexCircleShadow          = "resources/textures/props/circle_shadow.png";
 inline constexpr const char* kTexSkybox                = "resources/textures/skybox/output_skybox.dds";
+inline constexpr const char* kTexStageSelectBg         = "resources/stages/maps/863603.png";
+inline constexpr const char* kTexPlayer                = "resources/models/player/player.png";
+inline constexpr const char* kTexGarage                = "resources/models/garage/garage.png";
+
+// ── UI ──
+inline constexpr const char* kUiStageSelectDir            = "resources/ui/stage_select/";
+inline constexpr const char* kUiStageSelectCustomize      = "resources/ui/stage_select/Customize.png";
+inline constexpr const char* kUiStageSelectTelopCustomize = "resources/ui/stage_select/telop_customize.png";
+inline constexpr const char* kUiStageSelectBack           = "resources/ui/stage_select/Back.png";
 
 // ── Models ──
 inline constexpr const char* kModelDirPlayer           = "resources/models/player";
 inline constexpr const char* kModelPlayer              = "player.obj";
 inline constexpr const char* kModelPlayerCursor        = "playerCursor.obj";
+inline constexpr const char* kModelDirGarage           = "resources/models/garage/";
+inline constexpr const char* kModelGarage              = "garage.obj";
 
 // ── Stage Helpers ──
 inline bool IsBossStagePath(std::string_view path) {

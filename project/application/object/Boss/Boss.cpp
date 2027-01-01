@@ -1,10 +1,11 @@
 #include "Boss.h"
+#include "application/common/ResourcePaths.h"
 #include "Camera.h"
 #include "Collider.h"
 #include "EditorManager.h"
 #include "GameScene.h"
 #include "GpuParticleManager.h"
-#include "JsonManager.h"
+#include "JsonConfigHelper.h"
 #include "ModelManager.h"
 #include "Player.h"
 #include "RailPath.h"
@@ -134,7 +135,7 @@ void Boss::Initialize(GameScene* gameScene, Camera* camera) {
     bodyObject_ = std::make_unique<Object3d>();
     bodyObject_->Initialize();
     bodyObject_->SetModel("BossBody");
-    bodyObject_->SetTexture("resources/textures/common/white.png");
+    bodyObject_->SetTexture(ResourcePaths::kTexWhite);
     bodyObject_->SetEnableLighting(true);
     bodyObject_->SetModelColor(bodyColor_);
     bodyObject_->SetScale(bodyScale_);
@@ -715,162 +716,91 @@ void Boss::LoadConfig(const std::string& filePath) {
     if (!jsonMgr || !jsonMgr->Load("BossConfig", filePath)) {
         return;
     }
-    const auto& root = jsonMgr->Get("BossConfig");
-
-    if (root.contains("body")) {
-        const auto& b = root["body"];
-        centerPosition_.y = b.value("centerY", centerPosition_.y);
-        if (b.contains("scale") && b["scale"].is_array() && b["scale"].size() >= 3) {
-            bodyScale_ = { b["scale"][0].get<float>(), b["scale"][1].get<float>(), b["scale"][2].get<float>() };
-        }
-        bodyRadius_ = b.value("radius", bodyRadius_);
-        turnSpeed_ = b.value("turnSpeed", turnSpeed_);
-        weakOffsetDist_ = b.value("weakOffsetDist", weakOffsetDist_);
-        weakRadius_ = b.value("weakRadius", weakRadius_);
-    }
-    if (root.contains("approach")) {
-        const auto& a = root["approach"];
-        approachSpeed_ = a.value("speed", approachSpeed_);
-        retreatSpeed_ = a.value("retreatSpeed", retreatSpeed_);
-        approachOffsetDist_ = a.value("offsetDist", approachOffsetDist_);
-        railBodyY_ = a.value("railBodyY", railBodyY_);
-        railWeakY_ = a.value("railWeakY", railWeakY_);
-    }
-    if (root.contains("hand")) {
-        const auto& h = root["hand"];
-        handHeightY_ = h.value("heightY", handHeightY_);
-        handRadius_ = h.value("radius", handRadius_);
-        leftHandRailRatio_ = h.value("leftInitRailRatio", leftHandRailRatio_);
-        rightHandRailRatio_ = h.value("rightInitRailRatio", rightHandRailRatio_);
-    }
-    if (root.contains("defeat")) {
-        const auto& d = root["defeat"];
-        maxHP_ = (std::max)(1, d.value("maxHP", maxHP_));
-        defeatPreDelay_ = d.value("preDelay", defeatPreDelay_);
-        defeatDuration_ = d.value("duration", defeatDuration_);
-    }
+    JsonManager::json root = jsonMgr->Get("BossConfig");
+    JsonConfigHelper::JsonBinder b(root, JsonConfigHelper::JsonBinder::Mode::Load);
+    b.Section("body", [&](auto& s) {
+        s.Field("centerY", centerPosition_.y);
+        s.Field("scale", bodyScale_);
+        s.Field("radius", bodyRadius_);
+        s.Field("turnSpeed", turnSpeed_);
+        s.Field("weakOffsetDist", weakOffsetDist_);
+        s.Field("weakRadius", weakRadius_);
+    });
+    b.Section("approach", [&](auto& s) {
+        s.Field("speed", approachSpeed_);
+        s.Field("retreatSpeed", retreatSpeed_);
+        s.Field("offsetDist", approachOffsetDist_);
+        s.Field("railBodyY", railBodyY_);
+        s.Field("railWeakY", railWeakY_);
+    });
+    b.Section("hand", [&](auto& s) {
+        s.Field("heightY", handHeightY_);
+        s.Field("radius", handRadius_);
+        s.Field("leftInitRailRatio", leftHandRailRatio_);
+        s.Field("rightInitRailRatio", rightHandRailRatio_);
+    });
+    b.Section("defeat", [&](auto& s) {
+        s.Field("maxHP", maxHP_);
+        s.Field("preDelay", defeatPreDelay_);
+        s.Field("duration", defeatDuration_);
+    });
+    maxHP_ = (std::max)(1, maxHP_);
     if (root.contains("phases") && root["phases"].is_array()) {
-        const auto& arr = root["phases"];
+        auto& arr = root["phases"];
         for (size_t i = 0; i < phaseTable_.size() && i < arr.size(); ++i) {
-            phaseTable_[i].handOrbitSpeed = arr[i].value("handOrbitSpeed", phaseTable_[i].handOrbitSpeed);
-            phaseTable_[i].handStunHP = arr[i].value("handStunHP", phaseTable_[i].handStunHP);
-            phaseTable_[i].spawnInterval = arr[i].value("spawnInterval", phaseTable_[i].spawnInterval);
-            phaseTable_[i].maxMinions = arr[i].value("maxMinions", phaseTable_[i].maxMinions);
+            JsonConfigHelper::JsonBinder pb(arr[i], JsonConfigHelper::JsonBinder::Mode::Load);
+            pb.Field("handOrbitSpeed", phaseTable_[i].handOrbitSpeed);
+            pb.Field("handStunHP", phaseTable_[i].handStunHP);
+            pb.Field("spawnInterval", phaseTable_[i].spawnInterval);
+            pb.Field("maxMinions", phaseTable_[i].maxMinions);
         }
     }
 }
 
 void Boss::SaveConfig(const std::string& filePath) {
-    nlohmann::json root;
-    root["body"] = {
-        { "centerY", centerPosition_.y },
-        { "scale", { bodyScale_.x, bodyScale_.y, bodyScale_.z } },
-        { "radius", bodyRadius_ },
-        { "turnSpeed", turnSpeed_ },
-        { "weakOffsetDist", weakOffsetDist_ },
-        { "weakRadius", weakRadius_ }
-    };
-    root["approach"] = {
-        { "speed", approachSpeed_ },
-        { "retreatSpeed", retreatSpeed_ },
-        { "offsetDist", approachOffsetDist_ },
-        { "railBodyY", railBodyY_ },
-        { "railWeakY", railWeakY_ }
-    };
-    root["hand"] = {
-        { "heightY", handHeightY_ },
-        { "radius", handRadius_ },
-        { "leftInitRailRatio", leftHandRailRatio_ },
-        { "rightInitRailRatio", rightHandRailRatio_ }
-    };
-    root["defeat"] = {
-        { "maxHP", maxHP_ },
-        { "preDelay", defeatPreDelay_ },
-        { "duration", defeatDuration_ }
-    };
-    nlohmann::json phasesJson = nlohmann::json::array();
+    JsonManager::json root = JsonManager::json::object();
+    JsonConfigHelper::JsonBinder b(root, JsonConfigHelper::JsonBinder::Mode::Save);
+    b.Section("body", [&](auto& s) {
+        s.Field("centerY", centerPosition_.y);
+        s.Field("scale", bodyScale_);
+        s.Field("radius", bodyRadius_);
+        s.Field("turnSpeed", turnSpeed_);
+        s.Field("weakOffsetDist", weakOffsetDist_);
+        s.Field("weakRadius", weakRadius_);
+    });
+    b.Section("approach", [&](auto& s) {
+        s.Field("speed", approachSpeed_);
+        s.Field("retreatSpeed", retreatSpeed_);
+        s.Field("offsetDist", approachOffsetDist_);
+        s.Field("railBodyY", railBodyY_);
+        s.Field("railWeakY", railWeakY_);
+    });
+    b.Section("hand", [&](auto& s) {
+        s.Field("heightY", handHeightY_);
+        s.Field("radius", handRadius_);
+        s.Field("leftInitRailRatio", leftHandRailRatio_);
+        s.Field("rightInitRailRatio", rightHandRailRatio_);
+    });
+    b.Section("defeat", [&](auto& s) {
+        s.Field("maxHP", maxHP_);
+        s.Field("preDelay", defeatPreDelay_);
+        s.Field("duration", defeatDuration_);
+    });
+    JsonManager::json phasesJson = JsonManager::json::array();
     for (size_t i = 0; i < phaseTable_.size(); ++i) {
-        phasesJson.push_back({
-            { "handOrbitSpeed", phaseTable_[i].handOrbitSpeed },
-            { "handStunHP", phaseTable_[i].handStunHP },
-            { "spawnInterval", phaseTable_[i].spawnInterval },
-            { "maxMinions", phaseTable_[i].maxMinions }
-        });
+        JsonManager::json elem = JsonManager::json::object();
+        JsonConfigHelper::JsonBinder pb(elem, JsonConfigHelper::JsonBinder::Mode::Save);
+        pb.Field("handOrbitSpeed", phaseTable_[i].handOrbitSpeed);
+        pb.Field("handStunHP", phaseTable_[i].handStunHP);
+        pb.Field("spawnInterval", phaseTable_[i].spawnInterval);
+        pb.Field("maxMinions", phaseTable_[i].maxMinions);
+        phasesJson.push_back(std::move(elem));
     }
-    root["phases"] = phasesJson;
+    root["phases"] = std::move(phasesJson);
 
     if (auto* jsonMgr = JsonManager::GetInstance()) {
         jsonMgr->Save(filePath, root);
     }
-}
-
-void Boss::ImGuiDrawDebugInfo() {
-#ifdef USE_IMGUI
-    EditorManager::GetInstance()->RegisterInspectorItem(
-        "Boss", "Boss", "Scene Objects",
-        [this]() {
-            ImGui::Text("HP: %d / %d  (Phase %d)", hp_, maxHP_, static_cast<int>(battlePhase_) + 1);
-            ImGui::Text("Exposed: %s  Approach: %.2f", IsAnyHandStunned() ? "Yes" : "No", approachRatio_);
-            if (leftHand_) {
-                ImGui::Text("LeftHand  HP: %d/%d  Stunned: %s",
-                            leftHand_->GetHandHP(), leftHand_->GetMaxHandHP(),
-                            leftHand_->IsStunned() ? "Yes" : "No");
-            }
-            if (rightHand_) {
-                ImGui::Text("RightHand HP: %d/%d  Stunned: %s",
-                            rightHand_->GetHandHP(), rightHand_->GetMaxHandHP(),
-                            rightHand_->IsStunned() ? "Yes" : "No");
-            }
-
-            ImGui::Separator();
-            if (ImGui::Button("Save boss.json")) {
-                SaveConfig();
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Reload boss.json")) {
-                LoadConfig();
-                const BossPhaseParams& p = phaseTable_[static_cast<size_t>(battlePhase_)];
-                if (leftHand_) leftHand_->ApplyPhaseParams(p, false);
-                if (rightHand_) rightHand_->ApplyPhaseParams(p, false);
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Debug Hit WeakPoint")) {
-                OnWeakPointHit(1);
-            }
-
-            ImGui::Separator();
-            ImGui::Text("--- Approach ---");
-            ImGui::SliderFloat("Approach Speed", &approachSpeed_, 0.1f, 3.0f, "%.2f");
-            ImGui::SliderFloat("Retreat Speed", &retreatSpeed_, 0.1f, 3.0f, "%.2f");
-            ImGui::SliderFloat("Approach Offset Dist", &approachOffsetDist_, 0.0f, 10.0f, "%.1f m");
-            ImGui::SliderFloat("Rail Body Y", &railBodyY_, 0.5f, 4.0f, "%.2f");
-            ImGui::SliderFloat("Rail Weak Y", &railWeakY_, 0.5f, 3.0f, "%.2f");
-
-            ImGui::Separator();
-            ImGui::Text("--- Defeat Sequence ---");
-            ImGui::SliderFloat("Defeat PreDelay", &defeatPreDelay_, 0.0f, 2.0f, "%.2f s");
-            ImGui::SliderFloat("Defeat Duration", &defeatDuration_, 0.5f, 5.0f, "%.2f s");
-
-            ImGui::Separator();
-            ImGui::Text("--- Phase Parameters ---");
-            for (int i = 0; i < 3; ++i) {
-                ImGui::PushID(i);
-                if (ImGui::TreeNode("Phase", "Phase %d", i + 1)) {
-                    bool changed = false;
-                    changed |= ImGui::SliderFloat("Orbit Speed", &phaseTable_[i].handOrbitSpeed, 1.0f, 15.0f, "%.1f");
-                    changed |= ImGui::SliderInt("Hand Stun HP", &phaseTable_[i].handStunHP, 1, 20);
-                    changed |= ImGui::SliderFloat("Spawn Interval", &phaseTable_[i].spawnInterval, 1.0f, 15.0f, "%.1f s");
-                    changed |= ImGui::SliderInt("Max Minions", &phaseTable_[i].maxMinions, 1, 8);
-                    if (changed && static_cast<int>(battlePhase_) == i) {
-                        if (leftHand_) leftHand_->ApplyPhaseParams(phaseTable_[i], false);
-                        if (rightHand_) rightHand_->ApplyPhaseParams(phaseTable_[i], false);
-                    }
-                    ImGui::TreePop();
-                }
-                ImGui::PopID();
-            }
-        });
-#endif
 }
 
 void Boss::Draw() {

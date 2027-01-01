@@ -6,7 +6,7 @@
 #include "PrimitiveDrawer.h"
 #include "Player.h"
 #include "PlayerDisposableWeapon.h"
-#include "JsonManager.h"
+#include "JsonConfigHelper.h"
 #include "Logger.h"
 
 #ifdef USE_IMGUI
@@ -16,44 +16,29 @@
 using namespace F9Engine;
 
 
-void ChaseEnemy::LoadGlobalConfig(const std::string& filePath) {
-    auto jsonMgr = JsonManager::GetInstance();
-    if (!jsonMgr->Load("EnemyTypesConfig", filePath)) {
-        return;
-    }
-    const auto& root = jsonMgr->Get("EnemyTypesConfig");
-    if (!root.contains("chase")) return;
+namespace {
+void BindChaseConfig(JsonConfigHelper::JsonBinder& b, ChaseEnemy::ChaseConfig& cfg) {
+    b.Field("texture", cfg.texture);
+    b.Field("searchRadius", cfg.searchRadius);
+    b.Field("lostDistance", cfg.lostDistance);
+    b.Field("chaseSpeed", cfg.chaseSpeed);
+    b.Field("patrolSpeed", cfg.patrolSpeed);
+    b.Field("retreatSpeed", cfg.retreatSpeed);
+    b.Field("retreatDuration", cfg.retreatDuration);
+    b.Field("dropAmmo", cfg.dropAmmo);
+}
+} // namespace
 
-    const auto& j = root["chase"];
-    sConfig.texture = j.value("texture", sConfig.texture);
-    sConfig.searchRadius = j.value("searchRadius", sConfig.searchRadius);
-    sConfig.lostDistance = j.value("lostDistance", sConfig.lostDistance);
-    sConfig.chaseSpeed = j.value("chaseSpeed", sConfig.chaseSpeed);
-    sConfig.patrolSpeed = j.value("patrolSpeed", sConfig.patrolSpeed);
-    sConfig.retreatSpeed = j.value("retreatSpeed", sConfig.retreatSpeed);
-    sConfig.retreatDuration = j.value("retreatDuration", sConfig.retreatDuration);
-    sConfig.dropAmmo = j.value("dropAmmo", sConfig.dropAmmo);
+void ChaseEnemy::LoadGlobalConfig(const std::string& filePath) {
+    JsonConfigHelper::LoadSectionWithBinder("EnemyTypesConfig", filePath, "chase", [](auto& b) {
+        BindChaseConfig(b, sConfig);
+    });
 }
 
 void ChaseEnemy::SaveGlobalConfig(const std::string& filePath) {
-    auto jsonMgr = JsonManager::GetInstance();
-    nlohmann::json root;
-    if (jsonMgr->Load("EnemyTypesConfig", filePath)) {
-        root = jsonMgr->Get("EnemyTypesConfig");
-    }
-
-    root["chase"] = {
-        {"texture", sConfig.texture},
-        {"searchRadius", sConfig.searchRadius},
-        {"lostDistance", sConfig.lostDistance},
-        {"chaseSpeed", sConfig.chaseSpeed},
-        {"patrolSpeed", sConfig.patrolSpeed},
-        {"retreatSpeed", sConfig.retreatSpeed},
-        {"retreatDuration", sConfig.retreatDuration},
-        {"dropAmmo", sConfig.dropAmmo}
-    };
-
-    jsonMgr->Save(filePath, root);
+    JsonConfigHelper::SaveSectionWithBinder("EnemyTypesConfig", filePath, "chase", [](auto& b) {
+        BindChaseConfig(b, sConfig);
+    });
 }
 
 ChaseEnemy::ChaseEnemy() {}

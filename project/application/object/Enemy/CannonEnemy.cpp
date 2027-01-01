@@ -1,6 +1,7 @@
 #include "CannonEnemy.h"
+#include "application/common/ResourcePaths.h"
 #include "GameScene.h"
-#include "JsonManager.h"
+#include "JsonConfigHelper.h"
 #include "MathFunction.h"
 #include "ModelManager.h"
 #include "Player.h"
@@ -35,66 +36,39 @@ Vector3 GetHorizontalForwardDir(const Enemy* enemy) {
 }
 } // namespace
 
-void CannonEnemy::LoadGlobalConfig(const std::string& filePath) {
-    auto jsonMgr = JsonManager::GetInstance();
-    if (!jsonMgr->Load("EnemyTypesConfig", filePath)) {
-        return;
-    }
-    const auto& root = jsonMgr->Get("EnemyTypesConfig");
-    if (!root.contains("cannon")) {
-        return;
-    }
+namespace {
+void BindCannonConfig(JsonConfigHelper::JsonBinder& b, CannonEnemy::CannonConfig& cfg) {
+    b.Field("texture", cfg.texture);
+    b.Field("patrolSpeed", cfg.patrolSpeed);
+    b.Field("ledgeCheckForward", cfg.ledgeCheckForward);
+    b.Field("ledgeDropThreshold", cfg.ledgeDropThreshold);
+    b.Field("detectRadius", cfg.detectRadius);
+    b.Field("telegraphDuration", cfg.telegraphDuration);
+    b.Field("recoilDuration", cfg.recoilDuration);
+    b.Field("fireCooldown", cfg.fireCooldown);
+    b.Field("initialCooldown", cfg.initialCooldown);
+    b.Field("ledgeTurnCooldown", cfg.ledgeTurnCooldown);
+    b.Field("bulletSpeed", cfg.bulletSpeed);
+    b.Field("muzzleOffset", cfg.muzzleOffset);
+    b.Field("muzzleHeightOffset", cfg.muzzleHeightOffset);
+    b.Field("bulletRadius", cfg.bulletRadius);
+    b.Field("bulletLifeTimer", cfg.bulletLifeTimer);
+    b.Field("shakePosAmplitude", cfg.shakePosAmplitude);
+    b.Field("shakeFrequency", cfg.shakeFrequency);
+    b.Field("dropAmmo", cfg.dropAmmo);
+}
+} // namespace
 
-    const auto& j = root["cannon"];
-    sConfig.texture = j.value("texture", sConfig.texture);
-    sConfig.patrolSpeed = j.value("patrolSpeed", sConfig.patrolSpeed);
-    sConfig.ledgeCheckForward = j.value("ledgeCheckForward", sConfig.ledgeCheckForward);
-    sConfig.ledgeDropThreshold = j.value("ledgeDropThreshold", sConfig.ledgeDropThreshold);
-    sConfig.detectRadius = j.value("detectRadius", sConfig.detectRadius);
-    sConfig.telegraphDuration = j.value("telegraphDuration", sConfig.telegraphDuration);
-    sConfig.recoilDuration = j.value("recoilDuration", sConfig.recoilDuration);
-    sConfig.fireCooldown = j.value("fireCooldown", sConfig.fireCooldown);
-    sConfig.initialCooldown = j.value("initialCooldown", sConfig.initialCooldown);
-    sConfig.ledgeTurnCooldown = j.value("ledgeTurnCooldown", sConfig.ledgeTurnCooldown);
-    sConfig.bulletSpeed = j.value("bulletSpeed", sConfig.bulletSpeed);
-    sConfig.muzzleOffset = j.value("muzzleOffset", sConfig.muzzleOffset);
-    sConfig.muzzleHeightOffset = j.value("muzzleHeightOffset", sConfig.muzzleHeightOffset);
-    sConfig.bulletRadius = j.value("bulletRadius", sConfig.bulletRadius);
-    sConfig.bulletLifeTimer = j.value("bulletLifeTimer", sConfig.bulletLifeTimer);
-    sConfig.shakePosAmplitude = j.value("shakePosAmplitude", sConfig.shakePosAmplitude);
-    sConfig.shakeFrequency = j.value("shakeFrequency", sConfig.shakeFrequency);
-    sConfig.dropAmmo = j.value("dropAmmo", sConfig.dropAmmo);
+void CannonEnemy::LoadGlobalConfig(const std::string& filePath) {
+    JsonConfigHelper::LoadSectionWithBinder("EnemyTypesConfig", filePath, "cannon", [](auto& b) {
+        BindCannonConfig(b, sConfig);
+    });
 }
 
 void CannonEnemy::SaveGlobalConfig(const std::string& filePath) {
-    auto jsonMgr = JsonManager::GetInstance();
-    nlohmann::json root;
-    if (jsonMgr->Load("EnemyTypesConfig", filePath)) {
-        root = jsonMgr->Get("EnemyTypesConfig");
-    }
-
-    root["cannon"] = {
-        {"texture", sConfig.texture},
-        {"patrolSpeed", sConfig.patrolSpeed},
-        {"ledgeCheckForward", sConfig.ledgeCheckForward},
-        {"ledgeDropThreshold", sConfig.ledgeDropThreshold},
-        {"detectRadius", sConfig.detectRadius},
-        {"telegraphDuration", sConfig.telegraphDuration},
-        {"recoilDuration", sConfig.recoilDuration},
-        {"fireCooldown", sConfig.fireCooldown},
-        {"initialCooldown", sConfig.initialCooldown},
-        {"ledgeTurnCooldown", sConfig.ledgeTurnCooldown},
-        {"bulletSpeed", sConfig.bulletSpeed},
-        {"muzzleOffset", sConfig.muzzleOffset},
-        {"muzzleHeightOffset", sConfig.muzzleHeightOffset},
-        {"bulletRadius", sConfig.bulletRadius},
-        {"bulletLifeTimer", sConfig.bulletLifeTimer},
-        {"shakePosAmplitude", sConfig.shakePosAmplitude},
-        {"shakeFrequency", sConfig.shakeFrequency},
-        {"dropAmmo", sConfig.dropAmmo}
-    };
-
-    jsonMgr->Save(filePath, root);
+    JsonConfigHelper::SaveSectionWithBinder("EnemyTypesConfig", filePath, "cannon", [](auto& b) {
+        BindCannonConfig(b, sConfig);
+    });
 }
 
 CannonEnemy::CannonEnemy() = default;
@@ -125,7 +99,7 @@ void CannonEnemy::InitializeTurretParts() {
         auto part = std::make_unique<Object3d>();
         part->Initialize();
         part->SetModel(kCannonTurretBoxModel);
-        part->SetTexture("resources/textures/common/white.png");
+        part->SetTexture(ResourcePaths::kTexWhite);
         part->SetEnableLighting(true);
         part->SetScale(scale);
         part->SetModelColor(color);

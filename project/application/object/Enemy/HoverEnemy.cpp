@@ -1,7 +1,7 @@
 #include "HoverEnemy.h"
 #include "HoverRobot.h"
 #include "DXCommon.h"
-#include "JsonManager.h"
+#include "JsonConfigHelper.h"
 #include "Logger.h"
 #include <cmath>
 
@@ -12,40 +12,27 @@
 using namespace F9Engine;
 
 
-void HoverEnemy::LoadGlobalConfig(const std::string& filePath) {
-    auto jsonMgr = JsonManager::GetInstance();
-    if (!jsonMgr->Load("EnemyTypesConfig", filePath)) {
-        return;
-    }
-    const auto& root = jsonMgr->Get("EnemyTypesConfig");
-    if (!root.contains("hover")) return;
+namespace {
+void BindHoverConfig(JsonConfigHelper::JsonBinder& b, HoverEnemy::HoverConfig& cfg) {
+    b.Field("texture", cfg.texture);
+    b.Field("baseHeight", cfg.baseHeight);
+    b.Field("patrolSwitchInterval", cfg.patrolSwitchInterval);
+    b.Field("patrolSpeed", cfg.patrolSpeed);
+    b.Field("hoverAmplitude", cfg.hoverAmplitude);
+    b.Field("hoverFrequency", cfg.hoverFrequency);
+}
+} // namespace
 
-    const auto& j = root["hover"];
-    sConfig.texture = j.value("texture", sConfig.texture);
-    sConfig.baseHeight = j.value("baseHeight", sConfig.baseHeight);
-    sConfig.patrolSwitchInterval = j.value("patrolSwitchInterval", sConfig.patrolSwitchInterval);
-    sConfig.patrolSpeed = j.value("patrolSpeed", sConfig.patrolSpeed);
-    sConfig.hoverAmplitude = j.value("hoverAmplitude", sConfig.hoverAmplitude);
-    sConfig.hoverFrequency = j.value("hoverFrequency", sConfig.hoverFrequency);
+void HoverEnemy::LoadGlobalConfig(const std::string& filePath) {
+    JsonConfigHelper::LoadSectionWithBinder("EnemyTypesConfig", filePath, "hover", [](auto& b) {
+        BindHoverConfig(b, sConfig);
+    });
 }
 
 void HoverEnemy::SaveGlobalConfig(const std::string& filePath) {
-    auto jsonMgr = JsonManager::GetInstance();
-    nlohmann::json root;
-    if (jsonMgr->Load("EnemyTypesConfig", filePath)) {
-        root = jsonMgr->Get("EnemyTypesConfig");
-    }
-
-    root["hover"] = {
-        {"texture", sConfig.texture},
-        {"baseHeight", sConfig.baseHeight},
-        {"patrolSwitchInterval", sConfig.patrolSwitchInterval},
-        {"patrolSpeed", sConfig.patrolSpeed},
-        {"hoverAmplitude", sConfig.hoverAmplitude},
-        {"hoverFrequency", sConfig.hoverFrequency}
-    };
-
-    jsonMgr->Save(filePath, root);
+    JsonConfigHelper::SaveSectionWithBinder("EnemyTypesConfig", filePath, "hover", [](auto& b) {
+        BindHoverConfig(b, sConfig);
+    });
 }
 
 HoverEnemy::HoverEnemy() {}

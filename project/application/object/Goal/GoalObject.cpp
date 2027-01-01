@@ -5,7 +5,7 @@
 #include "Player.h"
 #include "Collider.h"
 #include "DXCommon.h"
-#include "JsonManager.h"
+#include "JsonConfigHelper.h"
 #include "Logger.h"
 
 #ifdef USE_IMGUI
@@ -16,36 +16,25 @@
 using namespace F9Engine;
 
 
-void GoalObject::LoadGlobalConfig(const std::string& filePath) {
-    auto jsonMgr = JsonManager::GetInstance();
-    if (!jsonMgr->Load("GameObjectsConfig", filePath)) {
-        return;
-    }
-    const auto& root = jsonMgr->Get("GameObjectsConfig");
-    if (!root.contains("goal")) return;
+namespace {
+void BindGoalConfig(JsonConfigHelper::JsonBinder& b, GoalObject::GoalConfig& cfg) {
+    b.Field("modelDir", cfg.modelDir);
+    b.Field("modelFile", cfg.modelFile);
+    b.Field("radius", cfg.radius);
+    b.Field("rotateSpeed", cfg.rotateSpeed);
+}
+} // namespace
 
-    const auto& j = root["goal"];
-    sConfig.modelDir = j.value("modelDir", sConfig.modelDir);
-    sConfig.modelFile = j.value("modelFile", sConfig.modelFile);
-    sConfig.radius = j.value("radius", sConfig.radius);
-    sConfig.rotateSpeed = j.value("rotateSpeed", sConfig.rotateSpeed);
+void GoalObject::LoadGlobalConfig(const std::string& filePath) {
+    JsonConfigHelper::LoadSectionWithBinder("GameObjectsConfig", filePath, "goal", [](auto& b) {
+        BindGoalConfig(b, sConfig);
+    });
 }
 
 void GoalObject::SaveGlobalConfig(const std::string& filePath) {
-    auto jsonMgr = JsonManager::GetInstance();
-    nlohmann::json root;
-    if (jsonMgr->Load("GameObjectsConfig", filePath)) {
-        root = jsonMgr->Get("GameObjectsConfig");
-    }
-
-    root["goal"] = {
-        {"modelDir", sConfig.modelDir},
-        {"modelFile", sConfig.modelFile},
-        {"radius", sConfig.radius},
-        {"rotateSpeed", sConfig.rotateSpeed}
-    };
-
-    jsonMgr->Save(filePath, root);
+    JsonConfigHelper::SaveSectionWithBinder("GameObjectsConfig", filePath, "goal", [](auto& b) {
+        BindGoalConfig(b, sConfig);
+    });
 }
 
 void GoalObject::ImGuiDrawDebugInfo() {

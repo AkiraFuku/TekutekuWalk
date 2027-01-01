@@ -1,22 +1,17 @@
 #include "StageSelectScene.h"
-#include "Phase.h"
-#include "SceneManager.h"
-#include "GameScene.h"
-#include "TextureManager.h"
-#include "LightManager.h"
-#include "Object3dCommon.h"
-#include "ModelManager.h"
-#include "Input.h"
-#include "Fade.h"
-#include "imgui.h"
+#include "application/common/EngineIncludes.h"
+#include "application/common/ResourcePaths.h"
 #include "EditorManager.h"
-#include "JsonManager.h"
+#include "GameScene.h"
+#include "Object3dCommon.h"
+#include "Phase.h"
 #include "Player.h"
 #include "WinApp.h"
+#include "imgui.h"
 #include <algorithm>
-#include <numbers>
 #include <cmath>
 #include <filesystem>
+#include <numbers>
 #include <Windows.h>
 
 using namespace F9Engine;
@@ -37,19 +32,19 @@ void StageSelectScene::Initialize()
     LightManager::GetInstance()->AddDirectionalLight({ 1.0f, 0.98f, 0.92f, 1.0f }, { 0.35f, -0.85f, 0.40f }, 1.15f);
 
     // テクスチャ事前読み込み
-    TextureManager::GetInstance()->LoadTexture("resources/stages/maps/863603.png");
-    TextureManager::GetInstance()->LoadTexture("resources/textures/common/Yellow.png");
+    TextureManager::GetInstance()->LoadTexture(ResourcePaths::kTexStageSelectBg);
+    TextureManager::GetInstance()->LoadTexture(ResourcePaths::kTexYellow);
 
     // スカイボックス初期化
     skyBox_ = std::make_unique<SkyBox>();
     skyBox_->Initialize();
     skyBox_->SetCamera(activeCamera_);
-    skyBox_->SetTextureByFilePath("resources/textures/skybox/output_skybox.dds");
+    skyBox_->SetTextureByFilePath(ResourcePaths::kTexSkybox);
     Object3dCommon::GetInstance()->SetDefaultSkyBox(skyBox_.get());
 
     // ステージリストJSONから有効なステージ＆システム項目を構築
-    const std::string kTextureDir = "resources/ui/stage_select/";
-    LoadStageList("resources/config/stage_list.json");
+    const std::string kTextureDir = ResourcePaths::kUiStageSelectDir;
+    LoadStageList(ResourcePaths::kConfigStageList);
 
     // ModelManager を使ってキューブモデルを生成
     ModelManager::GetInstance()->CreateBoxModel("StageSelectCube");
@@ -99,11 +94,11 @@ void StageSelectScene::Initialize()
     }
 
     // 換装項目キューブに併設する小屋ガレージモデルの読み込み＆生成
-    ModelManager::GetInstance()->LoadModel("resources/models/garage/", "garage.obj");
+    ModelManager::GetInstance()->LoadModel(ResourcePaths::kModelDirGarage, ResourcePaths::kModelGarage);
     garageObject_ = std::make_unique<Object3d>();
     garageObject_->Initialize();
-    garageObject_->SetModel("garage.obj");
-    garageObject_->SetTexture("resources/models/garage/garage.png");
+    garageObject_->SetModel(ResourcePaths::kModelGarage);
+    garageObject_->SetTexture(ResourcePaths::kTexGarage);
     garageObject_->SetCamera(activeCamera_);
 
     // 画面右下の換装ショートカット案内スプライト
@@ -127,11 +122,11 @@ void StageSelectScene::Initialize()
     stageBackground_->Initialize(nullptr, activeCamera_, StageBackground::CreateDefaultConfig());
 
     // --- プレイヤーモデルとアニメーションの生成 ---
-    ModelManager::GetInstance()->LoadModel("resources/models/player/", "player.obj");
+    ModelManager::GetInstance()->LoadModel(ResourcePaths::kModelDirPlayer, ResourcePaths::kModelPlayer);
     playerObject_ = std::make_unique<Object3d>();
     playerObject_->Initialize();
-    playerObject_->SetModel("player.obj");
-    playerObject_->SetTexture("resources/models/player/player.png");
+    playerObject_->SetModel(ResourcePaths::kModelPlayer);
+    playerObject_->SetTexture(ResourcePaths::kTexPlayer);
     Player::BindDefaultSubParts(playerObject_.get());
     playerObject_->SetTranslate(playerPos_);
     playerObject_->SetRotate(playerRotate_);
@@ -188,7 +183,7 @@ void StageSelectScene::LoadStageList(const std::string& listPath)
     bool ok = false;
     auto listRoot = JsonManager::GetInstance()->LoadDirect(listPath, &ok);
     if (ok && listRoot.is_object() && listRoot.contains("stages") && listRoot["stages"].is_array()) {
-        std::string stageFolder = listRoot.value("stageFolder", "resources/stages/maps");
+        std::string stageFolder = listRoot.value("stageFolder", std::string(ResourcePaths::kStageMapsDir));
         while (!stageFolder.empty() && (stageFolder.back() == '/' || stageFolder.back() == '\\')) {
             stageFolder.pop_back();
         }
@@ -251,8 +246,8 @@ void StageSelectScene::LoadStageList(const std::string& listPath)
     }
 
     // システム項目（Customize / Title に戻る）を末尾に追加
-    itemList_.push_back({ ItemType::Customize, "Customize", "", "武器・足パーツを換装するガレージ", "resources/ui/stage_select/Customize.png", true, "resources/ui/stage_select/telop_customize.png" });
-    itemList_.push_back({ ItemType::BackToTitle, "Title に戻る", "", "タイトル画面に戻ります", "resources/ui/stage_select/Back.png", true, "" });
+    itemList_.push_back({ ItemType::Customize, "Customize", "", "武器・足パーツを換装するガレージ", ResourcePaths::kUiStageSelectCustomize, true, ResourcePaths::kUiStageSelectTelopCustomize });
+    itemList_.push_back({ ItemType::BackToTitle, "Title に戻る", "", "タイトル画面に戻ります", ResourcePaths::kUiStageSelectBack, true, "" });
 }
 
 void StageSelectScene::MoveSelection(int direction)
@@ -316,7 +311,7 @@ bool StageSelectScene::ValidateStageItem(const SelectItem& item, std::string& ou
         if (objType == "BLOCK" || objType == "PROP" || objType == "TERRAIN") {
             const std::string fileName = obj.value("file_name", "");
             if (!isProceduralModel(fileName)) {
-                const std::string modelDir = obj.value("model_dir", "resources/stages/maps");
+                const std::string modelDir = obj.value("model_dir", std::string(ResourcePaths::kStageMapsDir));
                 const std::string fullPath = modelDir.empty() ? fileName : (modelDir + "/" + fileName);
                 if (!std::filesystem::exists(fullPath)) {
                     outReason = "Missing model: " + fullPath;
@@ -357,100 +352,7 @@ void StageSelectScene::ValidateSelectableItems()
 
 void StageSelectScene::Update()
 {
-#ifdef USE_IMGUI
-    EditorManager::GetInstance()->RegisterInspectorItem("SceneSettings", "StageSelect Settings", "", [this]() {
-        const int count = static_cast<int>(itemList_.size());
-        if (count > 0 && selectedIndex_ >= 0 && selectedIndex_ < count) {
-            ImGui::Text("Current Selection: %s", itemList_[selectedIndex_].name.c_str());
-            ImGui::TextDisabled("Description: %s", itemList_[selectedIndex_].description.c_str());
-            if (itemList_[selectedIndex_].type == ItemType::Stage) {
-                ImGui::Text("File: %s", itemList_[selectedIndex_].filePath.c_str());
-            }
-        }
-        ImGui::Separator();
-
-        for (int i = 0; i < count; ++i) {
-            ImGui::PushID(i);
-            if (ImGui::Checkbox("##Selectable", &itemList_[i].isSelectable)) {
-                if (!CanSelectItem(selectedIndex_)) {
-                    MoveSelection(1);
-                }
-            }
-            ImGui::SameLine();
-            if (itemList_[i].isSelectable) {
-                ImGui::RadioButton(itemList_[i].name.c_str(), &selectedIndex_, i);
-            } else {
-                ImGui::TextDisabled("%s (Locked)", itemList_[i].name.c_str());
-            }
-            ImGui::PopID();
-        }
-
-        ImGui::Separator();
-        ImGui::Text("--- Layout Adjustments ---");
-        ImGui::DragFloat3("Camera Pos", &cameraPos_.x, 0.05f);
-        ImGui::DragFloat3("Ring Center", &ringCenter_.x, 0.1f);
-        ImGui::DragFloat("Ring Radius", &ringRadius_, 0.1f, 0.5f, 10.0f);
-        ImGui::DragFloat("Cube Selected Scale", &cubeSelectedScale_, 0.02f, 0.05f, 2.0f);
-        ImGui::DragFloat("Cube Normal Scale", &cubeNormalScale_, 0.02f, 0.05f, 2.0f);
-        ImGui::DragFloat3("Garage Base Pos", &garageBasePos_.x, 0.05f);
-        ImGui::DragFloat("Garage Scale", &garageScale_, 0.05f, 0.2f, 5.0f);
-        ImGui::DragFloat("Garage Rotate Y", &garageRotateY_, 0.05f, -3.14f, 3.14f);
-        ImGui::DragFloat("Garage Buried Depth", &garageBuriedDepth_, 0.05f, 0.2f, 5.0f);
-        ImGui::DragFloat("Garage Pop Speed", &garagePopSpeed_, 0.1f, 0.5f, 10.0f);
-        ImGui::Separator();
-        ImGui::DragFloat3("Player Pos", &playerPos_.x, 0.1f);
-        ImGui::DragFloat3("Player Rotate", &playerRotate_.x, 0.05f);
-
-        ImGui::Separator();
-        if (ImGui::Button("Decide / Start", ImVec2(120, 30))) {
-            if (!isDecided_ && CanSelectItem(selectedIndex_)) {
-                isDecided_ = true;
-                decisionBlinkTimer_ = 0.0f;
-                exitTimer_ = 0.0f;
-                isFadeStarted_ = false;
-                if (itemList_[selectedIndex_].type == ItemType::Stage) {
-                    nextSceneName_ = "GameScene";
-                    GameScene::SetSelectedStagePath(itemList_[selectedIndex_].filePath);
-                    exitDirection_ = ExitDirection::Right;
-                } else if (itemList_[selectedIndex_].type == ItemType::Customize) {
-                    nextSceneName_ = "CustomizeScene";
-                    exitDirection_ = ExitDirection::IntoGarage;
-                } else {
-                    nextSceneName_ = "TitleScene";
-                    exitDirection_ = ExitDirection::Left;
-                }
-            }
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Open Customize", ImVec2(130, 30))) {
-            if (!isDecided_) {
-                isDecided_ = true;
-                decisionBlinkTimer_ = 0.0f;
-                exitTimer_ = 0.0f;
-                isFadeStarted_ = false;
-                if (customizeItemIndex_ >= 0) {
-                    selectedIndex_ = customizeItemIndex_;
-                }
-                nextSceneName_ = "CustomizeScene";
-                exitDirection_ = ExitDirection::IntoGarage;
-            }
-        }
-    });
-
-    // 全インスタンスをテンプレート経由でHierarchyへ登録
-    EditorManager::GetInstance()->RegisterInstance("SelectPlayer", "Player", "Scene Objects", playerObject_.get(), [this]() {
-        ImGui::DragFloat3("Player Pos", &playerPos_.x, 0.1f);
-        ImGui::DragFloat3("Player Rotate", &playerRotate_.x, 0.05f);
-    });
-    EditorManager::GetInstance()->RegisterInstance("SelectGarage", "CustomizeGarage", "Scene Objects", garageObject_.get(), [this]() {
-        ImGui::DragFloat3("Garage Base Pos", &garageBasePos_.x, 0.05f);
-        ImGui::DragFloat("Garage Scale", &garageScale_, 0.05f, 0.2f, 5.0f);
-        ImGui::DragFloat("Garage Rotate Y", &garageRotateY_, 0.05f, -3.14f, 3.14f);
-        ImGui::DragFloat("Garage Buried Depth", &garageBuriedDepth_, 0.05f, 0.2f, 5.0f);
-        ImGui::DragFloat("Garage Pop Speed", &garagePopSpeed_, 0.1f, 0.5f, 10.0f);
-    });
-    EditorManager::GetInstance()->RegisterInstance("SelectSkyBox", "SkyBox", "Scene Objects", skyBox_.get());
-#endif
+    RegisterDebugUI();
 
     if (!BeginSimulationFrame()) {
         if (activeCamera_) {
@@ -803,47 +705,44 @@ void StageSelectScene::Draw()
 
 bool StageSelectScene::SaveSceneConfig()
 {
-    JsonManager::json root;
-    root["cameraPos"]         = { cameraPos_.x, cameraPos_.y, cameraPos_.z };
-    root["ringCenter"]        = { ringCenter_.x, ringCenter_.y, ringCenter_.z };
-    root["ringRadius"]        = ringRadius_;
-    root["cubeSelectedScale"] = cubeSelectedScale_;
-    root["cubeNormalScale"]   = cubeNormalScale_;
-    root["garageBasePos"]     = { garageBasePos_.x, garageBasePos_.y, garageBasePos_.z };
-    root["garageScale"]       = garageScale_;
-    root["garageRotateY"]     = garageRotateY_;
-    root["garageBuriedDepth"] = garageBuriedDepth_;
-    root["garagePopSpeed"]    = garagePopSpeed_;
-    root["playerPos"]         = { playerPos_.x, playerPos_.y, playerPos_.z };
-    root["playerRotate"]      = { playerRotate_.x, playerRotate_.y, playerRotate_.z };
-    root["fadeInDuration"]    = fadeInDuration_;
-    root["fadeOutDuration"]   = fadeOutDuration_;
-    return JsonManager::GetInstance()->Save("resources/config/scenes/StageSelectScene.json", root);
+    JsonManager::json root = JsonManager::json::object();
+    JsonConfigHelper::JsonBinder b(root, JsonConfigHelper::JsonBinder::Mode::Save);
+    b.Field("cameraPos", cameraPos_);
+    b.Field("ringCenter", ringCenter_);
+    b.Field("ringRadius", ringRadius_);
+    b.Field("cubeSelectedScale", cubeSelectedScale_);
+    b.Field("cubeNormalScale", cubeNormalScale_);
+    b.Field("garageBasePos", garageBasePos_);
+    b.Field("garageScale", garageScale_);
+    b.Field("garageRotateY", garageRotateY_);
+    b.Field("garageBuriedDepth", garageBuriedDepth_);
+    b.Field("garagePopSpeed", garagePopSpeed_);
+    b.Field("playerPos", playerPos_);
+    b.Field("playerRotate", playerRotate_);
+    b.Field("fadeInDuration", fadeInDuration_);
+    b.Field("fadeOutDuration", fadeOutDuration_);
+    return JsonManager::GetInstance()->Save(ResourcePaths::kConfigStageSelectScene, root);
 }
 
 bool StageSelectScene::LoadSceneConfig()
 {
     bool ok = false;
-    auto root = JsonManager::GetInstance()->LoadDirect("resources/config/scenes/StageSelectScene.json", &ok);
-    if (!ok) return false;
-    auto loadVec3 = [&](const char* key, Vector3& dst) {
-        if (root.contains(key) && root[key].is_array() && root[key].size() == 3) {
-            dst = { root[key][0], root[key][1], root[key][2] };
-        }
-    };
-    loadVec3("cameraPos", cameraPos_);
-    loadVec3("ringCenter", ringCenter_);
-    if (root.contains("ringRadius"))        ringRadius_        = root["ringRadius"].get<float>();
-    if (root.contains("cubeSelectedScale")) cubeSelectedScale_ = root["cubeSelectedScale"].get<float>();
-    if (root.contains("cubeNormalScale"))   cubeNormalScale_   = root["cubeNormalScale"].get<float>();
-    loadVec3("garageBasePos", garageBasePos_);
-    if (root.contains("garageScale"))       garageScale_       = root["garageScale"].get<float>();
-    if (root.contains("garageRotateY"))     garageRotateY_     = root["garageRotateY"].get<float>();
-    if (root.contains("garageBuriedDepth")) garageBuriedDepth_ = root["garageBuriedDepth"].get<float>();
-    if (root.contains("garagePopSpeed"))    garagePopSpeed_    = root["garagePopSpeed"].get<float>();
-    if (root.contains("fadeInDuration"))    fadeInDuration_    = root["fadeInDuration"].get<float>();
-    if (root.contains("fadeOutDuration"))   fadeOutDuration_   = root["fadeOutDuration"].get<float>();
-    loadVec3("playerPos", playerPos_);
-    loadVec3("playerRotate", playerRotate_);
+    auto root = JsonManager::GetInstance()->LoadDirect(ResourcePaths::kConfigStageSelectScene, &ok);
+    if (!ok || !root.is_object()) return false;
+    JsonConfigHelper::JsonBinder b(root, JsonConfigHelper::JsonBinder::Mode::Load);
+    b.Field("cameraPos", cameraPos_);
+    b.Field("ringCenter", ringCenter_);
+    b.Field("ringRadius", ringRadius_);
+    b.Field("cubeSelectedScale", cubeSelectedScale_);
+    b.Field("cubeNormalScale", cubeNormalScale_);
+    b.Field("garageBasePos", garageBasePos_);
+    b.Field("garageScale", garageScale_);
+    b.Field("garageRotateY", garageRotateY_);
+    b.Field("garageBuriedDepth", garageBuriedDepth_);
+    b.Field("garagePopSpeed", garagePopSpeed_);
+    b.Field("playerPos", playerPos_);
+    b.Field("playerRotate", playerRotate_);
+    b.Field("fadeInDuration", fadeInDuration_);
+    b.Field("fadeOutDuration", fadeOutDuration_);
     return true;
 }

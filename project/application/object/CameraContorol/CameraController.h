@@ -116,6 +116,7 @@ public:
 
     CameraController() ;
     ~CameraController();
+    void RegisterDebugUI();
 	/// <summary>
 	/// 初期化
 	/// </summary>

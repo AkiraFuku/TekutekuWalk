@@ -218,6 +218,9 @@
     <ClCompile Include="application\object\Boss\Boss.cpp">
       <Filter>application\object\Boss</Filter>
     </ClCompile>
+    <ClCompile Include="application\object\Boss\BossDebugUI.cpp">
+      <Filter>application\object\Boss</Filter>
+    </ClCompile>
     <ClCompile Include="application\object\Boss\BossHand.cpp">
       <Filter>application\object\Boss</Filter>
     </ClCompile>
@@ -269,6 +272,9 @@
     <ClCompile Include="application\scene\StageSelectScene.cpp">
       <Filter>application\scene</Filter>
     </ClCompile>
+    <ClCompile Include="application\scene\StageSelectSceneDebugUI.cpp">
+      <Filter>application\scene</Filter>
+    </ClCompile>
     <ClCompile Include="application\scene\CustomizeScene.cpp">
       <Filter>application\scene</Filter>
     </ClCompile>
@@ -284,7 +290,13 @@
     <ClCompile Include="application\object\CameraContorol\CameraController.cpp">
       <Filter>application\object\CameraContorol</Filter>
     </ClCompile>
+    <ClCompile Include="application\object\CameraContorol\CameraControllerDebugUI.cpp">
+      <Filter>application\object\CameraContorol</Filter>
+    </ClCompile>
     <ClCompile Include="application\object\Enemy\Enemy.cpp">
+      <Filter>application\object\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="application\object\Enemy\EnemyDebugUI.cpp">
       <Filter>application\object\Enemy</Filter>
     </ClCompile>
     <ClCompile Include="application\object\Enemy\EnemyAnimator.cpp">
@@ -473,6 +485,12 @@
       <Filter>engine\scene</Filter>
     </ClCompile>
     <ClCompile Include="application\object\player\Player.cpp">
+      <Filter>application\object\player</Filter>
+    </ClCompile>
+    <ClCompile Include="application\object\player\PlayerPhysics.cpp">
+      <Filter>application\object\player</Filter>
+    </ClCompile>
+    <ClCompile Include="application\object\player\PlayerDebugUI.cpp">
       <Filter>application\object\player</Filter>
     </ClCompile>
     <ClCompile Include="application\object\player\PlayerConfig.cpp">
@@ -690,6 +708,9 @@
       <Filter>application\object\CameraContorol</Filter>
     </ClInclude>
     <ClInclude Include="application\object\Enemy\Enemy.h">
+      <Filter>application\object\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="application\object\Enemy\EnemyConfig.h">
       <Filter>application\object\Enemy</Filter>
     </ClInclude>
     <ClInclude Include="application\object\Enemy\EnemyAnimator.h">

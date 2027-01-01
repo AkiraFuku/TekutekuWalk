@@ -143,6 +143,40 @@ bool SaveConfig(const std::string& filePath,
     return false;
 }
 
+template <typename Func>
+bool LoadSectionWithBinder(const std::string& cacheKey,
+                           const std::string& filePath,
+                           const char* sectionKey,
+                           Func&& bindFn) {
+    JsonManager* jsonMgr = JsonManager::GetInstance();
+    if (!jsonMgr->Load(cacheKey, filePath)) {
+        return false;
+    }
+    JsonManager::json root = jsonMgr->Get(cacheKey);
+    if (!root.contains(sectionKey) || !root[sectionKey].is_object()) {
+        return false;
+    }
+    JsonBinder binder(root[sectionKey], JsonBinder::Mode::Load);
+    bindFn(binder);
+    return true;
+}
+
+template <typename Func>
+bool SaveSectionWithBinder(const std::string& cacheKey,
+                           const std::string& filePath,
+                           const char* sectionKey,
+                           Func&& bindFn) {
+    JsonManager* jsonMgr = JsonManager::GetInstance();
+    JsonManager::json root = JsonManager::json::object();
+    if (jsonMgr->Load(cacheKey, filePath)) {
+        root = jsonMgr->Get(cacheKey);
+    }
+    root[sectionKey] = JsonManager::json::object();
+    JsonBinder binder(root[sectionKey], JsonBinder::Mode::Save);
+    bindFn(binder);
+    return jsonMgr->Save(filePath, root);
+}
+
 } // namespace JsonConfigHelper
 
 } // namespace F9Engine

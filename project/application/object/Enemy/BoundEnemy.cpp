@@ -10,7 +10,7 @@
 #include "Scene.h"
 #include "RailMover.h"
 #include "MathFunction.h"
-#include "JsonManager.h"
+#include "JsonConfigHelper.h"
 #include "Logger.h"
 #include <algorithm>
 #include <cmath>
@@ -22,56 +22,35 @@
 using namespace F9Engine;
 
 
-void BoundEnemy::LoadGlobalConfig(const std::string& filePath) {
-    auto jsonMgr = JsonManager::GetInstance();
-    if (!jsonMgr->Load("EnemyTypesConfig", filePath)) {
-        return;
-    }
-    const auto& root = jsonMgr->Get("EnemyTypesConfig");
-    if (!root.contains("bound")) return;
+namespace {
+void BindBoundConfig(JsonConfigHelper::JsonBinder& b, BoundEnemy::BoundConfig& cfg) {
+    b.Field("texture", cfg.texture);
+    b.Field("jumpAcceleration", cfg.jumpAcceleration);
+    b.Field("gravityScaleFloating", cfg.gravityScaleFloating);
+    b.Field("gravityScaleNormal", cfg.gravityScaleNormal);
+    b.Field("hoverLimitHeight", cfg.hoverLimitHeight);
+    b.Field("detectRadius", cfg.detectRadius);
+    b.Field("telegraphDuration", cfg.telegraphDuration);
+    b.Field("shakePosAmplitude", cfg.shakePosAmplitude);
+    b.Field("shakeRotAmplitude", cfg.shakeRotAmplitude);
+    b.Field("shakeFrequency", cfg.shakeFrequency);
+    b.Field("attackSpeed", cfg.attackSpeed);
+    b.Field("attackDuration", cfg.attackDuration);
+    b.Field("attackJumpAcceleration", cfg.attackJumpAcceleration);
+    b.Field("attackCooldown", cfg.attackCooldown);
+}
+} // namespace
 
-    const auto& j = root["bound"];
-    sConfig.texture = j.value("texture", sConfig.texture);
-    sConfig.jumpAcceleration = j.value("jumpAcceleration", sConfig.jumpAcceleration);
-    sConfig.gravityScaleFloating = j.value("gravityScaleFloating", sConfig.gravityScaleFloating);
-    sConfig.gravityScaleNormal = j.value("gravityScaleNormal", sConfig.gravityScaleNormal);
-    sConfig.hoverLimitHeight = j.value("hoverLimitHeight", sConfig.hoverLimitHeight);
-    sConfig.detectRadius = j.value("detectRadius", sConfig.detectRadius);
-    sConfig.telegraphDuration = j.value("telegraphDuration", sConfig.telegraphDuration);
-    sConfig.shakePosAmplitude = j.value("shakePosAmplitude", sConfig.shakePosAmplitude);
-    sConfig.shakeRotAmplitude = j.value("shakeRotAmplitude", sConfig.shakeRotAmplitude);
-    sConfig.shakeFrequency = j.value("shakeFrequency", sConfig.shakeFrequency);
-    sConfig.attackSpeed = j.value("attackSpeed", sConfig.attackSpeed);
-    sConfig.attackDuration = j.value("attackDuration", sConfig.attackDuration);
-    sConfig.attackJumpAcceleration = j.value("attackJumpAcceleration", sConfig.attackJumpAcceleration);
-    sConfig.attackCooldown = j.value("attackCooldown", sConfig.attackCooldown);
+void BoundEnemy::LoadGlobalConfig(const std::string& filePath) {
+    JsonConfigHelper::LoadSectionWithBinder("EnemyTypesConfig", filePath, "bound", [](auto& b) {
+        BindBoundConfig(b, sConfig);
+    });
 }
 
 void BoundEnemy::SaveGlobalConfig(const std::string& filePath) {
-    auto jsonMgr = JsonManager::GetInstance();
-    nlohmann::json root;
-    if (jsonMgr->Load("EnemyTypesConfig", filePath)) {
-        root = jsonMgr->Get("EnemyTypesConfig");
-    }
-
-    root["bound"] = {
-        {"texture", sConfig.texture},
-        {"jumpAcceleration", sConfig.jumpAcceleration},
-        {"gravityScaleFloating", sConfig.gravityScaleFloating},
-        {"gravityScaleNormal", sConfig.gravityScaleNormal},
-        {"hoverLimitHeight", sConfig.hoverLimitHeight},
-        {"detectRadius", sConfig.detectRadius},
-        {"telegraphDuration", sConfig.telegraphDuration},
-        {"shakePosAmplitude", sConfig.shakePosAmplitude},
-        {"shakeRotAmplitude", sConfig.shakeRotAmplitude},
-        {"shakeFrequency", sConfig.shakeFrequency},
-        {"attackSpeed", sConfig.attackSpeed},
-        {"attackDuration", sConfig.attackDuration},
-        {"attackJumpAcceleration", sConfig.attackJumpAcceleration},
-        {"attackCooldown", sConfig.attackCooldown}
-    };
-
-    jsonMgr->Save(filePath, root);
+    JsonConfigHelper::SaveSectionWithBinder("EnemyTypesConfig", filePath, "bound", [](auto& b) {
+        BindBoundConfig(b, sConfig);
+    });
 }
 
 BoundEnemy::BoundEnemy() {}

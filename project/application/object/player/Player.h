@@ -1,5 +1,4 @@
 #pragma once
-#include "Animation.h"
 #include "Audio.h"
 #include "Behavior/PlayerState.h"
 #include "GameObject.h"
@@ -17,6 +16,7 @@
 using namespace F9Engine;
 
 class InputHandler;
+namespace F9Engine { class Animation; }
 namespace F9Engine { class Input; }
 namespace F9Engine { class Camera; }
 class RailMover;
@@ -35,18 +35,8 @@ public:
   void OnCollision(GameObject *other) override;
 
   Vector3 GetWorldPosition() const override { return object_->GetTranslate(); }
-
-  Vector3 GetCenterPosition() const {
-    if (object_) {
-      return object_->GetTranslate(); // 1m立方体の原点はモデル中心
-    }
-    return {0.0f, 0.0f, 0.0f};
-  }
-
-  CollisionCategory GetCategory() const override {
-
-    return CollisionCategory::kPlayer;
-  }
+  Vector3 GetCenterPosition() const;
+  CollisionCategory GetCategory() const override { return CollisionCategory::kPlayer; }
 
   void Initialize();
   void Update();
@@ -54,48 +44,12 @@ public:
   void UpdateRailPath();
   void Draw();
 
-  void SetCamera(Camera *camera) {
-    camera_ = camera;
-    if (object_) {
-      object_->SetCamera(camera);
-    }
-    if (weaponObject_) {
-      weaponObject_->SetCamera(camera);
-    }
-    if (rightFootArmorObj_) {
-      rightFootArmorObj_->SetCamera(camera);
-    }
-    if (leftFootArmorObj_) {
-      leftFootArmorObj_->SetCamera(camera);
-    }
-    disposableWeapon_.SetCamera(camera);
-  }
+  void SetCamera(Camera *camera);
   void SetRailPosition(const Vector2 &position);
-
-  void SetPosition(const Vector3 &position) {
-    if (object_) {
-      object_->SetTranslate(position);
-    }
-  }
-  void AddPosition(const Vector3 &delta) override {
-    if (object_) {
-      object_->SetTranslate(object_->GetTranslate() + delta);
-    }
-  }
-  void SetTransform(const EulerTransform &transform) {
-    if (object_) {
-      object_->SetScale(transform.scale);
-      object_->SetRotate(transform.rotate);
-      object_->SetTranslate(transform.translate);
-    }
-  }
-  EulerTransform GetTransform() const {
-    if (object_) {
-      return {object_->GetScale(), object_->GetRotate(),
-              object_->GetTranslate()};
-    }
-    return {};
-  }
+  void SetPosition(const Vector3 &position);
+  void AddPosition(const Vector3 &delta) override;
+  void SetTransform(const EulerTransform &transform);
+  EulerTransform GetTransform() const;
   Vector3 GetVelocity() const { return velocity_; }
   void SetVelocity(const Vector3 &velocity) { velocity_ = velocity; }
 
@@ -136,18 +90,9 @@ public:
     return lockOn_.IsActive(isDashAttackActive_, isLockOnRushing_);
   }
   bool IsManualLockOnEnabled() const { return lockOn_.IsManualEnabled(); }
-  void SetLockOnRushing(bool rushing) {
-    isLockOnRushing_ = rushing;
-    if (!rushing) {
-      touchedEnemyDuringRush_ = nullptr;
-    }
-  }
+  void SetLockOnRushing(bool rushing);
   bool IsLockOnRushing() const { return isLockOnRushing_; }
-  Enemy *ConsumeRushTouchedEnemy() {
-    Enemy *e = touchedEnemyDuringRush_;
-    touchedEnemyDuringRush_ = nullptr;
-    return e;
-  }
+  Enemy *ConsumeRushTouchedEnemy();
   void TryTriggerNearEnemyDodgeSlow();
   void DrawUI();
   void MoveTowardWorldY(float targetY, float speed, float dt);
@@ -176,12 +121,7 @@ public:
   // サブパーツ（手足）アニメーション制御
   void StartAttackAnimation();
   void StopAttackAnimation();
-  void SetDashStepActive(bool active) {
-    isDashStepActive_ = active;
-    if (!active) {
-      dashStepProgress_ = 0.0f;
-    }
-  }
+  void SetDashStepActive(bool active);
   bool IsDashStepActive() const { return isDashStepActive_; }
   void SetDashStepProgress(float progress) {
     dashStepProgress_ = std::clamp(progress, 0.0f, 1.0f);
@@ -220,12 +160,7 @@ public:
     return shootCooldownTimer_ <= 0.0f && !isShootOverheated_;
   }
   void ResetShootCooldown();
-  float GetShootEnergyRatio() const {
-    if (config_.rapidFire.maxHeat <= 0.0f) {
-      return 1.0f;
-    }
-    return std::clamp(1.0f - (shootHeat_ / config_.rapidFire.maxHeat), 0.0f, 1.0f);
-  }
+  float GetShootEnergyRatio() const;
   bool IsShootOverheated() const { return isShootOverheated_; }
   bool IsLandingStaggered() const { return landingRecoveryTimer_ > 0.0f; }
   void CancelLandingStagger() { landingRecoveryTimer_ = 0.0f; }
@@ -292,23 +227,7 @@ public:
   void SetAttackHitboxActive(bool active);
   bool IsAttackHitboxActive() const;
   bool IsAttacking() const;
-  float GetMeleeRecoveryRatio() const {
-    if (!IsAttacking()) {
-      return 1.0f;
-    }
-    const float totalDuration =
-        isDashAttackActive_
-            ? (config_.dashAttack.windupDuration +
-               config_.dashAttack.rushDuration +
-               config_.dashAttack.recoveryDuration)
-            : (config_.attackAction.windupDuration +
-               config_.attackAction.rushDuration +
-               config_.attackAction.recoveryDuration);
-    if (totalDuration <= 0.0f) {
-      return 1.0f;
-    }
-    return std::clamp(animator_.GetAttackAnimTimer() / totalDuration, 0.0f, 1.0f);
-  }
+  float GetMeleeRecoveryRatio() const;
   void OnAttackHit(GameObject *target);
   void ResetMeleeHit() { hasHitCurrentMeleeAttack_ = false; }
   bool TryConsumeMeleeHit(Enemy *candidate);
@@ -376,14 +295,8 @@ public:
   bool IsTutorialInvincible() const { return isTutorialInvincible_; }
   int GetMeleeHitCount() const { return meleeHitCount_; }
 
-  void PlayHitSE() {
-    playHundle_ = Audio::GetInstance()->PlayAudio(hitSE_, false, 1.0f);
-  }
-  void PlayPickupSE() {
-    if (pickupSE_ != 0) {
-      playHundle_ = Audio::GetInstance()->PlayAudio(pickupSE_, false, 0.85f);
-    }
-  }
+  void PlayHitSE();
+  void PlayPickupSE();
 
   Object3d *GetObject3d() const { return object_.get(); }
   void ImGuiDrawDebugInfo();
