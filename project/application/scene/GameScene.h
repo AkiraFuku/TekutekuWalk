@@ -307,6 +307,8 @@ private:
     };
     std::deque<AutoCaptureStep> autoCaptureQueue_;
     bool lockDebugCameraForCapture_ = false;
+    Vector3 captureCamTranslate_ = { 0.0f, 0.0f, 0.0f };
+    Vector3 captureCamRotate_ = { 0.0f, 0.0f, 0.0f };
     void ReloadStageForCapture(const char* path);
     void UpdateAutoCapture();
     void StartActionAutoCaptureSequence();

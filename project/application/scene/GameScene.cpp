@@ -991,12 +991,11 @@ void GameScene::Update() {
                 if (stageManager_) {
                     stageManager_->SetDebugDrawEnabled(true);
                 }
+                PrimitiveDrawer::GetInstance()->SetEnable(true);
+                SetUsingDebugCamera(false);
                 lockDebugCameraForCapture_ = true;
-                SetUsingDebugCamera(true);
-                if (cameraMap_.count("Debug") && cameraMap_["Debug"]) {
-                    cameraMap_["Debug"]->SetTranslate({ -16.0f, 24.0f, 38.0f });
-                    cameraMap_["Debug"]->SetRotate({ 0.58f, 1.32f, 0.0f });
-                }
+                captureCamTranslate_ = { -22.0f, 30.0f, 32.0f };
+                captureCamRotate_ = { 0.73f, 1.45f, 0.0f };
             }
             ImGui::SameLine();
             if (stageManager_) {
@@ -1037,12 +1036,10 @@ void GameScene::Update() {
                     boss_->SetClothCoverOverride(false, false);
                 }
                 if (ImGui::Button("ボス布 正面アップカメラ")) {
+                    SetUsingDebugCamera(false);
                     lockDebugCameraForCapture_ = true;
-                    SetUsingDebugCamera(true);
-                    if (cameraMap_.count("Debug") && cameraMap_["Debug"]) {
-                        cameraMap_["Debug"]->SetTranslate({ 0.0f, 4.2f, 12.5f });
-                        cameraMap_["Debug"]->SetRotate({ 0.10f, 3.14159f, 0.0f });
-                    }
+                    captureCamTranslate_ = { 0.0f, 4.2f, 12.5f };
+                    captureCamRotate_ = { 0.10f, 3.14159f, 0.0f };
                 }
             }
 
@@ -1332,6 +1329,13 @@ void GameScene::Update() {
     if (currentPhase_)
     {
         currentPhase_->Update(this);
+    }
+
+    // 撮影用固定カメラが有効な場合は Main カメラを直接上書き（Terrain/StageBlock/PrimitiveDrawer 全員を同一俯瞰視点に統一）
+    if (lockDebugCameraForCapture_ && cameraMap_.count("Main") && cameraMap_["Main"]) {
+        cameraMap_["Main"]->SetTranslate(captureCamTranslate_);
+        cameraMap_["Main"]->SetRotate(captureCamRotate_);
+        cameraMap_["Main"]->Update();
     }
 
     // カメラ直前エネミースポーンの判定更新
@@ -2285,6 +2289,7 @@ void GameScene::StartActionAutoCaptureSequence() {
         s.onStart = [this]() {
             ReloadStageForCapture("resources/Stagemap/doc_action_showcase.json");
             if (stageManager_) stageManager_->SetDebugDrawEnabled(false);
+            PrimitiveDrawer::GetInstance()->SetEnable(false);
             lockDebugCameraForCapture_ = false;
             SetUsingDebugCamera(false);
             if (player_) player_->SetRailPosition({ 0.18f, 0.5f });
@@ -2326,12 +2331,11 @@ void GameScene::StartActionAutoCaptureSequence() {
         s.outputPath = "screenshots/03_p6_rail_3curves.png";
         s.onStart = [this]() {
             if (stageManager_) stageManager_->SetDebugDrawEnabled(true);
+            PrimitiveDrawer::GetInstance()->SetEnable(true);
+            SetUsingDebugCamera(false);
             lockDebugCameraForCapture_ = true;
-            SetUsingDebugCamera(true);
-            if (cameraMap_.count("Debug") && cameraMap_["Debug"]) {
-                cameraMap_["Debug"]->SetTranslate({ -16.0f, 24.0f, 38.0f });
-                cameraMap_["Debug"]->SetRotate({ 0.58f, 1.32f, 0.0f });
-            }
+            captureCamTranslate_ = { -22.0f, 30.0f, 32.0f };
+            captureCamRotate_ = { 0.73f, 1.45f, 0.0f };
         };
         autoCaptureQueue_.push_back(std::move(s));
     }
@@ -2345,21 +2349,59 @@ void GameScene::StartActionAutoCaptureSequence() {
         s.onStart = [this]() {
             lockDebugCameraForCapture_ = false;
             if (stageManager_) stageManager_->SetDebugDrawEnabled(false);
+            PrimitiveDrawer::GetInstance()->SetEnable(false);
             SetUsingDebugCamera(false);
-            if (player_) player_->SetRailPosition({ 0.34f, 0.5f });
+            if (player_) player_->SetRailPosition({ 0.28f, 0.5f });
         };
         autoCaptureQueue_.push_back(std::move(s));
     }
 
-    // 5. P9 高所ジャンプ（高台上面から正規ジャンプで飛び出した空中＆着地点フレーミング発動中を撮影）
+    // 7. P14 実機アクション（誘導ロケットパンチ発射：Zone Aの敵の前で階段ワープ前に撮影）
+    {
+        AutoCaptureStep s{};
+        s.label = "07_p14_action_rocket";
+        s.waitFrames = 26;
+        s.outputPath = "screenshots/07_p14_action_rocket.png";
+        auto fired = std::make_shared<bool>(false);
+        auto tickCount = std::make_shared<int>(0);
+        s.onStart = [this, fired, tickCount]() {
+            *fired = false;
+            *tickCount = 0;
+            lockDebugCameraForCapture_ = false;
+            PrimitiveDrawer::GetInstance()->SetEnable(false);
+            SetUsingDebugCamera(false);
+            if (player_) {
+                player_->SetRailPosition({ 0.26f, 0.5f });
+                player_->SetFacingDirection(1);
+                player_->SetVelocity({ 0.0f, 0.0f, 0.0f });
+                player_->TransitionBehavior(BehaviorType::Root);
+            }
+        };
+        s.onTick = [this, fired, tickCount]() {
+            if (!player_) return;
+            ++(*tickCount);
+            // カメラが安定してから前方の敵へ誘導ロケットパンチを発射し、飛行中(8F後)を撮影
+            if (*tickCount == 18 && !(*fired)) {
+                player_->SetFacingDirection(1);
+                player_->AcquireDisposableWeapon(PlayerDisposableWeaponType::RocketPunchMissile, 1);
+                player_->UseDisposableWeapon();
+                *fired = true;
+            }
+        };
+        autoCaptureQueue_.push_back(std::move(s));
+    }
+
+    // 5. P9 高所ジャンプ（高台上面でカメラ追従後に正規ジャンプで飛び出し、空中＆着地点フレーミング発動中を撮影）
     {
         AutoCaptureStep s{};
         s.label = "05_p9_high_jump";
-        s.waitFrames = 26;
+        s.waitFrames = 44;
         s.outputPath = "screenshots/05_p9_high_jump.png";
         auto jumped = std::make_shared<bool>(false);
-        s.onStart = [this, jumped]() {
+        auto tickCount = std::make_shared<int>(0);
+        s.onStart = [this, jumped, tickCount]() {
             *jumped = false;
+            *tickCount = 0;
             lockDebugCameraForCapture_ = false;
             SetUsingDebugCamera(false);
             if (player_) {
@@ -2368,8 +2410,13 @@ void GameScene::StartActionAutoCaptureSequence() {
                 player_->TransitionBehavior(BehaviorType::Root);
             }
         };
-        s.onTick = [this, jumped]() {
+        s.onTick = [this, jumped, tickCount]() {
             if (!player_) return;
+            ++(*tickCount);
+            // 最初の22フレームはカメラが高台側面へ回り込むのを待機
+            if (*tickCount < 22) {
+                return;
+            }
             if (!(*jumped) && player_->IsGround()) {
                 player_->Jump();
                 *jumped = true;
@@ -2409,23 +2456,6 @@ void GameScene::StartActionAutoCaptureSequence() {
                     JumpHoldCommand holdCmd;
                     st->HandleInput(player_.get(), &holdCmd);
                 }
-            }
-        };
-        autoCaptureQueue_.push_back(std::move(s));
-    }
-
-    // 7. P14 実機アクション（誘導ロケットパンチ発射）
-    {
-        AutoCaptureStep s{};
-        s.label = "07_p14_action_rocket";
-        s.waitFrames = 14;
-        s.outputPath = "screenshots/07_p14_action_rocket.png";
-        s.onStart = [this]() {
-            SetUsingDebugCamera(false);
-            if (player_) {
-                player_->SetRailPosition({ 0.22f, 0.5f });
-                player_->AcquireDisposableWeapon(PlayerDisposableWeaponType::RocketPunchMissile, 1);
-                player_->UseDisposableWeapon();
             }
         };
         autoCaptureQueue_.push_back(std::move(s));

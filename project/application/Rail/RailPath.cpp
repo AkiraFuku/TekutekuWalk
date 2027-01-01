@@ -125,7 +125,7 @@ void RailPath::DebugDraw()
     if (points_.empty()) return;
 
     auto* drawer = PrimitiveDrawer::GetInstance();
-    const Vector3 yLift = { 0.0f, 0.35f, 0.0f };
+    const Vector3 yLift = { 0.0f, 0.55f, 0.0f };
 
     auto drawRibbon = [&](const Vector3& p0, const Vector3& p1, float halfWidth, const Vector4& color, const Vector4& edgeColor) {
         Vector3 dir = p1 - p0;
@@ -173,7 +173,7 @@ void RailPath::DebugDraw()
 
         Vector3 p0 = GetPosition(t) + yLift;
         Vector3 p1 = GetPosition(nextT) + yLift;
-        drawRibbon(p0, p1, 0.24f, color, { 0.08f, 0.08f, 0.08f, 1.0f });
+        drawRibbon(p0, p1, 0.45f, color, { 0.08f, 0.08f, 0.08f, 1.0f });
     }
 
     // --- 2. 制御点（アンカー）とベジェハンドルの強調描画 ---
@@ -182,18 +182,18 @@ void RailPath::DebugDraw()
         Vector3 anchorPos = p.position + yLift;
 
         // アンカーポイントを大きめの白球で描画
-        drawer->DrawSphere({ anchorPos, 0.65f }, { 1.0f, 1.0f, 1.0f, 1.0f });
+        drawer->DrawSphere({ anchorPos, 0.85f }, { 1.0f, 1.0f, 1.0f, 1.0f });
 
         // ベジェハンドルの強調描画
         if (p.type == InterpolationType::Bezier) {
             Vector3 outPos = p.controlOut + yLift;
-            drawRibbon(anchorPos, outPos, 0.10f, { 0.0f, 0.85f, 1.0f, 1.0f }, { 0.0f, 0.35f, 0.55f, 1.0f });
-            drawer->DrawSphere({ outPos, 0.45f, { 0.0f, 0.0f, 0.0f, 1.0f } }, { 0.0f, 1.0f, 1.0f, 1.0f });
+            drawRibbon(anchorPos, outPos, 0.18f, { 0.0f, 0.85f, 1.0f, 1.0f }, { 0.0f, 0.35f, 0.55f, 1.0f });
+            drawer->DrawSphere({ outPos, 0.60f, { 0.0f, 0.0f, 0.0f, 1.0f } }, { 0.0f, 1.0f, 1.0f, 1.0f });
 
             if (i > 0) {
                 Vector3 inPos = p.controlIn + yLift;
-                drawRibbon(anchorPos, inPos, 0.09f, { 0.1f, 0.65f, 1.0f, 1.0f }, { 0.0f, 0.25f, 0.45f, 1.0f });
-                drawer->DrawSphere({ inPos, 0.40f, { 0.0f, 0.0f, 0.0f, 1.0f } }, { 0.2f, 0.85f, 1.0f, 1.0f });
+                drawRibbon(anchorPos, inPos, 0.16f, { 0.1f, 0.65f, 1.0f, 1.0f }, { 0.0f, 0.25f, 0.45f, 1.0f });
+                drawer->DrawSphere({ inPos, 0.55f, { 0.0f, 0.0f, 0.0f, 1.0f } }, { 0.2f, 0.85f, 1.0f, 1.0f });
             }
         }
     }

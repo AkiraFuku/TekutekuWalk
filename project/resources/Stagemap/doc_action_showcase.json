@@ -157,12 +157,12 @@
             "enemy_type": "Melee",
             "file_name": "taru.obj",
             "model_dir": "resources",
-            "rail_pos": [0.46, 0.5],
+            "rail_pos": [0.40, 0.5],
             "properties": {
                 "spawn_mode": "IMMEDIATE"
             },
             "transform": {
-                "translation": [0.0, 0.5, 11.0],
+                "translation": [0.0, 0.5, 9.6],
                 "rotation": [0.0, 0.0, 0.0],
                 "scaling": [1.0, 1.0, 1.0]
             }
@@ -174,12 +174,12 @@
             "enemy_type": "Hover",
             "file_name": "taru.obj",
             "model_dir": "resources",
-            "rail_pos": [0.72, 2.8],
+            "rail_pos": [0.52, 2.6],
             "properties": {
                 "spawn_mode": "IMMEDIATE"
             },
             "transform": {
-                "translation": [0.0, 2.8, 17.3],
+                "translation": [0.0, 2.6, 12.5],
                 "rotation": [0.0, 0.0, 0.0],
                 "scaling": [1.0, 1.0, 1.0]
             }
