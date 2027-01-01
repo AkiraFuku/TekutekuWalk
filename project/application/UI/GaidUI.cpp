@@ -19,11 +19,11 @@ void GaidUI::Initialize(Player* player)
     };
 
     // 1. 各スプライトの生成
-    moveSprite_   = CreateGuideSprite("resources/Gaid/MoveGaid.png");
-    attackSprite_ = CreateGuideSprite("resources/Gaid/AtackGaid.png");
-    jumpSprite_   = CreateGuideSprite("resources/Gaid/JumpGaid.png");
-    shootSprite_  = CreateGuideSprite("resources/Gaid/ShootGaid.png");
-    aimSprite_    = CreateGuideSprite("resources/Gaid/AIMGaid.png");
+    moveSprite_   = CreateGuideSprite("resources/ui/guide/MoveGaid.png");
+    attackSprite_ = CreateGuideSprite("resources/ui/guide/AtackGaid.png");
+    jumpSprite_   = CreateGuideSprite("resources/ui/guide/JumpGaid.png");
+    shootSprite_  = CreateGuideSprite("resources/ui/guide/ShootGaid.png");
+    aimSprite_    = CreateGuideSprite("resources/ui/guide/AIMGaid.png");
 }
 
 void GaidUI::Update()

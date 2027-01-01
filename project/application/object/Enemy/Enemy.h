@@ -17,9 +17,9 @@ using namespace F9Engine;
 /// </summary>
 struct EnemyConfig {
     struct Paths {
-        std::string modelDir = "resources/taru";
+        std::string modelDir = "resources/models/enemy";
         std::string modelFile = "taru.obj";
-        std::string texture = "resources/taru/taru.png";
+        std::string texture = "resources/models/enemy/taru.png";
     } paths;
 
     struct TransformConfig {

@@ -37,18 +37,18 @@ void StageSelectScene::Initialize()
     LightManager::GetInstance()->AddDirectionalLight({ 1.0f, 0.98f, 0.92f, 1.0f }, { 0.35f, -0.85f, 0.40f }, 1.15f);
 
     // テクスチャ事前読み込み
-    TextureManager::GetInstance()->LoadTexture("resources/Stagemap/863603.png");
-    TextureManager::GetInstance()->LoadTexture("resources/Yellow.png");
+    TextureManager::GetInstance()->LoadTexture("resources/stages/maps/863603.png");
+    TextureManager::GetInstance()->LoadTexture("resources/textures/common/Yellow.png");
 
     // スカイボックス初期化
     skyBox_ = std::make_unique<SkyBox>();
     skyBox_->Initialize();
     skyBox_->SetCamera(activeCamera_);
-    skyBox_->SetTextureByFilePath("resources/output_skybox.dds");
+    skyBox_->SetTextureByFilePath("resources/textures/skybox/output_skybox.dds");
     Object3dCommon::GetInstance()->SetDefaultSkyBox(skyBox_.get());
 
     // ステージリストJSONから有効なステージ＆システム項目を構築
-    const std::string kTextureDir = "resources/stageTitle/";
+    const std::string kTextureDir = "resources/ui/stage_select/";
     LoadStageList("resources/config/stage_list.json");
 
     // ModelManager を使ってキューブモデルを生成
@@ -99,11 +99,11 @@ void StageSelectScene::Initialize()
     }
 
     // 換装項目キューブに併設する小屋ガレージモデルの読み込み＆生成
-    ModelManager::GetInstance()->LoadModel("resources/Customize/", "garage.obj");
+    ModelManager::GetInstance()->LoadModel("resources/models/garage/", "garage.obj");
     garageObject_ = std::make_unique<Object3d>();
     garageObject_->Initialize();
     garageObject_->SetModel("garage.obj");
-    garageObject_->SetTexture("resources/Customize/garage.png");
+    garageObject_->SetTexture("resources/models/garage/garage.png");
     garageObject_->SetCamera(activeCamera_);
 
     // 画面右下の換装ショートカット案内スプライト
@@ -127,11 +127,11 @@ void StageSelectScene::Initialize()
     stageBackground_->Initialize(nullptr, activeCamera_, StageBackground::CreateDefaultConfig());
 
     // --- プレイヤーモデルとアニメーションの生成 ---
-    ModelManager::GetInstance()->LoadModel("resources/player/", "player.obj");
+    ModelManager::GetInstance()->LoadModel("resources/models/player/", "player.obj");
     playerObject_ = std::make_unique<Object3d>();
     playerObject_->Initialize();
     playerObject_->SetModel("player.obj");
-    playerObject_->SetTexture("resources/player/player.png");
+    playerObject_->SetTexture("resources/models/player/player.png");
     Player::BindDefaultSubParts(playerObject_.get());
     playerObject_->SetTranslate(playerPos_);
     playerObject_->SetRotate(playerRotate_);
@@ -188,7 +188,7 @@ void StageSelectScene::LoadStageList(const std::string& listPath)
     bool ok = false;
     auto listRoot = JsonManager::GetInstance()->LoadDirect(listPath, &ok);
     if (ok && listRoot.is_object() && listRoot.contains("stages") && listRoot["stages"].is_array()) {
-        std::string stageFolder = listRoot.value("stageFolder", "resources/Stagemap");
+        std::string stageFolder = listRoot.value("stageFolder", "resources/stages/maps");
         while (!stageFolder.empty() && (stageFolder.back() == '/' || stageFolder.back() == '\\')) {
             stageFolder.pop_back();
         }
@@ -251,8 +251,8 @@ void StageSelectScene::LoadStageList(const std::string& listPath)
     }
 
     // システム項目（Customize / Title に戻る）を末尾に追加
-    itemList_.push_back({ ItemType::Customize, "Customize", "", "武器・足パーツを換装するガレージ", "resources/stageTitle/Customize.png", true, "resources/stageTitle/telop_customize.png" });
-    itemList_.push_back({ ItemType::BackToTitle, "Title に戻る", "", "タイトル画面に戻ります", "resources/stageTitle/Back.png", true, "" });
+    itemList_.push_back({ ItemType::Customize, "Customize", "", "武器・足パーツを換装するガレージ", "resources/ui/stage_select/Customize.png", true, "resources/ui/stage_select/telop_customize.png" });
+    itemList_.push_back({ ItemType::BackToTitle, "Title に戻る", "", "タイトル画面に戻ります", "resources/ui/stage_select/Back.png", true, "" });
 }
 
 void StageSelectScene::MoveSelection(int direction)
@@ -316,7 +316,7 @@ bool StageSelectScene::ValidateStageItem(const SelectItem& item, std::string& ou
         if (objType == "BLOCK" || objType == "PROP" || objType == "TERRAIN") {
             const std::string fileName = obj.value("file_name", "");
             if (!isProceduralModel(fileName)) {
-                const std::string modelDir = obj.value("model_dir", "resources/Stagemap");
+                const std::string modelDir = obj.value("model_dir", "resources/stages/maps");
                 const std::string fullPath = modelDir.empty() ? fileName : (modelDir + "/" + fileName);
                 if (!std::filesystem::exists(fullPath)) {
                     outReason = "Missing model: " + fullPath;

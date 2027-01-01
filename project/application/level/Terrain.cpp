@@ -156,17 +156,17 @@ void Terrain::BuildMesh(const LevelObjectData& data)
 
     // テクスチャ設定（古いデフォルトがJSONに残っている場合も新しい草原・道テクスチャを適用）
     auto itGrass = data.properties.find("grass_texture");
-    if (itGrass != data.properties.end() && itGrass->second != "resources/Stagemap/863603.png") {
+    if (itGrass != data.properties.end() && itGrass->second != "resources/stages/maps/863603.png") {
         grassTexturePath_ = itGrass->second;
     } else {
-        grassTexturePath_ = "resources/terrain/grass_vivid.png";
+        grassTexturePath_ = "resources/stages/terrain/grass_vivid.png";
     }
 
     auto itRoad = data.properties.find("road_texture");
-    if (itRoad != data.properties.end() && itRoad->second != "resources/grass.png") {
+    if (itRoad != data.properties.end() && itRoad->second != "resources/textures/common/grass.png") {
         roadTexturePath_ = itRoad->second;
     } else {
-        roadTexturePath_ = "resources/terrain/road_cobble.png";
+        roadTexturePath_ = "resources/stages/terrain/road_cobble.png";
     }
 
     TextureManager::GetInstance()->LoadTexture(grassTexturePath_);
@@ -915,6 +915,9 @@ void Terrain::BuildMesh(const LevelObjectData& data)
         }
     }
 
+    // ─── 落とし穴領域（AbyssPitInfo）のクラスタリング構築 ────────────
+    BuildAbyssPits();
+
     // ─── DirectX12 バッファリソース生成 ───────────────────────────────
     auto device = DXCommon::GetInstance()->GetDevice().Get();
 
@@ -958,6 +961,86 @@ void Terrain::BuildMesh(const LevelObjectData& data)
     // WVP 定数バッファ
     wvpResource_ = DXCommon::GetInstance()->CreateBufferResource(sizeof(TransformationMatrix));
     wvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&wvpData_));
+}
+
+void Terrain::BuildAbyssPits()
+{
+    abyssPits_.clear();
+
+    std::vector<Vector3> points = innerAbyssPoints_;
+
+    // グリッドモードで CellType::kHole が指定されているセルも対象に含める
+    if (!cellTypes_.empty() && divX_ > 0 && divY_ > 0) {
+        Matrix4x4 worldMat = MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
+        const float halfX = sizeX_ * 0.5f;
+        const float halfZ = sizeY_ * 0.5f;
+        const float cellW = sizeX_ / static_cast<float>(divX_);
+        const float cellH = sizeY_ / static_cast<float>(divY_);
+        for (int row = 0; row < divY_; ++row) {
+            for (int col = 0; col < divX_; ++col) {
+                int idx = row * divX_ + col;
+                if (idx < static_cast<int>(cellTypes_.size()) && cellTypes_[idx] == CellType::kHole) {
+                    Vector3 localPos = {
+                        -halfX + (static_cast<float>(col) + 0.5f) * cellW,
+                        0.0f,
+                        -halfZ + (static_cast<float>(row) + 0.5f) * cellH
+                    };
+                    points.push_back(vector3Transform(localPos, worldMat));
+                }
+            }
+        }
+    }
+
+    if (points.empty()) {
+        return;
+    }
+
+    // 近接する奈落点同士を XZ 距離で BFS クラスタリングして落とし穴ごとの AABB を算出
+    constexpr float kClusterRadius = 4.0f;
+    constexpr float kClusterRadiusSq = kClusterRadius * kClusterRadius;
+    std::vector<bool> visited(points.size(), false);
+    std::vector<size_t> queue;
+
+    for (size_t i = 0; i < points.size(); ++i) {
+        if (visited[i]) continue;
+        visited[i] = true;
+        queue.clear();
+        queue.push_back(i);
+
+        Vector3 minP = points[i];
+        Vector3 maxP = points[i];
+        Vector3 sumP = { 0.0f, 0.0f, 0.0f };
+
+        for (size_t qIdx = 0; qIdx < queue.size(); ++qIdx) {
+            const Vector3& cur = points[queue[qIdx]];
+            minP.x = (std::min)(minP.x, cur.x);
+            minP.y = (std::min)(minP.y, cur.y);
+            minP.z = (std::min)(minP.z, cur.z);
+            maxP.x = (std::max)(maxP.x, cur.x);
+            maxP.y = (std::max)(maxP.y, cur.y);
+            maxP.z = (std::max)(maxP.z, cur.z);
+            sumP.x += cur.x;
+            sumP.y += cur.y;
+            sumP.z += cur.z;
+
+            for (size_t j = 0; j < points.size(); ++j) {
+                if (visited[j]) continue;
+                float dx = points[j].x - cur.x;
+                float dz = points[j].z - cur.z;
+                if (dx * dx + dz * dz <= kClusterRadiusSq) {
+                    visited[j] = true;
+                    queue.push_back(j);
+                }
+            }
+        }
+
+        AbyssPitInfo pit;
+        pit.minPos = minP;
+        pit.maxPos = maxP;
+        float invCount = 1.0f / static_cast<float>(queue.size());
+        pit.center = { sumP.x * invCount, sumP.y * invCount, sumP.z * invCount };
+        abyssPits_.push_back(pit);
+    }
 }
 
 void Terrain::Update()

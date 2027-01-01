@@ -236,7 +236,7 @@ private:
     CameraForGPU*         cameraData_    = nullptr;
 
     // テクスチャ
-    std::string textureFilePath_ = "resources/default/white.png";
+    std::string textureFilePath_ = "resources/textures/common/white.png";
     uint32_t textureIndex_ = 0;
     bool isVisible_ = true;
 };

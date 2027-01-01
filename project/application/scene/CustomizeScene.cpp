@@ -45,7 +45,7 @@ void CustomizeScene::Initialize()
     skyBox_ = std::make_unique<SkyBox>();
     skyBox_->Initialize();
     skyBox_->SetCamera(activeCamera_);
-    skyBox_->SetTextureByFilePath("resources/output_skybox.dds");
+    skyBox_->SetTextureByFilePath("resources/textures/skybox/output_skybox.dds");
     Object3dCommon::GetInstance()->SetDefaultSkyBox(skyBox_.get());
 
     terrain_ = Terrain::CreatePlain(activeCamera_, { 0.0f, playerPos_.y - 0.50f * playerScale_, playerPos_.z }, 160.0f, 160.0f, 1, 2.0f);
@@ -54,11 +54,11 @@ void CustomizeScene::Initialize()
     stageBackground_->Initialize(nullptr, activeCamera_, StageBackground::CreateDefaultConfig());
 
     // 4. プレイヤー3Dプレビュー＆装備ビジュアル初期化
-    ModelManager::GetInstance()->LoadModel("resources/player/", "player.obj");
+    ModelManager::GetInstance()->LoadModel("resources/models/player/", "player.obj");
     playerObject_ = std::make_unique<Object3d>();
     playerObject_->Initialize();
     playerObject_->SetModel("player.obj");
-    playerObject_->SetTexture("resources/player/player.png");
+    playerObject_->SetTexture("resources/models/player/player.png");
     Player::BindDefaultSubParts(playerObject_.get());
     playerObject_->SetTranslate(playerPos_);
     playerObject_->SetScale({ playerScale_, playerScale_, playerScale_ });
@@ -76,9 +76,9 @@ void CustomizeScene::Initialize()
     equipmentVisual_.RefreshFromManager();
 
     // 5. SEロード
-    selectSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
-    decideSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
-    cancelSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
+    selectSE_ = Audio::GetInstance()->LoadAudio("resources/audio/SE/Hit.mp3");
+    decideSE_ = Audio::GetInstance()->LoadAudio("resources/audio/SE/Hit.mp3");
+    cancelSE_ = Audio::GetInstance()->LoadAudio("resources/audio/SE/Hit.mp3");
 
     // 6. 2DスプライトUI初期化
     InitializeUI();
@@ -92,18 +92,18 @@ void CustomizeScene::Initialize()
 
 void CustomizeScene::InitializeUI()
 {
-    TextureManager::GetInstance()->LoadTexture("resources/white.png");
+    TextureManager::GetInstance()->LoadTexture("resources/textures/common/white.png");
 
     // 右パネル外枠・内側背景
     panelOuterBg_ = std::make_unique<Sprite>();
-    panelOuterBg_->Initialize("resources/white.png");
+    panelOuterBg_->Initialize("resources/textures/common/white.png");
     panelOuterBg_->SetAnchorPoint(Anchor::Center);
     panelOuterBg_->SetPosition(panelCenter_);
     panelOuterBg_->SetSize({ panelSize_.x + 8.0f, panelSize_.y + 8.0f });
     panelOuterBg_->SetColor({ 0.90f, 0.70f, 0.25f, 0.92f });
 
     panelInnerBg_ = std::make_unique<Sprite>();
-    panelInnerBg_->Initialize("resources/white.png");
+    panelInnerBg_->Initialize("resources/textures/common/white.png");
     panelInnerBg_->SetAnchorPoint(Anchor::Center);
     panelInnerBg_->SetPosition(panelCenter_);
     panelInnerBg_->SetSize(panelSize_);
@@ -111,27 +111,27 @@ void CustomizeScene::InitializeUI()
 
     // ヘッダータイトル
     headerSprite_ = std::make_unique<Sprite>();
-    headerSprite_->Initialize("resources/Customize/HeaderTitle.png");
+    headerSprite_->Initialize("resources/ui/customize/HeaderTitle.png");
     headerSprite_->SetAnchorPoint(Anchor::Center);
     headerSprite_->SetPosition({ panelCenter_.x, panelCenter_.y - 242.0f });
     headerSprite_->SetSize({ 500.0f, 68.0f });
 
     // カテゴリタブ（右手武器 / 足パーツ）
     tabWeaponSprite_ = std::make_unique<Sprite>();
-    tabWeaponSprite_->Initialize("resources/Customize/TabWeapon.png");
+    tabWeaponSprite_->Initialize("resources/ui/customize/TabWeapon.png");
     tabWeaponSprite_->SetAnchorPoint(Anchor::Center);
     tabWeaponSprite_->SetPosition({ panelCenter_.x - 132.0f, panelCenter_.y - 174.0f });
     tabWeaponSprite_->SetSize({ 240.0f, 48.0f });
 
     tabLegSprite_ = std::make_unique<Sprite>();
-    tabLegSprite_->Initialize("resources/Customize/TabLeg.png");
+    tabLegSprite_->Initialize("resources/ui/customize/TabLeg.png");
     tabLegSprite_->SetAnchorPoint(Anchor::Center);
     tabLegSprite_->SetPosition({ panelCenter_.x + 132.0f, panelCenter_.y - 174.0f });
     tabLegSprite_->SetSize({ 240.0f, 48.0f });
 
     // 選択中カードのハイライト枠
     selectionFrameSprite_ = std::make_unique<Sprite>();
-    selectionFrameSprite_->Initialize("resources/white.png");
+    selectionFrameSprite_->Initialize("resources/textures/common/white.png");
     selectionFrameSprite_->SetAnchorPoint(Anchor::Center);
     selectionFrameSprite_->SetSize({ 504.0f, 66.0f });
     selectionFrameSprite_->SetColor({ 1.0f, 0.82f, 0.28f, 0.95f });
@@ -141,7 +141,7 @@ void CustomizeScene::InitializeUI()
     const int weaponCount = static_cast<int>(MainWeaponType::Count);
     for (int i = 0; i < weaponCount; ++i) {
         auto card = std::make_unique<Sprite>();
-        card->Initialize("resources/Customize/Weapon_" + std::to_string(i) + ".png");
+        card->Initialize("resources/ui/customize/Weapon_" + std::to_string(i) + ".png");
         card->SetAnchorPoint(Anchor::Center);
         card->SetSize({ 490.0f, 58.0f });
         weaponCardSprites_.push_back(std::move(card));
@@ -152,7 +152,7 @@ void CustomizeScene::InitializeUI()
     const int legCount = static_cast<int>(LegPartType::Count);
     for (int i = 0; i < legCount; ++i) {
         auto card = std::make_unique<Sprite>();
-        card->Initialize("resources/Customize/Leg_" + std::to_string(i) + ".png");
+        card->Initialize("resources/ui/customize/Leg_" + std::to_string(i) + ".png");
         card->SetAnchorPoint(Anchor::Center);
         card->SetSize({ 490.0f, 58.0f });
         legCardSprites_.push_back(std::move(card));
@@ -160,7 +160,7 @@ void CustomizeScene::InitializeUI()
 
     // ステータス表示エリア背景
     statBgSprite_ = std::make_unique<Sprite>();
-    statBgSprite_->Initialize("resources/white.png");
+    statBgSprite_->Initialize("resources/textures/common/white.png");
     statBgSprite_->SetAnchorPoint(Anchor::Center);
     statBgSprite_->SetPosition({ panelCenter_.x, panelCenter_.y + 186.0f });
     statBgSprite_->SetSize({ 536.0f, 166.0f });
@@ -170,7 +170,7 @@ void CustomizeScene::InitializeUI()
     weaponSpecSprites_.clear();
     for (int i = 0; i < weaponCount; ++i) {
         auto spec = std::make_unique<Sprite>();
-        spec->Initialize("resources/Customize/WeaponSpec_" + std::to_string(i) + ".png");
+        spec->Initialize("resources/ui/customize/WeaponSpec_" + std::to_string(i) + ".png");
         spec->SetAnchorPoint(Anchor::Center);
         spec->SetPosition({ panelCenter_.x, panelCenter_.y + 186.0f });
         spec->SetSize({ 520.0f, 156.0f });
@@ -181,7 +181,7 @@ void CustomizeScene::InitializeUI()
     legSpecSprites_.clear();
     for (int i = 0; i < legCount; ++i) {
         auto spec = std::make_unique<Sprite>();
-        spec->Initialize("resources/Customize/LegSpec_" + std::to_string(i) + ".png");
+        spec->Initialize("resources/ui/customize/LegSpec_" + std::to_string(i) + ".png");
         spec->SetAnchorPoint(Anchor::Center);
         spec->SetPosition({ panelCenter_.x, panelCenter_.y + 186.0f });
         spec->SetSize({ 520.0f, 156.0f });
@@ -190,7 +190,7 @@ void CustomizeScene::InitializeUI()
 
     // 画面下部操作ガイド
     guideFooterSprite_ = std::make_unique<Sprite>();
-    guideFooterSprite_->Initialize("resources/Customize/GuideFooter.png");
+    guideFooterSprite_->Initialize("resources/ui/customize/GuideFooter.png");
     guideFooterSprite_->SetAnchorPoint(Anchor::Center);
     guideFooterSprite_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * 0.5f, static_cast<float>(WinApp::kClientHeight) - 34.0f });
     guideFooterSprite_->SetSize({ 1160.0f, 44.0f });

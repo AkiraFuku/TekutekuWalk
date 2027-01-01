@@ -42,16 +42,16 @@ void ClearScene::Initialize()
         1.15f
     );
 
-    TextureManager::GetInstance()->LoadTexture("resources/white.png");
-    TextureManager::GetInstance()->LoadTexture("resources/circle2.png");
-    TextureManager::GetInstance()->LoadTexture("resources/StageClear/tekutekuClear.png");
-    TextureManager::GetInstance()->LoadTexture("resources/GAMOVER/StageSerect.png");
-    TextureManager::GetInstance()->LoadTexture("resources/GAMOVER/GoToTitle.png");
+    TextureManager::GetInstance()->LoadTexture("resources/textures/common/white.png");
+    TextureManager::GetInstance()->LoadTexture("resources/textures/effects/circle2.png");
+    TextureManager::GetInstance()->LoadTexture("resources/ui/result/tekutekuClear.png");
+    TextureManager::GetInstance()->LoadTexture("resources/ui/result/StageSerect.png");
+    TextureManager::GetInstance()->LoadTexture("resources/ui/result/GoToTitle.png");
 
     skyBox_ = std::make_unique<SkyBox>();
     skyBox_->Initialize();
     skyBox_->SetCamera(activeCamera_);
-    skyBox_->SetTextureByFilePath("resources/output_skybox.dds");
+    skyBox_->SetTextureByFilePath("resources/textures/skybox/output_skybox.dds");
     Object3dCommon::GetInstance()->SetDefaultSkyBox(skyBox_.get());
 
     // 1. 背景パネル（温かみのあるクリームイエロー・最背面 Z=12.0f に配置）
@@ -59,7 +59,7 @@ void ClearScene::Initialize()
     backdropObject_ = std::make_unique<Object3d>();
     backdropObject_->Initialize();
     backdropObject_->SetModel("ClearBackdropBox");
-    backdropObject_->SetTexture("resources/white.png");
+    backdropObject_->SetTexture("resources/textures/common/white.png");
     backdropObject_->SetEnableLighting(false);
     backdropObject_->SetModelColor(backdropColor_);
     backdropObject_->SetScale({ 55.0f, 35.0f, 0.5f });
@@ -75,14 +75,14 @@ void ClearScene::Initialize()
     clearClothBanner_->SetWindEnabled(bannerWindEnabled_);
     clearClothBanner_->SetWindStrength(bannerWindStrength_);
     clearClothBanner_->SetDepthZ(bannerDepthZ_);
-    clearClothBanner_->SetTexture("resources/StageClear/tekutekuClear.png");
+    clearClothBanner_->SetTexture("resources/ui/result/tekutekuClear.png");
 
     // 3. ステージ台座（サンセットオレンジ）
     ModelManager::GetInstance()->CreateBoxModel("ClearStageFloor");
     stageFloorObject_ = std::make_unique<Object3d>();
     stageFloorObject_->Initialize();
     stageFloorObject_->SetModel("ClearStageFloor");
-    stageFloorObject_->SetTexture("resources/white.png");
+    stageFloorObject_->SetTexture("resources/textures/common/white.png");
     stageFloorObject_->SetModelColor(floorColor_);
     stageFloorObject_->SetScale(floorScale_);
     stageFloorObject_->SetTranslate(floorPos_);
@@ -90,11 +90,11 @@ void ClearScene::Initialize()
     stageFloorObject_->Update();
 
     // 4. プレイヤーモデル（正面を向き、汎用サブパーツシステムで手足を分離バインド）
-    ModelManager::GetInstance()->LoadModel("resources/player/", "player.obj");
+    ModelManager::GetInstance()->LoadModel("resources/models/player/", "player.obj");
     playerObject_ = std::make_unique<Object3d>();
     playerObject_->Initialize();
     playerObject_->SetModel("player.obj");
-    playerObject_->SetTexture("resources/player/player.png");
+    playerObject_->SetTexture("resources/models/player/player.png");
     playerObject_->SetTranslate(playerBasePos_);
     playerObject_->SetRotate({ 0.0f, std::numbers::pi_v<float>, 0.0f });
     playerObject_->SetScale(playerBaseScale_);
@@ -112,7 +112,7 @@ void ClearScene::Initialize()
     equipmentVisual_.Initialize(activeCamera_);
 
     // 5. 右手の先に掲げる星（ゴールオブジェクト）モデル
-    ModelManager::GetInstance()->LoadModel("resources/Goal/", "goal.obj");
+    ModelManager::GetInstance()->LoadModel("resources/models/goal/", "goal.obj");
     goalObject_ = std::make_unique<Object3d>();
     goalObject_->Initialize();
     goalObject_->SetModel("goal.obj");
@@ -127,7 +127,7 @@ void ClearScene::Initialize()
 
     // 7. 遷移先選択ボタン（ステージセレクト / タイトル）
     stageSelectButtonSprite_ = std::make_unique<Sprite>();
-    stageSelectButtonSprite_->Initialize("resources/GAMOVER/StageSerect.png");
+    stageSelectButtonSprite_->Initialize("resources/ui/result/StageSerect.png");
     stageSelectButtonSprite_->SetSize(stageSelectBaseSize_);
     stageSelectButtonSprite_->SetPosition({
         static_cast<float>(WinApp::kClientWidth) * 0.34f,
@@ -137,7 +137,7 @@ void ClearScene::Initialize()
     stageSelectButtonSprite_->Update();
 
     titleButtonSprite_ = std::make_unique<Sprite>();
-    titleButtonSprite_->Initialize("resources/GAMOVER/GoToTitle.png");
+    titleButtonSprite_->Initialize("resources/ui/result/GoToTitle.png");
     titleButtonSprite_->SetSize(titleBaseSize_);
     titleButtonSprite_->SetPosition({
         static_cast<float>(WinApp::kClientWidth) * 0.66f,
@@ -159,9 +159,9 @@ void ClearScene::Initialize()
     // ステージクリアBGM・SE
     LoadSceneConfig();
 
-    clearBGM_ = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/Stageclear.mp3");
+    clearBGM_ = Audio::GetInstance()->LoadAudio("resources/audio/BGM/Stageclear.mp3");
     clearBGMVoice_ = Audio::GetInstance()->PlayAudio(clearBGM_, false, bgmVolume_, "BGM");
-    decisionSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
+    decisionSE_ = Audio::GetInstance()->LoadAudio("resources/audio/SE/Hit.mp3");
 }
 
 void ClearScene::InitializeConfetti()
@@ -196,7 +196,7 @@ void ClearScene::InitializeConfetti()
     for (int i = 0; i < kConfettiCount_; ++i) {
         ConfettiPiece piece;
         piece.sprite = std::make_unique<Sprite>();
-        piece.sprite->Initialize("resources/white.png");
+        piece.sprite->Initialize("resources/textures/common/white.png");
         piece.sprite->SetAnchorPoint({ 0.5f, 0.5f });
 
         piece.basePos = { distX(rng), distY(rng) };
@@ -266,7 +266,7 @@ void ClearScene::InitializeIrisOpen()
 
     for (int i = 0; i < kIrisBladeCount_; ++i) {
         auto blade = std::make_unique<Sprite>();
-        blade->Initialize("resources/white.png");
+        blade->Initialize("resources/textures/common/white.png");
         blade->SetAnchorPoint({ 0.5f, 1.0f });
         blade->SetPosition(center);
         float angle = (twoPi / static_cast<float>(kIrisBladeCount_)) * static_cast<float>(i);
@@ -283,7 +283,7 @@ void ClearScene::InitializeIrisOpen()
     }
 
     irisCenterCircle_ = std::make_unique<Sprite>();
-    irisCenterCircle_->Initialize("resources/circle2.png");
+    irisCenterCircle_->Initialize("resources/textures/effects/circle2.png");
     irisCenterCircle_->SetAnchorPoint({ 0.5f, 0.5f });
     irisCenterCircle_->SetPosition(center);
     irisCenterCircle_->SetColor({ 0.96f, 0.58f, 0.35f, 1.0f });

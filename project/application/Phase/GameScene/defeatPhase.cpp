@@ -149,7 +149,7 @@ void DefeatPhase::Initialize(Scene* scene)
 
     // 1.5 死亡演出用ダークフェードスプライトの初期化（黒の薄っすらオーバーレイ）
     darkFadeSprite_ = std::make_unique<Sprite>();
-    darkFadeSprite_->Initialize("resources/white.png");
+    darkFadeSprite_->Initialize("resources/textures/common/white.png");
     darkFadeSprite_->SetPosition({ 0.0f, 0.0f });
     darkFadeSprite_->SetSize({ static_cast<float>(WinApp::kClientWidth), static_cast<float>(WinApp::kClientHeight) });
     darkFadeSprite_->SetAnchorPoint(Anchor::TopLeft);
@@ -161,30 +161,30 @@ void DefeatPhase::Initialize(Scene* scene)
     spriteStartY_ = -200.0f;
 
     defeatSprite_ = std::make_unique<Sprite>();
-    defeatSprite_->Initialize("resources/GAMOVER/QContenue.png");
+    defeatSprite_->Initialize("resources/ui/result/QContenue.png");
     defeatSprite_->SetSize(defeatSpriteBaseSize_);
     defeatSprite_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * 0.5f, spriteStartY_ });
     defeatSprite_->SetAnchorPoint({ 0.5f, 0.5f });
 
     // 3. 下部選択ボタンスプライト（コンテニュー / NO）の初期化
     continueButtonSprite_ = std::make_unique<Sprite>();
-    continueButtonSprite_->Initialize("resources/GAMOVER/continue.png");
+    continueButtonSprite_->Initialize("resources/ui/result/continue.png");
     continueButtonSprite_->SetSize(continueButtonBaseSize_);
     continueButtonSprite_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * 0.36f, static_cast<float>(WinApp::kClientHeight) * 0.72f });
     continueButtonSprite_->SetAnchorPoint({ 0.5f, 0.5f });
     continueButtonSprite_->Update();
 
     noButtonSprite_ = std::make_unique<Sprite>();
-    noButtonSprite_->Initialize("resources/GAMOVER/NO.png");
+    noButtonSprite_->Initialize("resources/ui/result/NO.png");
     noButtonSprite_->SetSize(noButtonBaseSize_);
     noButtonSprite_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * 0.64f, static_cast<float>(WinApp::kClientHeight) * 0.72f });
     noButtonSprite_->SetAnchorPoint({ 0.5f, 0.5f });
     noButtonSprite_->Update();
 
     // 音声
-    defeatSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/GameOver.mp3");
+    defeatSE_ = Audio::GetInstance()->LoadAudio("resources/audio/BGM/GameOver.mp3");
     play_ = Audio::GetInstance()->PlayAudio(defeatSE_, false, defeatSEVolume_, "SE");
-    decisionSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
+    decisionSE_ = Audio::GetInstance()->LoadAudio("resources/audio/SE/Hit.mp3");
 }
 
 void DefeatPhase::Update(Scene* scene)

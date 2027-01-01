@@ -38,7 +38,7 @@ void PbdCloth::Initialize(const Vector3& startPos, const Vector3& endPos, int wi
     CreateGpuSimulationBuffers();
 
     // デフォルトテクスチャの読み込み
-    SetTexture("resources/white.png");
+    SetTexture("resources/textures/common/white.png");
 }
 
 void PbdCloth::CreateBuffers() {

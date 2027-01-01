@@ -23,7 +23,7 @@ void Model::Initialize(const std::string& directoryPath, const std::string& file
     name_ = filename;
     modelData_ = LoadModelFile(directoryPath, filename);
     if (modelData_.material.textureFilePath.empty() || modelData_.material.textureFilePath == (directoryPath + "/")) {
-        modelData_.material.textureFilePath = "resources/uvChecker.png"; // 確実に存在する画像を指定
+        modelData_.material.textureFilePath = "resources/textures/common/uvChecker.png"; // 確実に存在する画像を指定
         TextureManager::GetInstance()->LoadTexture(modelData_.material.textureFilePath);
 
 
@@ -419,7 +419,7 @@ Model::ModelData Model::LoadModelFile(const std::string& directoryPath, const st
 std::unique_ptr<Model> Model::CreateSphere(uint32_t subdivision)
 {
     std::unique_ptr<Model> model = std::make_unique<Model>();
-    model->modelData_.material.textureFilePath = "resources/uvChecker.png";
+    model->modelData_.material.textureFilePath = "resources/textures/common/uvChecker.png";
     TextureManager::GetInstance()->LoadTexture(model->modelData_.material.textureFilePath);
     model->modelData_.material.textureIndex =
         TextureManager::GetInstance()->GetTextureIndexByFilePath(model->modelData_.material.textureFilePath);
@@ -702,7 +702,7 @@ std::vector<Triangle> Model::GetLocalTriangles() const {
 
 std::unique_ptr<Model> Model::CreateBox() {
     std::unique_ptr<Model> model = std::make_unique<Model>();
-    model->modelData_.material.textureFilePath = "resources/uvChecker.png";
+    model->modelData_.material.textureFilePath = "resources/textures/common/uvChecker.png";
     TextureManager::GetInstance()->LoadTexture(model->modelData_.material.textureFilePath);
     model->modelData_.material.textureIndex =
         TextureManager::GetInstance()->GetTextureIndexByFilePath(model->modelData_.material.textureFilePath);
@@ -803,7 +803,7 @@ std::unique_ptr<Model> Model::CreateTerrainGrid(
 
     // テクスチャ設定
     const std::string& texPath = textureFilePath.empty()
-        ? std::string("resources/uvChecker.png")
+        ? std::string("resources/textures/common/uvChecker.png")
         : textureFilePath;
     model->modelData_.material.textureFilePath = texPath;
     TextureManager::GetInstance()->LoadTexture(texPath);
@@ -874,7 +874,7 @@ std::unique_ptr<Model> Model::CreateFromMeshData(
     std::unique_ptr<Model> model = std::make_unique<Model>();
 
     const std::string& texPath = textureFilePath.empty()
-        ? std::string("resources/white.png")
+        ? std::string("resources/textures/common/white.png")
         : textureFilePath;
     model->modelData_.material.textureFilePath = texPath;
     TextureManager::GetInstance()->LoadTexture(texPath);

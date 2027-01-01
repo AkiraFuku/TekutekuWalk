@@ -18,7 +18,7 @@ namespace F9Engine {
 void OffScreen::Initialize() {
 
 
-    maskMaterial_.textureFilePath = "resources/Mask/noise0.png";
+    maskMaterial_.textureFilePath = "resources/textures/mask/noise0.png";
     TextureManager::GetInstance()->LoadTexture(maskMaterial_.textureFilePath);
     maskMaterial_.maskTextureSrvIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(maskMaterial_.textureFilePath);
 

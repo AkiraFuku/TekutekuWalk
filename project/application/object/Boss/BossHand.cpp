@@ -57,7 +57,7 @@ void BossHand::InitializeHand(Boss* owner, HandSide side, RailPath* rail, float 
     if (Object3d* obj = GetObject3d()) {
         obj->SetCamera(GetCamera());
         obj->SetModel("BossHand");
-        obj->SetTexture("resources/white.png");
+        obj->SetTexture("resources/textures/common/white.png");
         obj->SetEnableLighting(true);
         obj->SetModelColor(baseColor_);
         obj->SetScale({ radius, radius, radius });

@@ -128,7 +128,7 @@ LevelObjectData ParseObject(const json& node, bool isGameCoords)
             fn += ".obj";
         }
         data.modelName = fn;
-        data.modelDir  = node.value("model_dir", "resources/Stagemap");
+        data.modelDir  = node.value("model_dir", "resources/stages/maps");
     }
 
     if (node.contains("texture")) {

@@ -13,7 +13,7 @@ struct BlockPrefabDefinition {
     std::string prefabId;            ///< プレハブ識別名 (例: "standard_block", "oneway_platform", "floating_island")
     std::string modelName = "box";   ///< モデル名 ("box" または "xxx.obj")
     std::string modelDir = "resources"; ///< モデルディレクトリ
-    std::string texturePath = "resources/grass.png"; ///< テクスチャパス
+    std::string texturePath = "resources/textures/common/grass.png"; ///< テクスチャパス
     F9Engine::Vector3 defaultScale = { 1.0f, 1.0f, 1.0f };    ///< デフォルトスケール
     bool isOneway = false;           ///< すり抜け足場フラグ
     bool collisionEnabled = true;    ///< コリジョン有効フラグ

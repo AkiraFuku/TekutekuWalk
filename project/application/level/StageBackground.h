@@ -43,7 +43,7 @@ public:
         float       propWidth    = 2.8f;   ///< PropLineの標準幅
         float       propDepth    = 2.6f;   ///< PropLineの標準奥行き
         uint32_t    seed         = 42;     ///< PropLine用乱数シード
-        std::string texturePath  = "resources/white.png";
+        std::string texturePath  = "resources/textures/common/white.png";
         Vector4     color        = { 0.40f, 0.72f, 0.42f, 1.0f };
     };
 

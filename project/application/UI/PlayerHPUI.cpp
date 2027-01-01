@@ -98,7 +98,7 @@ void PlayerHPUI::Initialize(Player *player) {
 
   // 1. カービィ64風 下部UIベースバー（木目調の温かみのあるゴールド・オーカー色）
   hpSprite_ = std::make_unique<Sprite>();
-  hpSprite_->Initialize("resources/white.png");
+  hpSprite_->Initialize("resources/textures/common/white.png");
   hpSprite_->SetColor(uiConfig_.barColor);
   hpSprite_->SetAnchorPoint({Anchor::TopLeft});
   hpSprite_->SetPosition({position_.x, position_.y});
@@ -106,7 +106,7 @@ void PlayerHPUI::Initialize(Player *player) {
 
   // バー上部の木枠トリムライン（濃い茶色）
   barTrimSprite_ = std::make_unique<Sprite>();
-  barTrimSprite_->Initialize("resources/white.png");
+  barTrimSprite_->Initialize("resources/textures/common/white.png");
   barTrimSprite_->SetColor(uiConfig_.trimColor);
   barTrimSprite_->SetAnchorPoint({Anchor::TopLeft});
   barTrimSprite_->SetPosition({position_.x, position_.y});
@@ -114,8 +114,8 @@ void PlayerHPUI::Initialize(Player *player) {
 
   // 2. HPカウンター（卵型アイコン）の雛形
   baseCounterSprite_ = std::make_unique<Sprite>();
-  baseCounterSprite_->Initialize("resources/HPUI/ActiveHP.png");
-  baseCounterSprite_->RegisterTexture("resources/HPUI/DeactiveHP.png");
+  baseCounterSprite_->Initialize("resources/ui/hp/ActiveHP.png");
+  baseCounterSprite_->RegisterTexture("resources/ui/hp/DeactiveHP.png");
   baseCounterSprite_->SetSize({counterSize_.x, counterSize_.y});
   baseCounterSprite_->SetAnchorPoint({Anchor::TopLeft});
 
@@ -135,7 +135,7 @@ void PlayerHPUI::Initialize(Player *player) {
 
   // 3. カービィ64風 右側：コピー能力（形態）表示カード枠（白カード）
   stateCardSprite_ = std::make_unique<Sprite>();
-  stateCardSprite_->Initialize("resources/white.png");
+  stateCardSprite_->Initialize("resources/textures/common/white.png");
   stateCardSprite_->SetColor(uiConfig_.stateCardColor);
   stateCardSprite_->SetAnchorPoint({Anchor::TopLeft});
   stateCardSprite_->SetPosition(
@@ -145,9 +145,9 @@ void PlayerHPUI::Initialize(Player *player) {
 
   // 形態アイコンスプライト
   stateSprite_ = std::make_unique<Sprite>();
-  stateSprite_->Initialize("resources/Mark/WarlkMark.png");
-  stateSprite_->RegisterTexture("resources/Mark/JumpMark.png");
-  stateSprite_->RegisterTexture("resources/Mark/BulletMark.png");
+  stateSprite_->Initialize("resources/ui/mark/WarlkMark.png");
+  stateSprite_->RegisterTexture("resources/ui/mark/JumpMark.png");
+  stateSprite_->RegisterTexture("resources/ui/mark/BulletMark.png");
   stateSprite_->SetAnchorPoint({Anchor::TopLeft});
   stateSprite_->SetPosition(
       {position_.x + uiConfig_.stateMarkOffset.x,
@@ -163,8 +163,8 @@ void PlayerHPUI::Initialize(Player *player) {
   wasHoverIconActive_ = player_->IsHoverIconActive();
   InitializeWeaponSlot(
       jumpIcon_, {slotStartX + slotSpacing * 0.0f, slotCenterY},
-      "resources/UI/JumpIcon.png", "resources/UI/BtnKeySpace.png",
-      "resources/UI/BtnPadA.png", player_->GetHoverEnergyRatio());
+      "resources/ui/buttons/JumpIcon.png", "resources/ui/buttons/BtnKeySpace.png",
+      "resources/ui/buttons/BtnPadA.png", player_->GetHoverEnergyRatio());
   jumpIcon_.btnMarkSizeKeyMouse = uiConfig_.jumpBtnMarkSizeKeyMouse;
   jumpIcon_.btnMarkOffset = uiConfig_.jumpBtnMarkOffset;
   if (jumpIcon_.buttonMarkSprite && !jumpIcon_.isBtnGamepad) {
@@ -174,9 +174,9 @@ void PlayerHPUI::Initialize(Player *player) {
          position_.y + jumpIcon_.centerOffset.y + jumpIcon_.btnMarkOffset.y});
   }
   jumpIcon_.iconTexIndexDefault = 0;
-  if (std::filesystem::exists("resources/UI/HoverIcon.png")) {
+  if (std::filesystem::exists("resources/ui/buttons/HoverIcon.png")) {
     jumpIcon_.iconTexIndexAlt =
-        jumpIcon_.iconSprite->RegisterTexture("resources/UI/HoverIcon.png");
+        jumpIcon_.iconSprite->RegisterTexture("resources/ui/buttons/HoverIcon.png");
   } else {
     jumpIcon_.iconTexIndexAlt = jumpIcon_.iconTexIndexDefault;
   }
@@ -184,8 +184,8 @@ void PlayerHPUI::Initialize(Player *player) {
   wasDashStepping_ = player_->IsDashStepActive();
   InitializeWeaponSlot(
       dashIcon_, {slotStartX + slotSpacing * 1.0f, slotCenterY},
-      "resources/UI/DashIcon.png", "resources/UI/BtnKeyShift.png",
-      "resources/UI/BtnPadRB.png", player_->GetDashStepRecoveryRatio());
+      "resources/ui/buttons/DashIcon.png", "resources/ui/buttons/BtnKeyShift.png",
+      "resources/ui/buttons/BtnPadRB.png", player_->GetDashStepRecoveryRatio());
 
   wasMeleeAttacking_ = player_->IsAttacking();
   wasDashAttackIcon_ = player_->IsDashing() || player_->IsDashAttackActive();
@@ -193,18 +193,18 @@ void PlayerHPUI::Initialize(Player *player) {
   prevDisposableAmmo_ = player_->GetDisposableWeaponAmmo();
   InitializeWeaponSlot(
       meleeIcon_, {slotStartX + slotSpacing * 2.0f, slotCenterY},
-      "resources/UI/MeleeIcon.png", "resources/UI/BtnMouseLeft.png",
-      "resources/UI/BtnPadB.png", player_->GetMeleeRecoveryRatio());
+      "resources/ui/buttons/MeleeIcon.png", "resources/ui/buttons/BtnMouseLeft.png",
+      "resources/ui/buttons/BtnPadB.png", player_->GetMeleeRecoveryRatio());
   meleeIcon_.iconTexIndexDefault = 0;
-  if (std::filesystem::exists("resources/UI/DashAttackIcon.png")) {
+  if (std::filesystem::exists("resources/ui/buttons/DashAttackIcon.png")) {
     meleeIcon_.iconTexIndexAlt =
-        meleeIcon_.iconSprite->RegisterTexture("resources/UI/DashAttackIcon.png");
+        meleeIcon_.iconSprite->RegisterTexture("resources/ui/buttons/DashAttackIcon.png");
   } else {
     meleeIcon_.iconTexIndexAlt = meleeIcon_.iconTexIndexDefault;
   }
-  if (std::filesystem::exists("resources/UI/MachineGunIcon.png")) {
+  if (std::filesystem::exists("resources/ui/buttons/MachineGunIcon.png")) {
     meleeTexIndexDisposableMG_ =
-        meleeIcon_.iconSprite->RegisterTexture("resources/UI/MachineGunIcon.png");
+        meleeIcon_.iconSprite->RegisterTexture("resources/ui/buttons/MachineGunIcon.png");
   } else {
     meleeTexIndexDisposableMG_ = meleeIcon_.iconTexIndexDefault;
   }
@@ -214,8 +214,8 @@ void PlayerHPUI::Initialize(Player *player) {
   wasShootOverheated_ = player_->IsShootOverheated();
   InitializeWeaponSlot(
       shootIcon_, {slotStartX + slotSpacing * 3.0f, slotCenterY},
-      "resources/UI/MachineGunIcon.png", "resources/UI/BtnMouseRight.png",
-      "resources/UI/BtnPadX.png", prevShootEnergyRatio_);
+      "resources/ui/buttons/MachineGunIcon.png", "resources/ui/buttons/BtnMouseRight.png",
+      "resources/ui/buttons/BtnPadX.png", prevShootEnergyRatio_);
 }
 
 void PlayerHPUI::Update() {
@@ -414,7 +414,7 @@ void PlayerHPUI::InitializeWeaponSlot(WeaponIconSlot &slot,
 
   // 1. 後ろの暗い下地枠
   slot.cardBgSprite = std::make_unique<Sprite>();
-  slot.cardBgSprite->Initialize("resources/white.png");
+  slot.cardBgSprite->Initialize("resources/textures/common/white.png");
   slot.cardBgSprite->SetColor(uiConfig_.cardBgColor);
   slot.cardBgSprite->SetAnchorPoint(Anchor::Center);
   slot.cardBgSprite->SetPosition(iconCenter);
@@ -422,7 +422,7 @@ void PlayerHPUI::InitializeWeaponSlot(WeaponIconSlot &slot,
 
   // 2. 後ろの白いゲージ本体（下基準で高さが ratio に応じて増減）
   slot.cardFillSprite = std::make_unique<Sprite>();
-  slot.cardFillSprite->Initialize("resources/white.png");
+  slot.cardFillSprite->Initialize("resources/textures/common/white.png");
   slot.cardFillSprite->SetColor(uiConfig_.cardFillNormalColor);
   slot.cardFillSprite->SetAnchorPoint(Anchor::BottomMin);
   slot.cardFillSprite->SetPosition(

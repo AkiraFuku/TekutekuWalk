@@ -24,7 +24,7 @@ void PbdCloth2D::Initialize(const Vector2& position, const Vector2& size, int gr
     CreateBuffers();
     CreateConstantBuffers();
 
-    SetTexture("resources/white.png");
+    SetTexture("resources/textures/common/white.png");
     UpdateVertices();
 }
 

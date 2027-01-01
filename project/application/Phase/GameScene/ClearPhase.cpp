@@ -131,12 +131,12 @@ void ClearPhase::Initialize(Scene* scene)
     InitializeIrisSprites();
 
     // ゴール到達SE・クリアBGMの再生
-    goalSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
+    goalSE_ = Audio::GetInstance()->LoadAudio("resources/audio/SE/Hit.mp3");
     if (goalSE_ != 0) {
         goalSEVoice_ = Audio::GetInstance()->PlayAudio(goalSE_, false, goalSEVolume_, "SE");
     }
 
-    clearBGM_ = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/Stageclear.mp3");
+    clearBGM_ = Audio::GetInstance()->LoadAudio("resources/audio/BGM/Stageclear.mp3");
     if (clearBGM_ != 0) {
         clearBGMVoice_ = Audio::GetInstance()->PlayAudio(clearBGM_, false, clearBGMVolume_, "BGM");
     }
@@ -147,9 +147,9 @@ void ClearPhase::InitializeClearEffects()
     auto* pm = ParticleManager::GetInstance();
     pm->ReleaseParticleGroupSet("ClearEffects");
 
-    TextureManager::GetInstance()->LoadTexture("resources/circle2.png");
-    TextureManager::GetInstance()->LoadTexture("resources/gradationLine.png");
-    TextureManager::GetInstance()->LoadTexture("resources/white.png");
+    TextureManager::GetInstance()->LoadTexture("resources/textures/effects/circle2.png");
+    TextureManager::GetInstance()->LoadTexture("resources/textures/effects/gradationLine.png");
+    TextureManager::GetInstance()->LoadTexture("resources/textures/common/white.png");
 
     // 1. ふんわり舞い上がるキラキラ光粒（爆発ではなく上方向へ優しく昇り明滅）
     ParticleManager::ParticleEmitterFunc sparkleInit = [](const Vector3& emitterPos, std::mt19937& rng) -> ParticleManager::Particle {
@@ -201,7 +201,7 @@ void ClearPhase::InitializeClearEffects()
         p.color.w = (1.0f - (t * t)) * twinkle;
     };
 
-    pm->CreateParticleGroup("ClearEffects", "Sparkle", "resources/circle2.png", ParticleManager::EffectType::Plane, sparkleInit, sparkleUpdate);
+    pm->CreateParticleGroup("ClearEffects", "Sparkle", "resources/textures/effects/circle2.png", ParticleManager::EffectType::Plane, sparkleInit, sparkleUpdate);
 
     // 2. 上昇キラキラオーラ（喜びバウンス中の継続演出）
     ParticleManager::ParticleEmitterFunc auraInit = [](const Vector3& emitterPos, std::mt19937& rng) -> ParticleManager::Particle {
@@ -235,7 +235,7 @@ void ClearPhase::InitializeClearEffects()
         p.color.w = 1.0f - (t * t);
     };
 
-    pm->CreateParticleGroup("ClearEffects", "Aura", "resources/circle2.png", ParticleManager::EffectType::Plane, auraInit, auraUpdate);
+    pm->CreateParticleGroup("ClearEffects", "Aura", "resources/textures/effects/circle2.png", ParticleManager::EffectType::Plane, auraInit, auraUpdate);
 
     // 3. 祝福の光柱・シャワー（縦長の光の帯が上空へ立ち昇る）
     ParticleManager::ParticleEmitterFunc rayInit = [](const Vector3& emitterPos, std::mt19937& rng) -> ParticleManager::Particle {
@@ -275,7 +275,7 @@ void ClearPhase::InitializeClearEffects()
         p.color.w = 0.85f * alphaCurve;
     };
 
-    pm->CreateParticleGroup("ClearEffects", "LightRay", "resources/gradationLine.png", ParticleManager::EffectType::Plane, rayInit, rayUpdate);
+    pm->CreateParticleGroup("ClearEffects", "LightRay", "resources/textures/effects/gradationLine.png", ParticleManager::EffectType::Plane, rayInit, rayUpdate);
 
     // 4. 3D星くず・紙吹雪（小さな煌めきが回転しながら舞う）
     ParticleManager::ParticleEmitterFunc dustInit = [](const Vector3& emitterPos, std::mt19937& rng) -> ParticleManager::Particle {
@@ -325,12 +325,12 @@ void ClearPhase::InitializeClearEffects()
         p.color.w = 1.0f - (t * t);
     };
 
-    pm->CreateParticleGroup("ClearEffects", "StarDust", "resources/white.png", ParticleManager::EffectType::Plane, dustInit, dustUpdate);
+    pm->CreateParticleGroup("ClearEffects", "StarDust", "resources/textures/common/white.png", ParticleManager::EffectType::Plane, dustInit, dustUpdate);
 }
 
 void ClearPhase::InitializeConfetti()
 {
-    TextureManager::GetInstance()->LoadTexture("resources/white.png");
+    TextureManager::GetInstance()->LoadTexture("resources/textures/common/white.png");
     confettiList_.clear();
     confettiList_.reserve(kConfettiCount_);
 
@@ -359,7 +359,7 @@ void ClearPhase::InitializeConfetti()
     for (int i = 0; i < kConfettiCount_; ++i) {
         ConfettiPiece piece;
         piece.sprite = std::make_unique<Sprite>();
-        piece.sprite->Initialize("resources/white.png");
+        piece.sprite->Initialize("resources/textures/common/white.png");
         piece.sprite->SetAnchorPoint({ 0.5f, 0.5f });
 
         piece.basePos = { distX(rng), distY(rng) };
@@ -413,8 +413,8 @@ void ClearPhase::UpdateConfetti(float dt)
 
 void ClearPhase::InitializeIrisSprites()
 {
-    TextureManager::GetInstance()->LoadTexture("resources/white.png");
-    TextureManager::GetInstance()->LoadTexture("resources/circle2.png");
+    TextureManager::GetInstance()->LoadTexture("resources/textures/common/white.png");
+    TextureManager::GetInstance()->LoadTexture("resources/textures/effects/circle2.png");
 
     irisBlades_.clear();
     irisBlades_.reserve(kIrisBladeCount_);
@@ -427,7 +427,7 @@ void ClearPhase::InitializeIrisSprites()
 
     for (int i = 0; i < kIrisBladeCount_; ++i) {
         auto blade = std::make_unique<Sprite>();
-        blade->Initialize("resources/white.png");
+        blade->Initialize("resources/textures/common/white.png");
         blade->SetAnchorPoint({ 0.5f, 1.0f }); // 中心から外側へ伸びる扇ブレード
         blade->SetPosition(center);
         float angle = (twoPi / static_cast<float>(kIrisBladeCount_)) * static_cast<float>(i);
@@ -444,7 +444,7 @@ void ClearPhase::InitializeIrisSprites()
     }
 
     irisCenterCircle_ = std::make_unique<Sprite>();
-    irisCenterCircle_->Initialize("resources/circle2.png");
+    irisCenterCircle_->Initialize("resources/textures/effects/circle2.png");
     irisCenterCircle_->SetAnchorPoint({ 0.5f, 0.5f });
     irisCenterCircle_->SetPosition(center);
     irisCenterCircle_->SetColor({ 0.96f, 0.58f, 0.35f, 1.0f });

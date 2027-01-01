@@ -38,7 +38,7 @@ struct MainWeaponSpec {
     std::string name;
     std::string description;
     std::string modelName = "PlayerMachineGunBox";
-    std::string texturePath = "resources/white.png";
+    std::string texturePath = "resources/textures/common/white.png";
     Vector4 color = { 0.25f, 0.28f, 0.32f, 1.0f };
     Vector3 scale = { 0.18f, 0.20f, 0.55f };
     Vector3 handOffsetIdle = { 0.0f, -0.05f, 0.16f };     // 非射撃時 (x:横, y:縦, z:前方)
@@ -60,7 +60,7 @@ struct LegPartSpec {
     std::string name;
     std::string description;
     std::string modelName = "PlayerLegArmorBox";
-    std::string texturePath = "resources/white.png";
+    std::string texturePath = "resources/textures/common/white.png";
     bool useCustomModel = true; // false の場合はプレイヤー元の足をそのまま使用
     Vector4 color = { 0.28f, 0.32f, 0.38f, 1.0f };
     Vector3 scale = { 0.24f, 0.22f, 0.32f };

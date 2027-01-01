@@ -1,5 +1,5 @@
 {
-    "stageFolder": "resources/Stagemap",
+    "stageFolder": "resources/stages/maps",
     "stages": [
         { "file": "tutorial.json",            "enabled": true,  "selectable": true  },
         { "file": "stage1_abyss.json",        "enabled": true,  "selectable": true  },

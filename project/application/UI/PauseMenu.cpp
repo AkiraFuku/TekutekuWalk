@@ -113,34 +113,34 @@ void PauseMenu::Initialize(GameScene* gameScene)
     ClearMenu();
 
     // 効果音のロード
-    selectSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
-    decideSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
-    cancelSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
+    selectSE_ = Audio::GetInstance()->LoadAudio("resources/audio/SE/Hit.mp3");
+    decideSE_ = Audio::GetInstance()->LoadAudio("resources/audio/SE/Hit.mp3");
+    cancelSE_ = Audio::GetInstance()->LoadAudio("resources/audio/SE/Hit.mp3");
 
     // 1. 背景・枠スプライト
     backdropSprite_ = std::make_unique<Sprite>();
-    backdropSprite_->Initialize("resources/white.png");
+    backdropSprite_->Initialize("resources/textures/common/white.png");
     backdropSprite_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * 0.5f, static_cast<float>(WinApp::kClientHeight) * 0.5f });
     backdropSprite_->SetSize({ static_cast<float>(WinApp::kClientWidth), static_cast<float>(WinApp::kClientHeight) });
     backdropSprite_->SetColor(config_.backdropColor);
     backdropSprite_->SetAnchorPoint(Anchor::Center);
 
     boardBackSprite_ = std::make_unique<Sprite>();
-    boardBackSprite_->Initialize("resources/white.png");
+    boardBackSprite_->Initialize("resources/textures/common/white.png");
     boardBackSprite_->SetPosition(config_.boardPos);
     boardBackSprite_->SetSize(config_.boardOuterSize);
     boardBackSprite_->SetColor(config_.boardOuterColor); // 木枠の外枠
     boardBackSprite_->SetAnchorPoint(Anchor::Center);
 
     boardInnerSprite_ = std::make_unique<Sprite>();
-    boardInnerSprite_->Initialize("resources/white.png");
+    boardInnerSprite_->Initialize("resources/textures/common/white.png");
     boardInnerSprite_->SetPosition(config_.boardPos);
     boardInnerSprite_->SetSize(config_.boardInnerSize);
     boardInnerSprite_->SetColor(config_.boardInnerColor); // 内側ダークプレート
     boardInnerSprite_->SetAnchorPoint(Anchor::Center);
 
     headerPlateSprite_ = std::make_unique<Sprite>();
-    headerPlateSprite_->Initialize("resources/white.png");
+    headerPlateSprite_->Initialize("resources/textures/common/white.png");
     headerPlateSprite_->SetPosition(config_.headerPos);
     headerPlateSprite_->SetSize(config_.headerSize);
     headerPlateSprite_->SetColor(config_.headerPlateColor); // カービィ64風 木目調ゴールド
@@ -148,94 +148,94 @@ void PauseMenu::Initialize(GameScene* gameScene)
 
     // 2. タイトルスプライト
     pauseTitleSprite_ = std::make_unique<Sprite>();
-    pauseTitleSprite_->Initialize("resources/Pause/PauseTitle.png");
+    pauseTitleSprite_->Initialize("resources/ui/pause/PauseTitle.png");
     pauseTitleSprite_->SetPosition(config_.headerPos);
     pauseTitleSprite_->SetSize(config_.titleSize);
     pauseTitleSprite_->SetAnchorPoint(Anchor::Center);
 
     optionsTitleSprite_ = std::make_unique<Sprite>();
-    optionsTitleSprite_->Initialize("resources/Pause/OptionsTitle.png");
+    optionsTitleSprite_->Initialize("resources/ui/pause/OptionsTitle.png");
     optionsTitleSprite_->SetPosition(config_.headerPos);
     optionsTitleSprite_->SetSize(config_.titleSize);
     optionsTitleSprite_->SetAnchorPoint(Anchor::Center);
 
     soundTitleSprite_ = std::make_unique<Sprite>();
-    soundTitleSprite_->Initialize("resources/Pause/SoundTitle.png");
+    soundTitleSprite_->Initialize("resources/ui/pause/SoundTitle.png");
     soundTitleSprite_->SetPosition(config_.headerPos);
     soundTitleSprite_->SetSize(config_.titleSize);
     soundTitleSprite_->SetAnchorPoint(Anchor::Center);
 
     // 3. メインメニュー項目
     resumeSprite_ = std::make_unique<Sprite>();
-    resumeSprite_->Initialize("resources/Pause/BtnResume.png");
+    resumeSprite_->Initialize("resources/ui/pause/BtnResume.png");
     resumeSprite_->SetAnchorPoint(Anchor::Center);
 
     optionsSprite_ = std::make_unique<Sprite>();
-    optionsSprite_->Initialize("resources/Pause/BtnOptions.png");
+    optionsSprite_->Initialize("resources/ui/pause/BtnOptions.png");
     optionsSprite_->SetAnchorPoint(Anchor::Center);
 
     retrySprite_ = std::make_unique<Sprite>();
-    retrySprite_->Initialize("resources/Pause/BtnRetry.png");
+    retrySprite_->Initialize("resources/ui/pause/BtnRetry.png");
     retrySprite_->SetAnchorPoint(Anchor::Center);
 
     titleSprite_ = std::make_unique<Sprite>();
-    titleSprite_->Initialize("resources/Pause/BtnTitle.png");
+    titleSprite_->Initialize("resources/ui/pause/BtnTitle.png");
     titleSprite_->SetAnchorPoint(Anchor::Center);
 
     // 4. オプションメニュー項目
     soundSettingSprite_ = std::make_unique<Sprite>();
-    soundSettingSprite_->Initialize("resources/Pause/BtnSound.png");
+    soundSettingSprite_->Initialize("resources/ui/pause/BtnSound.png");
     soundSettingSprite_->SetAnchorPoint(Anchor::Center);
 
     optionBackSprite_ = std::make_unique<Sprite>();
-    optionBackSprite_->Initialize("resources/Pause/BtnBack.png");
+    optionBackSprite_->Initialize("resources/ui/pause/BtnBack.png");
     optionBackSprite_->SetAnchorPoint(Anchor::Center);
 
     // 5. サウンドメニュー項目
     bgmVolumeSprite_ = std::make_unique<Sprite>();
-    bgmVolumeSprite_->Initialize("resources/Pause/BtnBgm.png");
+    bgmVolumeSprite_->Initialize("resources/ui/pause/BtnBgm.png");
     bgmVolumeSprite_->SetAnchorPoint(Anchor::Center);
 
     seVolumeSprite_ = std::make_unique<Sprite>();
-    seVolumeSprite_->Initialize("resources/Pause/BtnSe.png");
+    seVolumeSprite_->Initialize("resources/ui/pause/BtnSe.png");
     seVolumeSprite_->SetAnchorPoint(Anchor::Center);
 
     soundBackSprite_ = std::make_unique<Sprite>();
-    soundBackSprite_->Initialize("resources/Pause/BtnBack.png");
+    soundBackSprite_->Initialize("resources/ui/pause/BtnBack.png");
     soundBackSprite_->SetAnchorPoint(Anchor::Center);
 
     // 音量バー背景・充填
     bgmBarBg_ = std::make_unique<Sprite>();
-    bgmBarBg_->Initialize("resources/white.png");
+    bgmBarBg_->Initialize("resources/textures/common/white.png");
     bgmBarBg_->SetAnchorPoint(Anchor::CenterLeft);
     bgmBarBg_->SetSize(config_.volumeBarSize);
     bgmBarBg_->SetColor(config_.volumeBarBgColor);
 
     bgmBarFill_ = std::make_unique<Sprite>();
-    bgmBarFill_->Initialize("resources/white.png");
+    bgmBarFill_->Initialize("resources/textures/common/white.png");
     bgmBarFill_->SetAnchorPoint(Anchor::CenterLeft);
     bgmBarFill_->SetSize({ config_.volumeBarSize.x * bgmVolume_, config_.volumeBarSize.y });
     bgmBarFill_->SetColor(config_.volumeBarFillColor);
 
     seBarBg_ = std::make_unique<Sprite>();
-    seBarBg_->Initialize("resources/white.png");
+    seBarBg_->Initialize("resources/textures/common/white.png");
     seBarBg_->SetAnchorPoint(Anchor::CenterLeft);
     seBarBg_->SetSize(config_.volumeBarSize);
     seBarBg_->SetColor(config_.volumeBarBgColor);
 
     seBarFill_ = std::make_unique<Sprite>();
-    seBarFill_->Initialize("resources/white.png");
+    seBarFill_->Initialize("resources/textures/common/white.png");
     seBarFill_->SetAnchorPoint(Anchor::CenterLeft);
     seBarFill_->SetSize({ config_.volumeBarSize.x * seVolume_, config_.volumeBarSize.y });
     seBarFill_->SetColor(config_.volumeBarFillColor);
 
     // 6. カーソル（星）
     cursorLeft_ = std::make_unique<Sprite>();
-    cursorLeft_->Initialize("resources/Pause/CursorStar.png");
+    cursorLeft_->Initialize("resources/ui/pause/CursorStar.png");
     cursorLeft_->SetAnchorPoint(Anchor::Center);
 
     cursorRight_ = std::make_unique<Sprite>();
-    cursorRight_->Initialize("resources/Pause/CursorStar.png");
+    cursorRight_->Initialize("resources/ui/pause/CursorStar.png");
     cursorRight_->SetAnchorPoint(Anchor::Center);
 }
 

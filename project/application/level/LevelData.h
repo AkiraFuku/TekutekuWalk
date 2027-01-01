@@ -98,7 +98,7 @@ struct LevelObjectData {
     LevelTransform  transform;
     std::string     modelName   = "";            ///< モデルファイル名（例: "box.obj"）
     std::string     modelDir    = "resources";  ///< モデルフォルダパス
-    std::string     texturePath = "";            ///< テクスチャパス（例: "resources/grass.png"）
+    std::string     texturePath = "";            ///< テクスチャパス（例: "resources/textures/common/grass.png"）
     bool            disabled    = false;         ///< 無効化フラグ（trueならスキップ）
     Vector2         railPos     = { 0.0f, 0.0f }; ///< レール配置時の2D座標 (t, offset)
 

@@ -122,7 +122,7 @@ void GameOverScene::Initialize()
     skyBox_ = std::make_unique<SkyBox>();
     skyBox_->Initialize();
     skyBox_->SetCamera(activeCamera_);
-    skyBox_->SetTextureByFilePath("resources/output_skybox.dds");
+    skyBox_->SetTextureByFilePath("resources/textures/skybox/output_skybox.dds");
     Object3dCommon::GetInstance()->SetDefaultSkyBox(skyBox_.get());
 
     // 暗い草原テラインの生成
@@ -142,11 +142,11 @@ void GameOverScene::Initialize()
     stageBackground_->Initialize(nullptr, activeCamera_, bgConfig);
 
     // プレイヤーモデル（うなだれ・ダウンポーズ）の生成
-    ModelManager::GetInstance()->LoadModel("resources/player/", "player.obj");
+    ModelManager::GetInstance()->LoadModel("resources/models/player/", "player.obj");
     playerObject_ = std::make_unique<Object3d>();
     playerObject_->Initialize();
     playerObject_->SetModel("player.obj");
-    playerObject_->SetTexture("resources/player/player.png");
+    playerObject_->SetTexture("resources/models/player/player.png");
     Player::BindDefaultSubParts(playerObject_.get());
     playerObject_->SetTranslate({ 0.0f, 0.0f, 0.0f });
     playerObject_->SetRotate(config_.playerRotate);
@@ -162,7 +162,7 @@ void GameOverScene::Initialize()
 
     // ゲームオーバーロゴスプライト（画面上部中央へ配置）
     gameOverLogo_ = std::make_unique<Sprite>();
-    gameOverLogo_->Initialize("resources/GAMOVER/tekutekuGameOver.png");
+    gameOverLogo_->Initialize("resources/ui/result/tekutekuGameOver.png");
     gameOverLogo_->SetSize(gameOverLogoBaseSize_);
     gameOverLogo_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * config_.logoPosRatio.x, static_cast<float>(WinApp::kClientHeight) * config_.logoPosRatio.y });
     gameOverLogo_->SetAnchorPoint({ 0.5f, 0.5f });
@@ -170,7 +170,7 @@ void GameOverScene::Initialize()
 
     // ステージセレクトボタンスプライト（下部左側）
     stageSelectButtonSprite_ = std::make_unique<Sprite>();
-    stageSelectButtonSprite_->Initialize("resources/GAMOVER/StageSerect.png");
+    stageSelectButtonSprite_->Initialize("resources/ui/result/StageSerect.png");
     stageSelectButtonSprite_->SetSize(stageSelectBaseSize_);
     stageSelectButtonSprite_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * config_.stageSelectBtnPosRatio.x, static_cast<float>(WinApp::kClientHeight) * config_.stageSelectBtnPosRatio.y });
     stageSelectButtonSprite_->SetAnchorPoint({ 0.5f, 0.5f });
@@ -178,13 +178,13 @@ void GameOverScene::Initialize()
 
     // タイトルボタンスプライト（下部右側）
     titleButtonSprite_ = std::make_unique<Sprite>();
-    titleButtonSprite_->Initialize("resources/GAMOVER/GoToTitle.png");
+    titleButtonSprite_->Initialize("resources/ui/result/GoToTitle.png");
     titleButtonSprite_->SetSize(titleBaseSize_);
     titleButtonSprite_->SetPosition({ static_cast<float>(WinApp::kClientWidth) * config_.titleBtnPosRatio.x, static_cast<float>(WinApp::kClientHeight) * config_.titleBtnPosRatio.y });
     titleButtonSprite_->SetAnchorPoint({ 0.5f, 0.5f });
     titleButtonSprite_->Update();
 
-    decisionSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
+    decisionSE_ = Audio::GetInstance()->LoadAudio("resources/audio/SE/Hit.mp3");
 }
 
 void GameOverScene::Update()

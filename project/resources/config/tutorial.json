@@ -18,12 +18,12 @@
     "zoneHalfLength": 14.0,
     "moveRequiredDistance": 2.5,
     "disposableAmmo": 20,
-    "clearSE": "resources/Audio/SE/Hit.mp3",
+    "clearSE": "resources/audio/SE/Hit.mp3",
     "clearSEVolume": 0.9,
     "grantSEVolume": 0.8
   },
   "goNextUI": {
-    "texture": "resources/Tutorial/go_next.png",
+    "texture": "resources/ui/tutorial/go_next.png",
     "size": [320.0, 92.0],
     "offsetFromRight": 210.0,
     "posY": 230.0,
@@ -38,38 +38,38 @@
     {
       "type": "Move",
       "zPos": 6.0,
-      "keyTex": "resources/Tutorial/plate_move_key.png",
-      "padTex": "resources/Tutorial/plate_move_pad.png"
+      "keyTex": "resources/ui/tutorial/plate_move_key.png",
+      "padTex": "resources/ui/tutorial/plate_move_pad.png"
     },
     {
       "type": "Jump",
       "zPos": 22.0,
-      "keyTex": "resources/Tutorial/plate_jump_key.png",
-      "padTex": "resources/Tutorial/plate_jump_pad.png"
+      "keyTex": "resources/ui/tutorial/plate_jump_key.png",
+      "padTex": "resources/ui/tutorial/plate_jump_pad.png"
     },
     {
       "type": "Shoot",
       "zPos": 40.0,
-      "keyTex": "resources/Tutorial/plate_shoot_key.png",
-      "padTex": "resources/Tutorial/plate_shoot_pad.png"
+      "keyTex": "resources/ui/tutorial/plate_shoot_key.png",
+      "padTex": "resources/ui/tutorial/plate_shoot_pad.png"
     },
     {
       "type": "Dodge",
       "zPos": 60.0,
-      "keyTex": "resources/Tutorial/plate_dodge_key.png",
-      "padTex": "resources/Tutorial/plate_dodge_pad.png"
+      "keyTex": "resources/ui/tutorial/plate_dodge_key.png",
+      "padTex": "resources/ui/tutorial/plate_dodge_pad.png"
     },
     {
       "type": "LockOnMelee",
       "zPos": 80.0,
-      "keyTex": "resources/Tutorial/plate_lockon_key.png",
-      "padTex": "resources/Tutorial/plate_lockon_pad.png"
+      "keyTex": "resources/ui/tutorial/plate_lockon_key.png",
+      "padTex": "resources/ui/tutorial/plate_lockon_pad.png"
     },
     {
       "type": "DisposableWeapon",
       "zPos": 98.0,
-      "keyTex": "resources/Tutorial/plate_disposable_key.png",
-      "padTex": "resources/Tutorial/plate_disposable_pad.png"
+      "keyTex": "resources/ui/tutorial/plate_disposable_key.png",
+      "padTex": "resources/ui/tutorial/plate_disposable_pad.png"
     }
   ]
 }

@@ -9,7 +9,7 @@ class Player;
 class HoverEnemy : public Enemy {
 public:
     struct HoverConfig {
-        std::string texture = "resources/taru/taru2.png";
+        std::string texture = "resources/models/enemy/taru2.png";
         float baseHeight = 2.2f;
         float patrolSwitchInterval = 3.0f;
         float patrolSpeed = 2.0f;

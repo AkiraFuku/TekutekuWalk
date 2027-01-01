@@ -32,7 +32,7 @@ void EnsureTutorialModelsRegistered(float halfW, float halfH) {
         { { 0.0f, -halfH,  halfW, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f, 0.0f } }, // 右下
     };
     std::vector<uint32_t> inds = { 0, 1, 2,  2, 1, 3 };
-    auto plateModel = Model::CreateFromMeshData(verts, inds, "resources/white.png");
+    auto plateModel = Model::CreateFromMeshData(verts, inds, "resources/textures/common/white.png");
     plateModel->SetEnableLighting(false);
     ModelManager::GetInstance()->RegisterModel("TutorialPlateQuad", std::move(plateModel));
 
@@ -91,12 +91,12 @@ void TutorialManager::LoadConfig(const std::string& filePath) {
     // フォールバック用の既定プレート定義
     config_ = TutorialConfig{};
     config_.plates = {
-        { StepType::Move,             6.0f,  "resources/Tutorial/plate_move_key.png",       "resources/Tutorial/plate_move_pad.png"       },
-        { StepType::Jump,             22.0f, "resources/Tutorial/plate_jump_key.png",       "resources/Tutorial/plate_jump_pad.png"       },
-        { StepType::Shoot,            40.0f, "resources/Tutorial/plate_shoot_key.png",      "resources/Tutorial/plate_shoot_pad.png"      },
-        { StepType::Dodge,            60.0f, "resources/Tutorial/plate_dodge_key.png",      "resources/Tutorial/plate_dodge_pad.png"      },
-        { StepType::LockOnMelee,      80.0f, "resources/Tutorial/plate_lockon_key.png",     "resources/Tutorial/plate_lockon_pad.png"     },
-        { StepType::DisposableWeapon, 98.0f, "resources/Tutorial/plate_disposable_key.png", "resources/Tutorial/plate_disposable_pad.png" },
+        { StepType::Move,             6.0f,  "resources/ui/tutorial/plate_move_key.png",       "resources/ui/tutorial/plate_move_pad.png"       },
+        { StepType::Jump,             22.0f, "resources/ui/tutorial/plate_jump_key.png",       "resources/ui/tutorial/plate_jump_pad.png"       },
+        { StepType::Shoot,            40.0f, "resources/ui/tutorial/plate_shoot_key.png",      "resources/ui/tutorial/plate_shoot_pad.png"      },
+        { StepType::Dodge,            60.0f, "resources/ui/tutorial/plate_dodge_key.png",      "resources/ui/tutorial/plate_dodge_pad.png"      },
+        { StepType::LockOnMelee,      80.0f, "resources/ui/tutorial/plate_lockon_key.png",     "resources/ui/tutorial/plate_lockon_pad.png"     },
+        { StepType::DisposableWeapon, 98.0f, "resources/ui/tutorial/plate_disposable_key.png", "resources/ui/tutorial/plate_disposable_pad.png" },
     };
 
     JsonConfigHelper::LoadConfig("TutorialConfig", filePath, "TutorialManager", [this](const JsonManager::json& root) {
@@ -204,7 +204,7 @@ void TutorialManager::Initialize(Camera* camera) {
         plate.poleObj = std::make_unique<Object3d>();
         plate.poleObj->Initialize();
         plate.poleObj->SetModel("TutorialPoleBox");
-        plate.poleObj->SetTexture("resources/white.png");
+        plate.poleObj->SetTexture("resources/textures/common/white.png");
         plate.poleObj->SetEnableLighting(true);
         plate.poleObj->SetModelColor(config_.poleColor);
         plate.poleObj->SetTranslate({ plate.worldPos.x + config_.poleOffsetX, config_.polePosY, plate.worldPos.z });

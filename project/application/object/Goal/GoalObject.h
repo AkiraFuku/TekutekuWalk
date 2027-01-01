@@ -13,7 +13,7 @@ class Player;
 class GoalObject : public GameObject {
 public:
     struct GoalConfig {
-        std::string modelDir = "resources/Goal/";
+        std::string modelDir = "resources/models/goal/";
         std::string modelFile = "goal.obj";
         float radius = 0.5f;
         float rotateSpeed = 5.0f;

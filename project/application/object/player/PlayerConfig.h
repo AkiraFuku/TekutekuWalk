@@ -7,12 +7,12 @@
 /// </summary>
 struct PlayerConfig {
   struct Paths {
-    std::string modelDir = "resources/player/";
+    std::string modelDir = "resources/models/player/";
     std::string modelFile = "player.obj";
-    std::string texture = "resources/player/player.png";
-    std::string hitSE = "resources/Audio/SE/Hit.mp3";
-    std::string damageSE = "resources/Audio/SE/Damage.mp3";
-    std::string pickupSE = "resources/Audio/SE/Hit.mp3";
+    std::string texture = "resources/models/player/player.png";
+    std::string hitSE = "resources/audio/SE/Hit.mp3";
+    std::string damageSE = "resources/audio/SE/Damage.mp3";
+    std::string pickupSE = "resources/audio/SE/Hit.mp3";
   } paths;
 
   struct Movement {

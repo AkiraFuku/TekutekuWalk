@@ -1,106 +1,11 @@
 {
     "name": "scene",
-    "display_name": "Stage 3",
-    "description": "上級ステージ 3",
-    "select_icon": "resources/stageTitle/Stage3.png",
+    "display_name": "Old Stage 2",
+    "description": "旧ステージ 2",
+    "select_icon": "resources/ui/stage_select/Stage2.png",
     "select_telop": "",
     "coordinate_system": "GAME",
     "objects": [
-        {
-            "type": "MESH",
-            "name": "Cube",
-            "transform": {
-                "translation": [
-                    0.0,
-                    0.0,
-                    0.0
-                ],
-                "rotation": [
-                    -0.0,
-                    0.0,
-                    -0.0
-                ],
-                "scaling": [
-                    1.0,
-                    1.0,
-                    1.0
-                ]
-            }
-        },
-        {
-            "type": "LIGHT",
-            "name": "Light",
-            "transform": {
-                "translation": [
-                    4.0762,
-                    5.9039,
-                    1.0055
-                ],
-                "rotation": [
-                    -37.261,
-                    106.9363,
-                    3.1637
-                ],
-                "scaling": [
-                    1.0,
-                    1.0,
-                    1.0
-                ]
-            }
-        },
-        {
-            "type": "CAMERA",
-            "name": "Camera",
-            "transform": {
-                "translation": [
-                    7.3589,
-                    4.9583,
-                    -6.9258
-                ],
-                "rotation": [
-                    -63.5593,
-                    46.6919,
-                    0.0
-                ],
-                "scaling": [
-                    1.0,
-                    1.0,
-                    1.0
-                ]
-            }
-        },
-        {
-            "type": "MESH",
-            "name": "TerrainGround",
-            "transform": {
-                "translation": [
-                    -1.6818,
-                    -0.5,
-                    -18.2389
-                ],
-                "rotation": [
-                    -0.0,
-                    0.0,
-                    -0.0
-                ],
-                "scaling": [
-                    1.0,
-                    1.0,
-                    1.0
-                ]
-            },
-            "object_type": "BLOCK",
-            "file_name": "terrain_deformed.obj",
-            "model_dir": "resources/Stagemap",
-            "texture": "resources/Stagemap/863603.png",
-            "properties": {
-                "size_x": "60.53",
-                "size_y": "96.48",
-                "divisions_x": "60",
-                "divisions_y": "64",
-                "uv_tile": "4.0"
-            }
-        },
         {
             "type": "CURVE",
             "name": "StageRail",
@@ -138,8 +43,7 @@
                         -11.043999671936035,
                         0.0,
                         20.0
-                    ],
-                    "type": "BEZIER"
+                    ]
                 },
                 {
                     "co": [
@@ -156,44 +60,41 @@
                         -20.0,
                         0.0,
                         -11.043999671936035
-                    ],
-                    "type": "BEZIER"
+                    ]
                 },
                 {
                     "co": [
-                        -0.36427807807922363,
-                        5.4814839363098145,
-                        -18.340993881225586
+                        0.0,
+                        0.0,
+                        -20.0
                     ],
                     "handle_left": [
-                        -31.095834732055664,
-                        5.4814839363098145,
-                        -18.340993881225586
+                        -11.043999671936035,
+                        0.0,
+                        -20.0
                     ],
                     "handle_right": [
-                        22.877717971801758,
-                        5.4814839363098145,
-                        -18.340993881225586
-                    ],
-                    "type": "BEZIER"
+                        11.043999671936035,
+                        0.0,
+                        -20.0
+                    ]
                 },
                 {
                     "co": [
-                        19.836769104003906,
-                        7.712955039096414e-07,
-                        -54.828819274902344
+                        20.0,
+                        0.0,
+                        0.0
                     ],
                     "handle_left": [
-                        1.0793514251708984,
-                        7.712955039096414e-07,
-                        -65.8728256225586
+                        20.0,
+                        0.0,
+                        -11.043999671936035
                     ],
                     "handle_right": [
-                        28.26290512084961,
-                        7.712955039096414e-07,
-                        -58.93538284301758
-                    ],
-                    "type": "BEZIER"
+                        20.0,
+                        0.0,
+                        11.043999671936035
+                    ]
                 }
             ],
             "loop": false
@@ -219,6 +120,7 @@
                 ]
             },
             "object_type": "CAMERA_RAIL",
+            "loop": true,
             "rail_points": [
                 {
                     "co": [
@@ -227,16 +129,15 @@
                         45.0
                     ],
                     "handle_left": [
-                        19.23512077331543,
+                        24.849000930786133,
                         5.0,
                         45.0
                     ],
                     "handle_right": [
-                        -19.23512077331543,
+                        -24.849000930786133,
                         5.0,
                         45.0
-                    ],
-                    "type": "BEZIER"
+                    ]
                 },
                 {
                     "co": [
@@ -247,14 +148,13 @@
                     "handle_left": [
                         -45.0,
                         5.0,
-                        22.44708824157715
+                        24.849000930786133
                     ],
                     "handle_right": [
-                        -21.015050888061523,
-                        7.03206729888916,
-                        -28.897192001342773
-                    ],
-                    "type": "BEZIER"
+                        -45.0,
+                        5.0,
+                        -24.849000930786133
+                    ]
                 },
                 {
                     "co": [
@@ -263,37 +163,65 @@
                         -45.0
                     ],
                     "handle_left": [
-                        -25.253189086914062,
-                        17.28720474243164,
-                        -59.60425567626953
+                        -24.849000930786133,
+                        5.0,
+                        -45.0
                     ],
                     "handle_right": [
-                        14.023723602294922,
-                        8.440110206604004,
-                        -55.364601135253906
-                    ],
-                    "type": "BEZIER"
+                        24.849000930786133,
+                        5.0,
+                        -45.0
+                    ]
                 },
                 {
                     "co": [
-                        17.07514190673828,
-                        5.000000953674316,
-                        -79.05241394042969
+                        45.0,
+                        5.0,
+                        0.0
                     ],
                     "handle_left": [
-                        2.648834228515625,
-                        7.966281890869141,
-                        -92.39593505859375
+                        45.0,
+                        5.0,
+                        -24.849000930786133
                     ],
                     "handle_right": [
-                        9.31822395324707,
-                        17.22247314453125,
-                        -86.75810241699219
-                    ],
-                    "type": "BEZIER"
+                        45.0,
+                        5.0,
+                        24.849000930786133
+                    ]
                 }
-            ],
-            "loop": false
+            ]
+        },
+        {
+            "type": "EMPTY",
+            "name": "GroundTerrain",
+            "transform": {
+                "translation": [
+                    0.0,
+                    -0.5,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scaling": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "object_type": "TERRAIN",
+            "file_name": "terrain_grid",
+            "texture": "resources/stages/maps/863603.png",
+            "properties": {
+                "size_x": "60.0",
+                "size_y": "60.0",
+                "divisions_x": "30",
+                "divisions_y": "30",
+                "uv_tile": "4.0"
+            }
         },
         {
             "type": "MESH",
@@ -301,7 +229,7 @@
             "transform": {
                 "translation": [
                     -20.0,
-                    0.5,
+                    0.4,
                     0.0
                 ],
                 "rotation": [
@@ -310,23 +238,23 @@
                     -0.0
                 ],
                 "scaling": [
-                    4.0,
-                    4.0,
-                    4.0
+                    2.2,
+                    1.8,
+                    2.2
                 ]
             },
             "object_type": "BLOCK",
             "file_name": "box",
-            "texture": "resources/grass.png"
+            "texture": "resources/textures/checker/checker_pink.png"
         },
         {
             "type": "EMPTY",
             "name": "PlayerSpawn",
             "transform": {
                 "translation": [
-                    -3.1169,
-                    0.616,
-                    19.7585
+                    0.0,
+                    0.0,
+                    0.0
                 ],
                 "rotation": [
                     -0.0,
@@ -341,8 +269,8 @@
             },
             "object_type": "PLAYER_SPAWN",
             "rail_pos": [
-                0.096,
-                0.616
+                0.0,
+                0.0
             ]
         },
         {
@@ -350,9 +278,9 @@
             "name": "Goal",
             "transform": {
                 "translation": [
-                    12.1562,
-                    1.3756,
-                    -54.1254
+                    0.0,
+                    0.0,
+                    0.0
                 ],
                 "rotation": [
                     -0.0,
@@ -367,8 +295,8 @@
             },
             "object_type": "GOAL",
             "rail_pos": [
-                2.76,
-                0.58
+                3.0,
+                2.0
             ]
         },
         {
@@ -376,9 +304,9 @@
             "name": "BoundEnemy_0",
             "transform": {
                 "translation": [
-                    -15.4617,
-                    1.95,
-                    12.6856
+                    0.0,
+                    0.0,
+                    0.0
                 ],
                 "rotation": [
                     -0.0,
@@ -394,8 +322,8 @@
             "object_type": "ENEMY",
             "enemy_type": "Bound",
             "rail_pos": [
-                0.564,
-                1.95
+                0.5,
+                0.0
             ]
         },
         {
@@ -403,9 +331,9 @@
             "name": "NormalEnemy_1",
             "transform": {
                 "translation": [
-                    -6.3209,
-                    2.436,
-                    18.9802
+                    0.0,
+                    0.0,
+                    0.0
                 ],
                 "rotation": [
                     -0.0,
@@ -422,7 +350,7 @@
             "enemy_type": "Normal",
             "rail_pos": [
                 0.2,
-                2.436
+                0.0
             ]
         },
         {
@@ -430,9 +358,9 @@
             "name": "NormalEnemy_2",
             "transform": {
                 "translation": [
-                    -9.1904,
-                    1.964,
-                    17.7673
+                    0.0,
+                    0.0,
+                    0.0
                 ],
                 "rotation": [
                     -0.0,
@@ -449,7 +377,7 @@
             "enemy_type": "Normal",
             "rail_pos": [
                 0.3,
-                1.964
+                0.0
             ]
         },
         {
@@ -457,9 +385,9 @@
             "name": "NormalEnemy_3",
             "transform": {
                 "translation": [
-                    -11.811,
-                    1.403,
-                    16.1407
+                    0.0,
+                    0.0,
+                    0.0
                 ],
                 "rotation": [
                     -0.0,
@@ -476,7 +404,7 @@
             "enemy_type": "Normal",
             "rail_pos": [
                 0.4,
-                1.403
+                0.0
             ]
         }
     ]

@@ -244,7 +244,7 @@ private:
         std::unordered_map<std::string, std::string> properties;
     };
     // 選択されたステージファイルパス
-    static inline std::string selectedStagePath_ = "resources/Stagemap/stage1.json";
+    static inline std::string selectedStagePath_ = "resources/stages/maps/stage1.json";
 
     std::vector<EnemySpawnTrigger> enemySpawnTriggers_;
     void UpdateEnemySpawners();

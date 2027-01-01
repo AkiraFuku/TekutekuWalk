@@ -88,7 +88,7 @@ void DisposableWeaponDrop::Initialize(PlayerDisposableWeaponType type, int ammo,
   object_ = std::make_unique<Object3d>();
   object_->Initialize();
   object_->SetModel("PlayerMachineGunBox");
-  object_->SetTexture("resources/white.png");
+  object_->SetTexture("resources/textures/common/white.png");
   object_->SetEnableLighting(true);
   if (weaponType_ == PlayerDisposableWeaponType::RocketPunchMissile) {
     baseScale_ = rocketPunchScale_;

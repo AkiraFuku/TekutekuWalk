@@ -68,13 +68,13 @@ void GameScene::Initialize() {
     ChangeActiveCamera(cameraMap_["Main"].get());
 
 
-    handle_ = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/bgm_Loop.mp3");
+    handle_ = Audio::GetInstance()->LoadAudio("resources/audio/BGM/bgm_Loop.mp3");
 
     bgmHandle_=Audio::GetInstance()->PlayAudio(handle_,true,sceneConfig_.bgmVolume ,"BGM");
-    TextureManager::GetInstance()->LoadTexture("resources/grass.png");
-    TextureManager::GetInstance()->LoadTexture("resources/gradationLine.png");
-    TextureManager::GetInstance()->LoadTexture("resources/Efect.png");
-    TextureManager::GetInstance()->LoadTexture("resources/props/circle_shadow.png");
+    TextureManager::GetInstance()->LoadTexture("resources/textures/common/grass.png");
+    TextureManager::GetInstance()->LoadTexture("resources/textures/effects/gradationLine.png");
+    TextureManager::GetInstance()->LoadTexture("resources/textures/effects/Efect.png");
+    TextureManager::GetInstance()->LoadTexture("resources/textures/props/circle_shadow.png");
 
     // 丸影用水平板モデル登録 (XZ [-0.5, 0.5], Y=0.0)
     {
@@ -85,7 +85,7 @@ void GameScene::Initialize() {
             { { 0.5f, 0.0f, -0.5f, 1.0f}, {1.0f, 1.0f}, {0.0f, 1.0f, 0.0f} },
         };
         std::vector<uint32_t> sInds = { 0, 1, 2,  2, 1, 3 };
-        auto sModel = Model::CreateFromMeshData(sVerts, sInds, "resources/props/circle_shadow.png");
+        auto sModel = Model::CreateFromMeshData(sVerts, sInds, "resources/textures/props/circle_shadow.png");
         sModel->SetEnableLighting(false);
         ModelManager::GetInstance()->RegisterModel("shadow_plane", std::move(sModel));
     }
@@ -155,7 +155,7 @@ void GameScene::Initialize() {
 
         };
 
-    ParticleManager::GetInstance()->CreateParticleGroup("GameEffects", "Hit", "resources/Efect.png", ParticleManager::EffectType::Ring, initialize, update);
+    ParticleManager::GetInstance()->CreateParticleGroup("GameEffects", "Hit", "resources/textures/effects/Efect.png", ParticleManager::EffectType::Ring, initialize, update);
     ParticleManager::GetInstance()->SetCamera(activeCamera_);
     GpuParticleManager::GetInstance()->SetCamera(activeCamera_);
     {
@@ -177,7 +177,7 @@ void GameScene::Initialize() {
             flash.startColorMax = { 2.0f, 1.95f, 1.60f, 1.0f };
             flash.endColorMin = { 1.0f, 0.85f, 0.35f, 0.0f };
             flash.endColorMax = { 1.0f, 0.90f, 0.45f, 0.0f };
-            gpuParticle->RegisterEffectGroup("EnemyDefeat", "EnemyDefeat_Flash", "resources/circle2.png", flash, true, false, BlendMode::Add, GpuParticleManager::EffectType::Plane);
+            gpuParticle->RegisterEffectGroup("EnemyDefeat", "EnemyDefeat_Flash", "resources/textures/effects/circle2.png", flash, true, false, BlendMode::Add, GpuParticleManager::EffectType::Plane);
 
             // 黄金〜オレンジの衝撃波リング（外側へ一気に広がる）
             GpuParticleManager::EmitterConfig ring{};
@@ -194,7 +194,7 @@ void GameScene::Initialize() {
             ring.startColorMax = { 1.7f, 1.45f, 0.65f, 1.0f };
             ring.endColorMin = { 1.0f, 0.50f, 0.10f, 0.0f };
             ring.endColorMax = { 1.0f, 0.60f, 0.20f, 0.0f };
-            gpuParticle->RegisterEffectGroup("EnemyDefeat", "EnemyDefeat_Ring", "resources/Efect.png", ring, true, false, BlendMode::Add, GpuParticleManager::EffectType::Ring);
+            gpuParticle->RegisterEffectGroup("EnemyDefeat", "EnemyDefeat_Ring", "resources/textures/effects/Efect.png", ring, true, false, BlendMode::Add, GpuParticleManager::EffectType::Ring);
 
             // 追従する内側の白黄リング
             GpuParticleManager::EmitterConfig subRing{};
@@ -209,7 +209,7 @@ void GameScene::Initialize() {
             subRing.startColorMax = { 1.8f, 1.75f, 1.35f, 1.0f };
             subRing.endColorMin = { 1.0f, 0.80f, 0.30f, 0.0f };
             subRing.endColorMax = { 1.0f, 0.88f, 0.40f, 0.0f };
-            gpuParticle->RegisterEffectGroup("EnemyDefeat", "EnemyDefeat_SubRing", "resources/Efect.png", subRing, true, false, BlendMode::Add, GpuParticleManager::EffectType::Ring);
+            gpuParticle->RegisterEffectGroup("EnemyDefeat", "EnemyDefeat_SubRing", "resources/textures/effects/Efect.png", subRing, true, false, BlendMode::Add, GpuParticleManager::EffectType::Ring);
 
             // カービィ64らしいポフッと膨らんで消える丸い煙玉（通常ブレンド）
             GpuParticleManager::EmitterConfig smoke{};
@@ -230,7 +230,7 @@ void GameScene::Initialize() {
             smoke.endColorMax = { 1.00f, 0.85f, 0.68f, 0.0f };
             smoke.drag = 7.0f;
             smoke.gravity = -0.6f;
-            gpuParticle->RegisterEffectGroup("EnemyDefeat", "EnemyDefeat_SmokePuff", "resources/circle2.png", smoke, true, false, BlendMode::Normal, GpuParticleManager::EffectType::Plane);
+            gpuParticle->RegisterEffectGroup("EnemyDefeat", "EnemyDefeat_SmokePuff", "resources/textures/effects/circle2.png", smoke, true, false, BlendMode::Normal, GpuParticleManager::EffectType::Plane);
 
             // クルクル回転しながら四方八方に飛び散るキラキラ星片
             GpuParticleManager::EmitterConfig stars{};
@@ -255,7 +255,7 @@ void GameScene::Initialize() {
             stars.endColorMax = { 1.0f, 0.65f, 0.20f, 0.0f };
             stars.drag = 4.5f;
             stars.gravity = 6.5f;
-            gpuParticle->RegisterEffectGroup("EnemyDefeat", "EnemyDefeat_StarSpin", "resources/white.png", stars, true, false, BlendMode::Add, GpuParticleManager::EffectType::Plane);
+            gpuParticle->RegisterEffectGroup("EnemyDefeat", "EnemyDefeat_StarSpin", "resources/textures/common/white.png", stars, true, false, BlendMode::Add, GpuParticleManager::EffectType::Plane);
 
             // 放射線状に走る光の筋（速度ストレッチ）
             GpuParticleManager::EmitterConfig scatter{};
@@ -276,7 +276,7 @@ void GameScene::Initialize() {
             scatter.endColorMax = { 1.0f, 0.60f, 0.20f, 0.0f };
             scatter.drag = 6.5f;
             scatter.gravity = 3.0f;
-            gpuParticle->RegisterEffectGroup("EnemyDefeat", "EnemyDefeat_Scatter", "resources/circle2.png", scatter, false, true, BlendMode::Add, GpuParticleManager::EffectType::Plane);
+            gpuParticle->RegisterEffectGroup("EnemyDefeat", "EnemyDefeat_Scatter", "resources/textures/effects/circle2.png", scatter, false, true, BlendMode::Add, GpuParticleManager::EffectType::Plane);
         }
 
         // 2. プレイヤー近距離攻撃エフェクト ("PlayerMelee")
@@ -298,7 +298,7 @@ void GameScene::Initialize() {
             meleeFlash.startColorMax = { 1.8f, 1.9f, 2.0f, 1.0f };
             meleeFlash.endColorMin = { 0.40f, 0.80f, 1.0f, 0.0f };
             meleeFlash.endColorMax = { 0.60f, 0.90f, 1.0f, 0.0f };
-            gpuParticle->RegisterEffectGroup("PlayerMelee", "PlayerMelee_Flash", "resources/circle2.png", meleeFlash, true, false, BlendMode::Add, GpuParticleManager::EffectType::Plane);
+            gpuParticle->RegisterEffectGroup("PlayerMelee", "PlayerMelee_Flash", "resources/textures/effects/circle2.png", meleeFlash, true, false, BlendMode::Add, GpuParticleManager::EffectType::Plane);
 
             // プレイヤー進行方向に面を向けて前方に進む衝撃波リング（インナー）
             GpuParticleManager::EmitterConfig shockRingInner{};
@@ -319,7 +319,7 @@ void GameScene::Initialize() {
             shockRingInner.startColorMax = { 1.30f, 1.70f, 2.00f, 1.0f };
             shockRingInner.endColorMin = { 0.25f, 0.65f, 1.0f, 0.0f };
             shockRingInner.endColorMax = { 0.45f, 0.85f, 1.0f, 0.0f };
-            gpuParticle->RegisterEffectGroup("PlayerMelee", "PlayerMelee_ShockRing", "resources/Efect.png", shockRingInner, false, false, BlendMode::Add, GpuParticleManager::EffectType::Ring);
+            gpuParticle->RegisterEffectGroup("PlayerMelee", "PlayerMelee_ShockRing", "resources/textures/effects/Efect.png", shockRingInner, false, false, BlendMode::Add, GpuParticleManager::EffectType::Ring);
 
             // プレイヤー進行方向に面を向けて大きく広がる外周衝撃波リング（アウター）
             GpuParticleManager::EmitterConfig shockRingOuter{};
@@ -340,7 +340,7 @@ void GameScene::Initialize() {
             shockRingOuter.startColorMax = { 1.10f, 1.50f, 1.95f, 1.0f };
             shockRingOuter.endColorMin = { 0.15f, 0.50f, 1.0f, 0.0f };
             shockRingOuter.endColorMax = { 0.30f, 0.65f, 1.0f, 0.0f };
-            gpuParticle->RegisterEffectGroup("PlayerMelee", "PlayerMelee_ShockRingOuter", "resources/Efect.png", shockRingOuter, false, false, BlendMode::Add, GpuParticleManager::EffectType::Ring);
+            gpuParticle->RegisterEffectGroup("PlayerMelee", "PlayerMelee_ShockRingOuter", "resources/textures/effects/Efect.png", shockRingOuter, false, false, BlendMode::Add, GpuParticleManager::EffectType::Ring);
 
             // シリンダーで表現する、攻撃範囲内（emitPosから約1.2m以内）を飛ぶエネルギー球
             GpuParticleManager::EmitterConfig energySphere{};
@@ -363,7 +363,7 @@ void GameScene::Initialize() {
             energySphere.endColorMax = { 0.45f, 0.85f, 1.00f, 0.0f };
             energySphere.uvScrollSpeed = { 0.0f, -2.5f };
             energySphere.drag = 4.0f;
-            gpuParticle->RegisterEffectGroup("PlayerMelee", "PlayerMelee_EnergySphere", "resources/circle2.png", energySphere, false, false, BlendMode::Add, GpuParticleManager::EffectType::Cylinder);
+            gpuParticle->RegisterEffectGroup("PlayerMelee", "PlayerMelee_EnergySphere", "resources/textures/effects/circle2.png", energySphere, false, false, BlendMode::Add, GpuParticleManager::EffectType::Cylinder);
 
             // 飛ぶ球の周囲を包んで攻撃範囲内を突き抜ける疾風シリンダー
             GpuParticleManager::EmitterConfig thrust{};
@@ -387,7 +387,7 @@ void GameScene::Initialize() {
             thrust.uvScrollSpeed = { 0.0f, -4.0f };
             thrust.flipUvY = true;
             thrust.drag = 4.5f;
-            gpuParticle->RegisterEffectGroup("PlayerMelee", "PlayerMelee_ThrustCylinder", "resources/gradationLine.png", thrust, false, false, BlendMode::Add, GpuParticleManager::EffectType::Cylinder);
+            gpuParticle->RegisterEffectGroup("PlayerMelee", "PlayerMelee_ThrustCylinder", "resources/textures/effects/gradationLine.png", thrust, false, false, BlendMode::Add, GpuParticleManager::EffectType::Cylinder);
 
             // 攻撃範囲に沿って散る火花（速度ストレッチで細長く伸びる）
             GpuParticleManager::EmitterConfig sparks{};
@@ -408,7 +408,7 @@ void GameScene::Initialize() {
             sparks.endColorMax = { 1.00f, 0.75f, 0.30f, 0.0f };
             sparks.drag = 7.5f;
             sparks.gravity = 2.0f;
-            gpuParticle->RegisterEffectGroup("PlayerMelee", "PlayerMelee_SlashSparks", "resources/circle2.png", sparks, false, true, BlendMode::Add, GpuParticleManager::EffectType::Plane);
+            gpuParticle->RegisterEffectGroup("PlayerMelee", "PlayerMelee_SlashSparks", "resources/textures/effects/circle2.png", sparks, false, true, BlendMode::Add, GpuParticleManager::EffectType::Plane);
         }
 
         // 2.5. プレイヤーダッシュ＆スライディングエフェクト ("PlayerDash")
@@ -429,7 +429,7 @@ void GameScene::Initialize() {
             dashRing.startColorMax = { 1.00f, 1.55f, 2.00f, 0.95f };
             dashRing.endColorMin = { 0.20f, 0.60f, 1.00f, 0.0f };
             dashRing.endColorMax = { 0.35f, 0.75f, 1.00f, 0.0f };
-            gpuParticle->RegisterEffectGroup("PlayerDash", "PlayerDash_Ring", "resources/Efect.png", dashRing, false, false, BlendMode::Add, GpuParticleManager::EffectType::Ring);
+            gpuParticle->RegisterEffectGroup("PlayerDash", "PlayerDash_Ring", "resources/textures/effects/Efect.png", dashRing, false, false, BlendMode::Add, GpuParticleManager::EffectType::Ring);
 
             GpuParticleManager::EmitterConfig dashSparks{};
             dashSparks.count = 8;
@@ -448,7 +448,7 @@ void GameScene::Initialize() {
             dashSparks.endColorMin = { 0.25f, 0.70f, 1.00f, 0.0f };
             dashSparks.endColorMax = { 0.40f, 0.85f, 1.00f, 0.0f };
             dashSparks.drag = 5.0f;
-            gpuParticle->RegisterEffectGroup("PlayerDash", "PlayerDash_Sparks", "resources/circle2.png", dashSparks, false, true, BlendMode::Add, GpuParticleManager::EffectType::Plane);
+            gpuParticle->RegisterEffectGroup("PlayerDash", "PlayerDash_Sparks", "resources/textures/effects/circle2.png", dashSparks, false, true, BlendMode::Add, GpuParticleManager::EffectType::Plane);
         }
 
         // 2.6. プレイヤーホバリングエフェクト ("PlayerHover")
@@ -469,7 +469,7 @@ void GameScene::Initialize() {
             hoverRing.startColorMax = { 0.90f, 1.65f, 2.00f, 0.95f };
             hoverRing.endColorMin = { 0.15f, 0.65f, 1.00f, 0.0f };
             hoverRing.endColorMax = { 0.30f, 0.80f, 1.00f, 0.0f };
-            gpuParticle->RegisterEffectGroup("PlayerHover", "PlayerHover_Ring", "resources/Efect.png", hoverRing, false, false, BlendMode::Add, GpuParticleManager::EffectType::Ring);
+            gpuParticle->RegisterEffectGroup("PlayerHover", "PlayerHover_Ring", "resources/textures/effects/Efect.png", hoverRing, false, false, BlendMode::Add, GpuParticleManager::EffectType::Ring);
 
             GpuParticleManager::EmitterConfig hoverJet{};
             hoverJet.count = 6;
@@ -488,7 +488,7 @@ void GameScene::Initialize() {
             hoverJet.endColorMin = { 0.20f, 0.70f, 1.00f, 0.0f };
             hoverJet.endColorMax = { 0.40f, 0.85f, 1.00f, 0.0f };
             hoverJet.drag = 3.0f;
-            gpuParticle->RegisterEffectGroup("PlayerHover", "PlayerHover_Jet", "resources/circle2.png", hoverJet, false, true, BlendMode::Add, GpuParticleManager::EffectType::Plane);
+            gpuParticle->RegisterEffectGroup("PlayerHover", "PlayerHover_Jet", "resources/textures/effects/circle2.png", hoverJet, false, true, BlendMode::Add, GpuParticleManager::EffectType::Plane);
         }
 
         // 2.7. プレイヤーダッシュ攻撃エフェクト ("PlayerDashAttack": オレンジ・ゴールド系)
@@ -509,7 +509,7 @@ void GameScene::Initialize() {
             dashAtkFlash.startColorMax = { 2.0f, 1.6f, 0.8f, 1.0f };
             dashAtkFlash.endColorMin = { 1.0f, 0.45f, 0.10f, 0.0f };
             dashAtkFlash.endColorMax = { 1.0f, 0.65f, 0.20f, 0.0f };
-            gpuParticle->RegisterEffectGroup("PlayerDashAttack", "PlayerDashAttack_Flash", "resources/circle2.png", dashAtkFlash, true, false, BlendMode::Add, GpuParticleManager::EffectType::Plane);
+            gpuParticle->RegisterEffectGroup("PlayerDashAttack", "PlayerDashAttack_Flash", "resources/textures/effects/circle2.png", dashAtkFlash, true, false, BlendMode::Add, GpuParticleManager::EffectType::Plane);
 
             GpuParticleManager::EmitterConfig dashAtkRing{};
             dashAtkRing.count = 1;
@@ -529,7 +529,7 @@ void GameScene::Initialize() {
             dashAtkRing.startColorMax = { 2.00f, 1.35f, 0.45f, 1.0f };
             dashAtkRing.endColorMin = { 1.00f, 0.35f, 0.05f, 0.0f };
             dashAtkRing.endColorMax = { 1.00f, 0.55f, 0.15f, 0.0f };
-            gpuParticle->RegisterEffectGroup("PlayerDashAttack", "PlayerDashAttack_ShockRing", "resources/Efect.png", dashAtkRing, false, false, BlendMode::Add, GpuParticleManager::EffectType::Ring);
+            gpuParticle->RegisterEffectGroup("PlayerDashAttack", "PlayerDashAttack_ShockRing", "resources/textures/effects/Efect.png", dashAtkRing, false, false, BlendMode::Add, GpuParticleManager::EffectType::Ring);
 
             GpuParticleManager::EmitterConfig dashAtkThrust{};
             dashAtkThrust.count = 1;
@@ -552,7 +552,7 @@ void GameScene::Initialize() {
             dashAtkThrust.uvScrollSpeed = { 0.0f, -6.0f };
             dashAtkThrust.flipUvY = true;
             dashAtkThrust.drag = 1.0f;
-            gpuParticle->RegisterEffectGroup("PlayerDashAttack", "PlayerDashAttack_Thrust", "resources/gradationLine.png", dashAtkThrust, false, false, BlendMode::Add, GpuParticleManager::EffectType::Cylinder);
+            gpuParticle->RegisterEffectGroup("PlayerDashAttack", "PlayerDashAttack_Thrust", "resources/textures/effects/gradationLine.png", dashAtkThrust, false, false, BlendMode::Add, GpuParticleManager::EffectType::Cylinder);
 
             GpuParticleManager::EmitterConfig dashAtkSparks{};
             dashAtkSparks.count = 10;
@@ -572,7 +572,7 @@ void GameScene::Initialize() {
             dashAtkSparks.endColorMax = { 1.00f, 0.70f, 0.25f, 0.0f };
             dashAtkSparks.drag = 3.0f;
             dashAtkSparks.gravity = 1.0f;
-            gpuParticle->RegisterEffectGroup("PlayerDashAttack", "PlayerDashAttack_Sparks", "resources/circle2.png", dashAtkSparks, false, true, BlendMode::Add, GpuParticleManager::EffectType::Plane);
+            gpuParticle->RegisterEffectGroup("PlayerDashAttack", "PlayerDashAttack_Sparks", "resources/textures/effects/circle2.png", dashAtkSparks, false, true, BlendMode::Add, GpuParticleManager::EffectType::Plane);
         }
 
         // 3. 敵被弾エフェクト ("EnemyHit": シリンダー)
@@ -594,7 +594,7 @@ void GameScene::Initialize() {
             hitAura.endColorMax = { 1.00f, 0.25f, 0.10f, 0.0f };
             hitAura.uvScrollSpeed = { 0.0f, -5.0f };
             hitAura.flipUvY = true;
-            gpuParticle->RegisterEffectGroup("EnemyHit", "EnemyHit_AuraCylinder", "resources/gradationLine.png", hitAura, false, false, BlendMode::Add, GpuParticleManager::EffectType::Cylinder);
+            gpuParticle->RegisterEffectGroup("EnemyHit", "EnemyHit_AuraCylinder", "resources/textures/effects/gradationLine.png", hitAura, false, false, BlendMode::Add, GpuParticleManager::EffectType::Cylinder);
 
             // 被弾方向へ突き抜ける横シリンダー
             GpuParticleManager::EmitterConfig hitImpact{};
@@ -617,7 +617,7 @@ void GameScene::Initialize() {
             hitImpact.endColorMax = { 1.00f, 0.45f, 0.15f, 0.0f };
             hitImpact.uvScrollSpeed = { 0.0f, -4.0f };
             hitImpact.drag = 4.0f;
-            gpuParticle->RegisterEffectGroup("EnemyHit", "EnemyHit_ImpactCylinder", "resources/circle2.png", hitImpact, false, false, BlendMode::Add, GpuParticleManager::EffectType::Cylinder);
+            gpuParticle->RegisterEffectGroup("EnemyHit", "EnemyHit_ImpactCylinder", "resources/textures/effects/circle2.png", hitImpact, false, false, BlendMode::Add, GpuParticleManager::EffectType::Cylinder);
         }
 
         // 4. 弾のらせんシリンダーエフェクト ("BulletSpiral")
@@ -645,7 +645,7 @@ void GameScene::Initialize() {
             spiralCyl.uvScrollSpeed = { 6.0f, -2.0f };
             spiralCyl.useUvWrap = true;
             spiralCyl.drag = 3.0f;
-            gpuParticle->RegisterEffectGroup("BulletSpiral", "BulletSpiral_Cylinder", "resources/gradationLine.png", spiralCyl, false, false, BlendMode::Add, GpuParticleManager::EffectType::Cylinder);
+            gpuParticle->RegisterEffectGroup("BulletSpiral", "BulletSpiral_Cylinder", "resources/textures/effects/gradationLine.png", spiralCyl, false, false, BlendMode::Add, GpuParticleManager::EffectType::Cylinder);
         }
     }
     LightManager::GetInstance()->AddDirectionalLight(
@@ -663,15 +663,12 @@ void GameScene::Initialize() {
     skyBox_ = std::make_unique<SkyBox>();
     skyBox_->Initialize();
     skyBox_->SetCamera(activeCamera_);
-    skyBox_->SetTextureByFilePath("resources/output_skybox.dds");
+    skyBox_->SetTextureByFilePath("resources/textures/skybox/output_skybox.dds");
 
     Object3dCommon::GetInstance()->SetDefaultSkyBox(skyBox_.get());
 
-    ModelManager::GetInstance()->LoadModel("resources/player", "playerCursor.obj");
-    ModelManager::GetInstance()->LoadModel("resources/player", "player.obj");
-
-    ModelManager::GetInstance()->LoadModel("resources/AnimatedCube", "AnimatedCube.gltf");
-    ModelManager::GetInstance()->LoadModel("resources/simpleSkin", "simpleSkin.gltf");
+    ModelManager::GetInstance()->LoadModel("resources/models/player", "playerCursor.obj");
+    ModelManager::GetInstance()->LoadModel("resources/models/player", "player.obj");
 
 
 
@@ -747,6 +744,7 @@ void GameScene::Initialize() {
 
     // ステージレールおよびカメラ設定の同期
     cameraController_->SetStageRail(stageManager_->GetStageRail());
+    cameraController_->SetTerrain(stageManager_->GetTerrain());
     cameraController_->SetAutoOffsetParams(
         stageManager_->GetStageCameraDistance(),
         stageManager_->GetStageCameraHeight()
@@ -934,6 +932,8 @@ void GameScene::Update() {
                 cameraController_->SetRailPath(stageManager_->GetCameraRail());
             }
             if (cameraController_) {
+                cameraController_->SetStageRail(stageManager_->GetStageRail());
+                cameraController_->SetTerrain(stageManager_->GetTerrain());
                 cameraController_->SetAutoOffsetParams(
                     stageManager_->GetStageCameraDistance(),
                     stageManager_->GetStageCameraHeight()
@@ -942,10 +942,10 @@ void GameScene::Update() {
         };
 
         if (ImGui::Button("Reload Test Stage (test_stage.json)")) {
-            reloadStage("resources/Stagemap/test_stage.json");
+            reloadStage("resources/stages/maps/test_stage.json");
         }
         if (ImGui::Button("Reload Stage (stage1.json)")) {
-            reloadStage("resources/Stagemap/stage1.json");
+            reloadStage("resources/stages/maps/stage1.json");
         }
         if (ImGui::Button("Switch Camera")) {
             SetUsingDebugCamera(!isDebugCamera_);
@@ -958,12 +958,12 @@ void GameScene::Update() {
         if (isCaptureShowcaseStage &&
             ImGui::CollapsingHeader("Slide Capture Studio (資料撮影モード)", ImGuiTreeNodeFlags_DefaultOpen)) {
             if (ImGui::Button("Load Doc: Action (アクション撮影)")) {
-                reloadStage("resources/Stagemap/doc_action_showcase.json");
+                reloadStage("resources/stages/maps/doc_action_showcase.json");
                 isFallDeathEnabled_ = false;
             }
             ImGui::SameLine();
             if (ImGui::Button("Load Doc: Boss (ボス布撮影)")) {
-                reloadStage("resources/Stagemap/doc_boss_showcase.json");
+                reloadStage("resources/stages/maps/doc_boss_showcase.json");
                 isFallDeathEnabled_ = false;
             }
 
@@ -1895,7 +1895,7 @@ void GameScene::UpdateDropShadows()
             auto obj = std::make_unique<Object3d>();
             obj->Initialize();
             obj->SetModel("shadow_plane");
-            obj->SetTexture("resources/props/circle_shadow.png");
+            obj->SetTexture("resources/textures/props/circle_shadow.png");
             obj->SetCamera(activeCamera_);
             shadowObjects_.push_back(std::move(obj));
         }
@@ -2232,6 +2232,8 @@ void GameScene::ReloadStageForCapture(const char* path) {
         cameraController_->SetRailPath(stageManager_->GetCameraRail());
     }
     if (cameraController_) {
+        cameraController_->SetStageRail(stageManager_->GetStageRail());
+        cameraController_->SetTerrain(stageManager_->GetTerrain());
         cameraController_->SetAutoOffsetParams(
             stageManager_->GetStageCameraDistance(),
             stageManager_->GetStageCameraHeight()
@@ -2287,7 +2289,7 @@ void GameScene::StartActionAutoCaptureSequence() {
         s.waitFrames = 35;
         s.outputPath = "screenshots/01_p5_before.png";
         s.onStart = [this]() {
-            ReloadStageForCapture("resources/Stagemap/doc_action_showcase.json");
+            ReloadStageForCapture("resources/stages/maps/doc_action_showcase.json");
             if (stageManager_) stageManager_->SetDebugDrawEnabled(false);
             PrimitiveDrawer::GetInstance()->SetEnable(false);
             lockDebugCameraForCapture_ = false;
@@ -2473,7 +2475,7 @@ void GameScene::StartBossAutoCaptureSequence() {
         s.waitFrames = 45;
         s.outputPath = "screenshots/08_p17_boss_closed.png";
         s.onStart = [this]() {
-            ReloadStageForCapture("resources/Stagemap/doc_boss_showcase.json");
+            ReloadStageForCapture("resources/stages/maps/doc_boss_showcase.json");
             SetUsingDebugCamera(true);
             if (cameraMap_.count("Debug") && cameraMap_["Debug"]) {
                 cameraMap_["Debug"]->SetTranslate({ 0.0f, 4.2f, 12.5f });

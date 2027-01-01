@@ -2,8 +2,8 @@
     "name": "TutorialStage",
     "display_name": "Tutorial",
     "description": "操作練習・チュートリアルステージ",
-    "select_icon": "resources/stageTitle/Test.png",
-    "select_telop": "resources/stageTitle/telop_tutorial.png",
+    "select_icon": "resources/ui/stage_select/Test.png",
+    "select_telop": "resources/ui/stage_select/telop_tutorial.png",
     "coordinate_system": "GAME",
     "objects": [
         {
@@ -79,7 +79,7 @@
             "type": "MESH",
             "object_type": "BLOCK",
             "file_name": "box",
-            "texture": "resources/grass.png",
+            "texture": "resources/textures/common/grass.png",
             "transform": {
                 "translation": [0.0, 0.75, 24.0],
                 "rotation": [0.0, 0.0, 0.0],
@@ -91,7 +91,7 @@
             "type": "MESH",
             "object_type": "BLOCK",
             "file_name": "box",
-            "texture": "resources/grass.png",
+            "texture": "resources/textures/common/grass.png",
             "properties": {
                 "is_oneway": "true"
             },

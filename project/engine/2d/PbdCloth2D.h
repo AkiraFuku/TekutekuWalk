@@ -143,7 +143,7 @@ private:
     MaterialCB* materialData_ = nullptr;
     TransformationMatrix* transformationData_ = nullptr;
 
-    std::string textureFilePath_ = "resources/default/white.png";
+    std::string textureFilePath_ = "resources/textures/common/white.png";
     uint32_t textureIndex_ = 0;
     BlendMode blendMode_ = BlendMode::Normal;
     bool isVisible_ = true;

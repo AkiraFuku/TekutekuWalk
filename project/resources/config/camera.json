@@ -54,5 +54,18 @@
     "headMarginTop": 0.8,
     "smoothSpeed": 0.14,
     "zoomSmoothSpeed": 0.04
+  },
+  "abyssFraming": {
+    "enabled": true,
+    "detectMarginXZ": 2.0,
+    "minExtraDistance": 4.0,
+    "maxExtraDistance": 9.0,
+    "extraHeight": 2.2,
+    "focusDownOffset": 1.6,
+    "pitLookDepth": 3.5,
+    "paddingHorizontal": 2.5,
+    "paddingBottom": 1.5,
+    "smoothSpeed": 0.08,
+    "zoomSmoothSpeed": 0.06
   }
 }

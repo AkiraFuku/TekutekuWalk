@@ -81,8 +81,8 @@ private:
     Vector2 defeatSpriteBaseSize_ = { 576.0f, 136.5f };
 
     // 下部選択ボタンスプライト
-    std::unique_ptr<Sprite> continueButtonSprite_; // resources/GAMOVER/continue.png
-    std::unique_ptr<Sprite> noButtonSprite_;       // resources/GAMOVER/NO.png
+    std::unique_ptr<Sprite> continueButtonSprite_; // resources/ui/result/continue.png
+    std::unique_ptr<Sprite> noButtonSprite_;       // resources/ui/result/NO.png
     Vector2 continueButtonBaseSize_ = { 320.0f, 78.5f };
     Vector2 noButtonBaseSize_ = { 160.0f, 99.5f };
 

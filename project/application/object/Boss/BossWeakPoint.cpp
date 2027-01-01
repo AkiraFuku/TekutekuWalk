@@ -29,7 +29,7 @@ void BossWeakPoint::InitializeWeakPoint(Boss* owner, const Vector3& initPos, flo
     if (Object3d* obj = GetObject3d()) {
         obj->SetCamera(GetCamera());
         obj->SetModel("BossWeakPoint");
-        obj->SetTexture("resources/white.png");
+        obj->SetTexture("resources/textures/common/white.png");
         obj->SetEnableLighting(true);
         obj->SetModelColor({ 0.55f, 0.12f, 0.18f, 1.0f });
         obj->SetScale({ radius, radius, radius });

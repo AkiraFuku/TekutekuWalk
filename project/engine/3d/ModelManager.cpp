@@ -109,7 +109,7 @@ void ModelManager::CreatePropPlaneModel(const std::string& modelName)
         0, 1, 2,  2, 1, 3,
         4, 5, 6,  6, 5, 7
     };
-    std::shared_ptr<Model> model = Model::CreateFromMeshData(verts, inds, "resources/white.png");
+    std::shared_ptr<Model> model = Model::CreateFromMeshData(verts, inds, "resources/textures/common/white.png");
     model->SetName(modelName);
     models.insert(std::make_pair(modelName, std::move(model)));
 }

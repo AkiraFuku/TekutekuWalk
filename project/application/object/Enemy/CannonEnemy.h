@@ -11,7 +11,7 @@ class Player;
 class CannonEnemy : public Enemy {
 public:
     struct CannonConfig {
-        std::string texture = "resources/taru/taru3.png";
+        std::string texture = "resources/models/enemy/taru3.png";
         float patrolSpeed = 2.0f;           // 左右移動速度 (m/s)
         float ledgeCheckForward = 0.65f;    // 崖検知の前方チェック距離 (m)
         float ledgeDropThreshold = 0.8f;    // この深さ以上落ちるなら崖とみなして反転 (m)

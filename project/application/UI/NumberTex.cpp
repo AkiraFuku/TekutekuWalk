@@ -8,7 +8,7 @@ std::vector<std::string>& NumberTextureRegistration() {
     if (filePaths.empty()) {
         for (int i = 0; i < 10; i++)
         {
-            std::string filePath = "resources/number/" + std::to_string(i) + ".png";
+            std::string filePath = "resources/ui/number/" + std::to_string(i) + ".png";
             filePaths.push_back(filePath);
 
             TextureManager::GetInstance()->LoadTexture(filePath);

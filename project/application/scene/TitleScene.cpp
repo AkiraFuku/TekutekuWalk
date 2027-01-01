@@ -39,13 +39,13 @@ void TitleScene::Initialize() {
   // 3. 最初はメインカメラをセット
   ChangeActiveCamera(cameraMap_["Main"].get());
 
-  handle_ = Audio::GetInstance()->LoadAudio("resources/fanfare.mp3");
+  handle_ = Audio::GetInstance()->LoadAudio("resources/audio/SE/fanfare.mp3");
 
   // Audio::GetInstance()->PlayAudio(handle_, true);
 
-  TextureManager::GetInstance()->LoadTexture("resources/Stagemap/863603.png");
+  TextureManager::GetInstance()->LoadTexture("resources/stages/maps/863603.png");
   TextureManager::GetInstance()->LoadTexture(
-      "resources/Title/tekutekuTitle.png");
+      "resources/ui/title/tekutekuTitle.png");
 
   LightManager::GetInstance()->AddDirectionalLight({1.0f, 0.98f, 0.92f, 1.0f},
                                                    {0.35f, -0.85f, 0.40f}, 1.15f);
@@ -53,7 +53,7 @@ void TitleScene::Initialize() {
   skyBox = std::make_unique<SkyBox>();
   skyBox->Initialize();
   skyBox->SetCamera(activeCamera_);
-  skyBox->SetTextureByFilePath("resources/output_skybox.dds");
+  skyBox->SetTextureByFilePath("resources/textures/skybox/output_skybox.dds");
   Object3dCommon::GetInstance()->SetDefaultSkyBox(skyBox.get());
 
   Fade::GetInstance()->StartFadeIn(fadeInDuration_);
@@ -68,18 +68,18 @@ void TitleScene::Initialize() {
   stageBackground_->Initialize(nullptr, activeCamera_, StageBackground::CreateDefaultConfig());
 
   object3d_ = std::make_unique<Object3d>();
-  ModelManager::GetInstance()->LoadModel("resources/player/", "player.obj");
+  ModelManager::GetInstance()->LoadModel("resources/models/player/", "player.obj");
   object3d_->Initialize();
   // object_->SetModel("player.obj");
   object3d_->SetModel("player.obj");
-  object3d_->SetTexture("resources/player/player.png");
+  object3d_->SetTexture("resources/models/player/player.png");
   Player::BindDefaultSubParts(object3d_.get());
   object3d_->SetTranslate(characterPos_);
   object3d_->SetCamera(activeCamera_);
 
   // タイトルロゴスプライト（添付画像準拠：画面上部中央にすっきり配置）
   titleLogoSprite_ = std::make_unique<Sprite>();
-  titleLogoSprite_->Initialize("resources/Title/tekutekuTitle.png");
+  titleLogoSprite_->Initialize("resources/ui/title/tekutekuTitle.png");
   titleLogoSprite_->SetAnchorPoint({0.5f, 0.5f});
   Vector2 texSize = titleLogoSprite_->GetSize();
   if (texSize.x > 0.0f && texSize.y > 0.0f) {
@@ -94,7 +94,7 @@ void TitleScene::Initialize() {
 
   ChangePhase(std::make_unique<TitlePhase>());
 
-  handle_ = Audio::GetInstance()->LoadAudio("resources/Audio/BGM/bgm.mp3");
+  handle_ = Audio::GetInstance()->LoadAudio("resources/audio/BGM/bgm.mp3");
 
   bgmHandle_ = Audio::GetInstance()->PlayAudio(handle_, true, bgmVolume_, "BGM");
 }

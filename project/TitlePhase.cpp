@@ -36,10 +36,10 @@ void TitlePhase::Initialize(Scene* scene)
     currentBlinkSpeed_ = normalBlinkSpeed_;
 
     // テクスチャロードとスプライト生成
-    TextureManager::GetInstance()->LoadTexture("resources/Gaid/Start.png");
-    TextureManager::GetInstance()->LoadTexture("resources/Gaid/push.png");
+    TextureManager::GetInstance()->LoadTexture("resources/ui/guide/Start.png");
+    TextureManager::GetInstance()->LoadTexture("resources/ui/guide/push.png");
     startSprite_ = std::make_unique<Sprite>();
-    startSprite_->Initialize("resources/Gaid/Start.png");
+    startSprite_->Initialize("resources/ui/guide/Start.png");
     startSprite_->SetAnchorPoint(Anchor::Center);
 
     Vector2 texSize = startSprite_->GetSize();
@@ -53,22 +53,22 @@ void TitlePhase::Initialize(Scene* scene)
     startSprite_->SetPosition({ centerX, posY });
 
     // 操作ボタンアイコン (SPACEキー / Aボタン) を左右に添えて直感的な案内にする
-    TextureManager::GetInstance()->LoadTexture("resources/UI/BtnKeySpace.png");
+    TextureManager::GetInstance()->LoadTexture("resources/ui/buttons/BtnKeySpace.png");
     spaceKeySprite_ = std::make_unique<Sprite>();
-    spaceKeySprite_->Initialize("resources/UI/BtnKeySpace.png");
+    spaceKeySprite_->Initialize("resources/ui/buttons/BtnKeySpace.png");
     spaceKeySprite_->SetAnchorPoint(Anchor::Center);
     spaceKeySprite_->SetSize(spaceKeyBaseSize_);
     spaceKeySprite_->SetPosition({ centerX - baseSize_.x * 0.5f + spaceKeyOffsetX_, posY });
 
-    TextureManager::GetInstance()->LoadTexture("resources/UI/BtnPadA.png");
+    TextureManager::GetInstance()->LoadTexture("resources/ui/buttons/BtnPadA.png");
     padASprite_ = std::make_unique<Sprite>();
-    padASprite_->Initialize("resources/UI/BtnPadA.png");
+    padASprite_->Initialize("resources/ui/buttons/BtnPadA.png");
     padASprite_->SetAnchorPoint(Anchor::Center);
     padASprite_->SetSize(padABaseSize_);
     padASprite_->SetPosition({ centerX + baseSize_.x * 0.5f + padAOffsetX_, posY });
 
     // 決定効果音のロード
-    decisionSE_ = Audio::GetInstance()->LoadAudio("resources/Audio/SE/Hit.mp3");
+    decisionSE_ = Audio::GetInstance()->LoadAudio("resources/audio/SE/Hit.mp3");
 }
 
 void TitlePhase::Update(Scene* scene)

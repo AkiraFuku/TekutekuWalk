@@ -75,7 +75,7 @@ void StartPhase::Initialize(Scene* scene)
 
     // 画面上部の左から右へ流れる演出スプライトの初期化
     bannerSprite_ = std::make_unique<Sprite>();
-    bannerSprite_->Initialize("resources/Gaid/GameStart.png");
+    bannerSprite_->Initialize("resources/ui/guide/GameStart.png");
     bannerSprite_->SetAnchorPoint(Anchor::Center);
 
     // スプライトの横幅を取得し、全体が完全に画面外に出る開始・終了座標を動的に計算

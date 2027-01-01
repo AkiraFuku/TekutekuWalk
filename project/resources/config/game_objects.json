@@ -16,7 +16,7 @@
     "collectAnimDuration": 0.3
   },
   "goal": {
-    "modelDir": "resources/Goal/",
+    "modelDir": "resources/models/goal/",
     "modelFile": "goal.obj",
     "radius": 0.5,
     "rotateSpeed": 5.0

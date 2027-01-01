@@ -55,12 +55,12 @@ public:
         float zoneHalfLength = 14.0f;
         float moveRequiredDistance = 2.5f;
         int disposableAmmo = 20;
-        std::string clearSEPath = "resources/Audio/SE/Hit.mp3";
+        std::string clearSEPath = "resources/audio/SE/Hit.mp3";
         float clearSEVolume = 0.9f;
         float grantSEVolume = 0.8f;
 
         // 進行促進UI
-        std::string goNextTexture = "resources/Tutorial/go_next.png";
+        std::string goNextTexture = "resources/ui/tutorial/go_next.png";
         Vector2 goNextSize = { 320.0f, 92.0f };
         float goNextOffsetFromRight = 210.0f;
         float goNextPosY = 230.0f;

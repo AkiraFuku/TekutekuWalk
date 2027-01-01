@@ -97,7 +97,7 @@ void PlayerDisposableWeapon::Initialize() {
   weaponObject_ = std::make_unique<Object3d>();
   weaponObject_->Initialize();
   weaponObject_->SetModel("PlayerMachineGunBox");
-  weaponObject_->SetTexture("resources/white.png");
+  weaponObject_->SetTexture("resources/textures/common/white.png");
   weaponObject_->SetEnableLighting(true);
   weaponObject_->SetModelColor(config_.mgColor);
   weaponObject_->SetScale(config_.mgScale);
@@ -105,7 +105,7 @@ void PlayerDisposableWeapon::Initialize() {
   discardedObject_ = std::make_unique<Object3d>();
   discardedObject_->Initialize();
   discardedObject_->SetModel("PlayerMachineGunBox");
-  discardedObject_->SetTexture("resources/white.png");
+  discardedObject_->SetTexture("resources/textures/common/white.png");
   discardedObject_->SetEnableLighting(true);
   discardedObject_->SetModelColor(config_.mgColor);
   discardedObject_->SetScale(config_.mgScale);

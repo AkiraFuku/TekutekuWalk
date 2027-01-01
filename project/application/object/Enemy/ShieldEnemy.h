@@ -9,7 +9,7 @@ class Player;
 class ShieldEnemy : public Enemy {
 public:
     struct ShieldConfig {
-        std::string texture = "resources/taru/taru.png";
+        std::string texture = "resources/models/enemy/taru.png";
         float guardInvincibilityDuration = 0.35f;
     };
 

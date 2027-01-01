@@ -44,7 +44,7 @@ private:
         std::string name;        // 表示名 (例: "Stage 1", "タイトルに戻る")
         std::string filePath;    // JSONファイルパス (ステージの場合)
         std::string description; // 説明
-        std::string iconPath;    // ステージアイコン画像パス (例: "resources/stageTitle/Stage1.png")
+        std::string iconPath;    // ステージアイコン画像パス (例: "resources/ui/stage_select/Stage1.png")
         bool isSelectable = true; // 選択可能かどうかのフラグ
         std::string telopPath = ""; // キューブ下に表示するテロップ画像パス (空なら非表示)
     };

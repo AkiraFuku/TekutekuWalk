@@ -18,6 +18,7 @@ class Player;
 class Enemy;
 class RailMover;
 class RailPath;
+class Terrain;
 
 /// <summary>
 /// カメラの設定パラメータ・オフセットを保持するデータ構造体
@@ -83,6 +84,20 @@ struct CameraConfig {
 		float smoothSpeed = 0.14f;         ///< 注視点・高さの補間率
 		float zoomSmoothSpeed = 0.04f;     ///< 着地点ズーム距離の補間率
 	} landingFraming;
+
+	struct AbyssFraming {
+		bool enabled = true;               ///< 奈落の落とし穴上でカメラを引く機能の有効/無効
+		float detectMarginXZ = 2.0f;       ///< 穴の縁から反応を開始する水平余白 (m)
+		float minExtraDistance = 4.0f;     ///< 落とし穴上で最低限追加で引く距離 (m)
+		float maxExtraDistance = 9.0f;     ///< 追加で引くカメラ距離の上限 (m)
+		float extraHeight = 2.2f;          ///< 見下ろしやすくするためのカメラ高さ加算 (m)
+		float focusDownOffset = 1.6f;      ///< 落とし穴を映すための注視点の下げ幅 (m)
+		float pitLookDepth = 3.5f;         ///< 画面内に収めたい落とし穴の見込み深さ (m)
+		float paddingHorizontal = 2.5f;    ///< 穴の左右余白マージン (m)
+		float paddingBottom = 1.5f;        ///< 穴の下側余白マージン (m)
+		float smoothSpeed = 0.08f;         ///< 注視点・高さの補間率
+		float zoomSmoothSpeed = 0.06f;     ///< 引き距離の補間率
+	} abyssFraming;
 };
 
 class CameraController {
@@ -119,6 +134,7 @@ public:
 
 	void SetTarget(Player* target) { target_ = target; }
 	void SetEnemies(const std::vector<std::unique_ptr<Enemy>>* enemies) { enemies_ = enemies; }
+	void SetTerrain(const Terrain* terrain) { terrain_ = terrain; }
 	void SetMoveArea(const Rect area) { moveArea_ = area; }
 
     void SetRailPath(const RailPath* path) ;
@@ -163,6 +179,7 @@ private:
 
 	Player* target_ = nullptr;
 	const std::vector<std::unique_ptr<Enemy>>* enemies_ = nullptr;
+	const Terrain* terrain_ = nullptr;
     Object3d* target = nullptr;
     std::unique_ptr<RailMover> railMover_;
 	Rect moveArea_ = {0.0f, 100.0f, 0.0f, 100.0f};
@@ -179,6 +196,9 @@ private:
 	float currentLandingFocusOffsetY_ = 0.0f;
 	float currentLandingCamOffsetY_ = 0.0f;
 	float currentLandingExtraDist_ = 0.0f;
+	float currentAbyssFocusOffsetY_ = 0.0f;
+	float currentAbyssCamOffsetY_ = 0.0f;
+	float currentAbyssExtraDist_ = 0.0f;
 	Vector3 desetination_;
 	static inline const float kInterpolationRate = 0.1f;                 //
 	static inline const float kVelocityBias = 30.0f;                     //

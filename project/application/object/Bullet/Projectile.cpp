@@ -170,7 +170,7 @@ void Projectile::Initialize(const RailPath* path, const ProjectileSpawnParam& pa
         (param.useCustomParams && !param.modelPath.empty()) ? param.modelPath : sConfig.modelPath;
     object_->SetModel(modelToUse);
     if (isRocketPunch_) {
-        object_->SetTexture("resources/white.png");
+        object_->SetTexture("resources/textures/common/white.png");
         object_->SetEnableLighting(true);
     }
     object_->SetScale(baseScale_);

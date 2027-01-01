@@ -59,7 +59,7 @@ void InstancedBlockRenderer::AddBlock(StageBlock* block, Camera* camera)
 
     // モデルとテクスチャ情報を取得
     std::string modelName = "box";
-    std::string texturePath = block->GetTexturePath().empty() ? "resources/checker/checker_gray.png" : block->GetTexturePath();
+    std::string texturePath = block->GetTexturePath().empty() ? "resources/textures/checker/checker_gray.png" : block->GetTexturePath();
 
     // プレハブ定義またはブロック情報からキーを決定
     if (!block->GetPrefabId().empty()) {

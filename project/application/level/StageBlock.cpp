@@ -95,15 +95,15 @@ void StageBlock::Initialize(const LevelObjectData& data, Camera* camera)
     auto checkerIt = data.properties.find("checker_color");
     if (checkerIt != data.properties.end()) {
         const std::string& col = checkerIt->second;
-        if (col == "pink")        texturePath = "resources/checker/checker_pink.png";
-        else if (col == "yellow") texturePath = "resources/checker/checker_yellow.png";
-        else if (col == "blue")   texturePath = "resources/checker/checker_blue.png";
-        else if (col == "gray")   texturePath = "resources/checker/checker_gray.png";
-        else if (col == "green")  texturePath = "resources/checker/checker_green.png";
+        if (col == "pink")        texturePath = "resources/textures/checker/checker_pink.png";
+        else if (col == "yellow") texturePath = "resources/textures/checker/checker_yellow.png";
+        else if (col == "blue")   texturePath = "resources/textures/checker/checker_blue.png";
+        else if (col == "gray")   texturePath = "resources/textures/checker/checker_gray.png";
+        else if (col == "green")  texturePath = "resources/textures/checker/checker_green.png";
     }
     // デフォルトが grass.png のままになっているboxブロックはグレーチェックにする
-    if (modelName == "box" && (texturePath.empty() || texturePath == "resources/grass.png")) {
-        texturePath = "resources/checker/checker_gray.png";
+    if (modelName == "box" && (texturePath.empty() || texturePath == "resources/textures/common/grass.png")) {
+        texturePath = "resources/textures/checker/checker_gray.png";
     }
     texturePath_ = texturePath;
 
@@ -255,7 +255,7 @@ void StageBlock::Initialize(const LevelObjectData& data, Camera* camera)
             }
 
             std::string ringModelKey = "ring_island_" + (data.name.empty() ? "default" : data.name);
-            std::string matTex = texturePath.empty() ? "resources/terrain/grass_vivid.png" : texturePath;
+            std::string matTex = texturePath.empty() ? "resources/stages/terrain/grass_vivid.png" : texturePath;
             auto ringModel = Model::CreateFromMeshData(verts, inds, matTex);
             ModelManager::GetInstance()->RegisterModel(ringModelKey, std::move(ringModel));
             modelName = ringModelKey;

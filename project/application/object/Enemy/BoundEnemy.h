@@ -13,7 +13,7 @@ class BoundEnemy :
 {
 public:
     struct BoundConfig {
-        std::string texture = "resources/taru/taru2.png";
+        std::string texture = "resources/models/enemy/taru2.png";
         float jumpAcceleration = 16.0f;
         float gravityScaleFloating = 0.1f;
         float gravityScaleNormal = 0.6f;

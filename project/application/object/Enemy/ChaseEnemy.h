@@ -7,7 +7,7 @@ public:
     ~ChaseEnemy() override;
 
     struct ChaseConfig {
-        std::string texture = "resources/taru/taru3.png";
+        std::string texture = "resources/models/enemy/taru3.png";
         float searchRadius = 10.0f;
         float lostDistance = 14.0f;
         float chaseSpeed = 5.5f;

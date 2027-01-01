@@ -125,7 +125,7 @@ void CannonEnemy::InitializeTurretParts() {
         auto part = std::make_unique<Object3d>();
         part->Initialize();
         part->SetModel(kCannonTurretBoxModel);
-        part->SetTexture("resources/white.png");
+        part->SetTexture("resources/textures/common/white.png");
         part->SetEnableLighting(true);
         part->SetScale(scale);
         part->SetModelColor(color);

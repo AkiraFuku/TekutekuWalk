@@ -45,7 +45,7 @@ void ScoreUI::Initialize(Player *player) {
 
   // 1. カービィ64風 左下スコア枠（濃い茶色の木枠・プレート）
   scoreSprite_ = std::make_unique<Sprite>();
-  scoreSprite_->Initialize("resources/white.png");
+  scoreSprite_->Initialize("resources/textures/common/white.png");
   scoreSprite_->SetColor(plateColor_);
   scoreSprite_->SetAnchorPoint({Anchor::TopLeft});
 

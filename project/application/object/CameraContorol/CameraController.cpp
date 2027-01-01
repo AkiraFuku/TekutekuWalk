@@ -9,6 +9,7 @@
 #include <iostream>
 #include "RailMover.h"
 #include "RailPath.h"
+#include "Terrain.h"
 #include "Imgui.h"
 #include "EditorManager.h"
 #include <cstdlib>
@@ -120,6 +121,21 @@ void CameraController::LoadConfig(const std::string& filePath)
         config_.landingFraming.smoothSpeed = jl.value("smoothSpeed", config_.landingFraming.smoothSpeed);
         config_.landingFraming.zoomSmoothSpeed = jl.value("zoomSmoothSpeed", config_.landingFraming.zoomSmoothSpeed);
     }
+
+    if (j.contains("abyssFraming")) {
+        const auto& jab = j["abyssFraming"];
+        config_.abyssFraming.enabled = jab.value("enabled", config_.abyssFraming.enabled);
+        config_.abyssFraming.detectMarginXZ = jab.value("detectMarginXZ", config_.abyssFraming.detectMarginXZ);
+        config_.abyssFraming.minExtraDistance = jab.value("minExtraDistance", config_.abyssFraming.minExtraDistance);
+        config_.abyssFraming.maxExtraDistance = jab.value("maxExtraDistance", config_.abyssFraming.maxExtraDistance);
+        config_.abyssFraming.extraHeight = jab.value("extraHeight", config_.abyssFraming.extraHeight);
+        config_.abyssFraming.focusDownOffset = jab.value("focusDownOffset", config_.abyssFraming.focusDownOffset);
+        config_.abyssFraming.pitLookDepth = jab.value("pitLookDepth", config_.abyssFraming.pitLookDepth);
+        config_.abyssFraming.paddingHorizontal = jab.value("paddingHorizontal", config_.abyssFraming.paddingHorizontal);
+        config_.abyssFraming.paddingBottom = jab.value("paddingBottom", config_.abyssFraming.paddingBottom);
+        config_.abyssFraming.smoothSpeed = jab.value("smoothSpeed", config_.abyssFraming.smoothSpeed);
+        config_.abyssFraming.zoomSmoothSpeed = jab.value("zoomSmoothSpeed", config_.abyssFraming.zoomSmoothSpeed);
+    }
 }
 
 void CameraController::SaveConfig(const std::string& filePath)
@@ -186,6 +202,20 @@ void CameraController::SaveConfig(const std::string& filePath)
         { "headMarginTop", config_.landingFraming.headMarginTop },
         { "smoothSpeed", config_.landingFraming.smoothSpeed },
         { "zoomSmoothSpeed", config_.landingFraming.zoomSmoothSpeed }
+    };
+
+    j["abyssFraming"] = {
+        { "enabled", config_.abyssFraming.enabled },
+        { "detectMarginXZ", config_.abyssFraming.detectMarginXZ },
+        { "minExtraDistance", config_.abyssFraming.minExtraDistance },
+        { "maxExtraDistance", config_.abyssFraming.maxExtraDistance },
+        { "extraHeight", config_.abyssFraming.extraHeight },
+        { "focusDownOffset", config_.abyssFraming.focusDownOffset },
+        { "pitLookDepth", config_.abyssFraming.pitLookDepth },
+        { "paddingHorizontal", config_.abyssFraming.paddingHorizontal },
+        { "paddingBottom", config_.abyssFraming.paddingBottom },
+        { "smoothSpeed", config_.abyssFraming.smoothSpeed },
+        { "zoomSmoothSpeed", config_.abyssFraming.zoomSmoothSpeed }
     };
 
     JsonManager::GetInstance()->Save(filePath, j);
@@ -297,6 +327,22 @@ void CameraController::Update() {
                 ImGui::DragFloat("Landing Smooth Speed", &config_.landingFraming.smoothSpeed, 0.01f, 0.01f, 1.0f);
                 ImGui::DragFloat("Landing Zoom Speed", &config_.landingFraming.zoomSmoothSpeed, 0.005f, 0.005f, 1.0f);
             }
+
+            ImGui::Separator();
+            ImGui::Text("--- Abyss Framing ---");
+            ImGui::Checkbox("Enable Abyss Framing", &config_.abyssFraming.enabled);
+            if (config_.abyssFraming.enabled) {
+                ImGui::DragFloat("Detect Margin XZ (Abyss)", &config_.abyssFraming.detectMarginXZ, 0.1f, 0.0f, 10.0f);
+                ImGui::DragFloat("Min Extra Dist (Abyss)", &config_.abyssFraming.minExtraDistance, 0.2f, 0.0f, 20.0f);
+                ImGui::DragFloat("Max Extra Dist (Abyss)", &config_.abyssFraming.maxExtraDistance, 0.2f, 0.0f, 30.0f);
+                ImGui::DragFloat("Extra Height (Abyss)", &config_.abyssFraming.extraHeight, 0.1f, -5.0f, 15.0f);
+                ImGui::DragFloat("Focus Down Offset (Abyss)", &config_.abyssFraming.focusDownOffset, 0.1f, 0.0f, 10.0f);
+                ImGui::DragFloat("Pit Look Depth", &config_.abyssFraming.pitLookDepth, 0.2f, 0.0f, 15.0f);
+                ImGui::DragFloat("Padding H (Abyss)", &config_.abyssFraming.paddingHorizontal, 0.2f, 0.0f, 15.0f);
+                ImGui::DragFloat("Padding Bottom (Abyss)", &config_.abyssFraming.paddingBottom, 0.2f, 0.0f, 10.0f);
+                ImGui::DragFloat("Abyss Smooth Speed", &config_.abyssFraming.smoothSpeed, 0.01f, 0.01f, 1.0f);
+                ImGui::DragFloat("Abyss Zoom Speed", &config_.abyssFraming.zoomSmoothSpeed, 0.01f, 0.01f, 1.0f);
+            }
         }
 
         if (ImGui::DragFloat("Draw Distance (FarClip)", &config_.rendering.drawDistance, 1.0f, 20.0f, 500.0f)) {
@@ -343,6 +389,9 @@ void CameraController::Reset() {
     currentLandingFocusOffsetY_ = 0.0f;
     currentLandingCamOffsetY_ = 0.0f;
     currentLandingExtraDist_ = 0.0f;
+    currentAbyssFocusOffsetY_ = 0.0f;
+    currentAbyssCamOffsetY_ = 0.0f;
+    currentAbyssExtraDist_ = 0.0f;
 }
 
 void CameraController::RotateCamera() {
@@ -526,8 +575,94 @@ void CameraController::AutoOffsetCamera()
     currentLandingCamOffsetY_ = Lerp(currentLandingCamOffsetY_, targetLandingCamOffsetY, config_.landingFraming.smoothSpeed);
     currentLandingExtraDist_ = Lerp(currentLandingExtraDist_, targetLandingExtraDist, config_.landingFraming.zoomSmoothSpeed);
 
-    float effectiveDistance = config_.autoOffset.distance + (std::max)(currentExtraDistance_, currentLandingExtraDist_);
-    float effectiveHeight = config_.autoOffset.height + currentExtraDistance_ * config_.enemyFraming.extraHeightRatio + currentEnemyCamOffsetY_ + currentLandingCamOffsetY_;
+    // 奈落の落とし穴の上（および直近の縁）にいるとき、落とし穴全体が映るようカメラを引いて見下ろす
+    float targetAbyssFocusOffsetY = 0.0f;
+    float targetAbyssCamOffsetY = 0.0f;
+    float targetAbyssExtraDist = 0.0f;
+    if (config_.abyssFraming.enabled) {
+        float bestWeight = 0.0f;
+        const Terrain::AbyssPitInfo* activePit = nullptr;
+
+        if (terrain_ && !terrain_->GetAbyssPits().empty()) {
+            const float margin = (std::max)(config_.abyssFraming.detectMarginXZ, 0.01f);
+            for (const auto& pit : terrain_->GetAbyssPits()) {
+                // プレイヤー位置から落とし穴AABB(XZ)までの最短水平距離を算出（穴の真上なら0）
+                float dx = 0.0f;
+                if (playerPos.x < pit.minPos.x) {
+                    dx = pit.minPos.x - playerPos.x;
+                } else if (playerPos.x > pit.maxPos.x) {
+                    dx = playerPos.x - pit.maxPos.x;
+                }
+                float dz = 0.0f;
+                if (playerPos.z < pit.minPos.z) {
+                    dz = pit.minPos.z - playerPos.z;
+                } else if (playerPos.z > pit.maxPos.z) {
+                    dz = playerPos.z - pit.maxPos.z;
+                }
+                float distXZ = std::hypot(dx, dz);
+                if (distXZ <= margin) {
+                    float t = std::clamp(1.0f - (distXZ / margin), 0.0f, 1.0f);
+                    float weight = t * t * (3.0f - 2.0f * t);
+                    if (weight > bestWeight) {
+                        bestWeight = weight;
+                        activePit = &pit;
+                    }
+                }
+            }
+        }
+
+        // フォールバック: 穴領域外でも空中で真下に床が無い（奈落の上）場合
+        if (bestWeight <= 0.0f && !target_->IsGrounded() && !target_->HasGroundBelow()) {
+            if (!terrain_ || terrain_->IsAbyssEnabled()) {
+                bestWeight = 1.0f;
+            }
+        }
+
+        if (bestWeight > 0.0f) {
+            float minExtra = (std::max)(0.0f, config_.abyssFraming.minExtraDistance);
+            float maxExtra = (std::max)(minExtra, config_.abyssFraming.maxExtraDistance);
+            float requiredExtra = minExtra;
+
+            if (activePit != nullptr) {
+                float spanX = (std::max)(
+                    std::abs(playerPos.x - activePit->minPos.x),
+                    std::abs(activePit->maxPos.x - playerPos.x)
+                );
+                float spanZ = (std::max)(
+                    std::abs(playerPos.z - activePit->minPos.z),
+                    std::abs(activePit->maxPos.z - playerPos.z)
+                );
+                float halfSpanH = std::hypot(spanX, spanZ) + config_.abyssFraming.paddingHorizontal * 0.5f;
+
+                float actualFocusY = smoothedFocusY_ + config_.autoOffset.lookAtHeight - config_.abyssFraming.focusDownOffset;
+                float topY = playerPos.y + 1.0f;
+                float bottomY = activePit->center.y - config_.abyssFraming.pitLookDepth - config_.abyssFraming.paddingBottom;
+                float halfSpanV = (std::max)(std::abs(topY - actualFocusY), std::abs(actualFocusY - bottomY));
+
+                float halfFovY = camera_->GetFovY() * 0.5f;
+                float aspect = camera_->GetAspectRatio();
+                float tanHalfFovY = std::tan(halfFovY);
+                float tanHalfFovX = tanHalfFovY * aspect;
+
+                float reqDistH = (tanHalfFovX > 1e-4f) ? (halfSpanH / tanHalfFovX) : config_.autoOffset.distance;
+                float reqDistV = (tanHalfFovY > 1e-4f) ? (halfSpanV / tanHalfFovY) : config_.autoOffset.distance;
+                float requiredDist = (std::max)(reqDistH, reqDistV);
+
+                requiredExtra = std::clamp(requiredDist - config_.autoOffset.distance, minExtra, maxExtra);
+            }
+
+            targetAbyssExtraDist = requiredExtra * bestWeight;
+            targetAbyssCamOffsetY = config_.abyssFraming.extraHeight * bestWeight;
+            targetAbyssFocusOffsetY = -config_.abyssFraming.focusDownOffset * bestWeight;
+        }
+    }
+
+    currentAbyssFocusOffsetY_ = Lerp(currentAbyssFocusOffsetY_, targetAbyssFocusOffsetY, config_.abyssFraming.smoothSpeed);
+    currentAbyssCamOffsetY_ = Lerp(currentAbyssCamOffsetY_, targetAbyssCamOffsetY, config_.abyssFraming.smoothSpeed);
+    currentAbyssExtraDist_ = Lerp(currentAbyssExtraDist_, targetAbyssExtraDist, config_.abyssFraming.zoomSmoothSpeed);
+
+    float effectiveDistance = config_.autoOffset.distance + (std::max)({ currentExtraDistance_, currentLandingExtraDist_, currentAbyssExtraDist_ });
+    float effectiveHeight = config_.autoOffset.height + currentExtraDistance_ * config_.enemyFraming.extraHeightRatio + currentEnemyCamOffsetY_ + currentLandingCamOffsetY_ + currentAbyssCamOffsetY_;
 
     Vector3 focusBasePos = { playerPos.x, smoothedFocusY_, playerPos.z };
     Vector3 railFwd = { 0.0f, 0.0f, 1.0f };
@@ -609,7 +744,7 @@ void CameraController::AutoOffsetCamera()
         float maxY = (std::max)(minY, config_.autoOffset.maxCamY);
         targetCamPos.y = std::clamp(targetCamPos.y, minY, maxY);
     }
-    Vector3 targetFocusPos = framedFocusBasePos + lookAhead + up * (config_.autoOffset.lookAtHeight + currentLandingFocusOffsetY_);
+    Vector3 targetFocusPos = framedFocusBasePos + lookAhead + up * (config_.autoOffset.lookAtHeight + currentLandingFocusOffsetY_ + currentAbyssFocusOffsetY_);
     if (abyssFallFactor > 0.0f) {
         targetFocusPos.y = (std::max)(targetFocusPos.y, -4.5f);
     }

@@ -33,6 +33,13 @@ public:
         kEdgeTri1 = 4, // 穴の縁（三角形1のみ残す）
     };
 
+    /// 奈落の落とし穴ごとのワールド領域情報
+    struct AbyssPitInfo {
+        Vector3 center = { 0.0f, 0.0f, 0.0f };
+        Vector3 minPos = { 0.0f, 0.0f, 0.0f };
+        Vector3 maxPos = { 0.0f, 0.0f, 0.0f };
+    };
+
     struct VertexData {
         Vector4 position;
         Vector2 texCoord;
@@ -109,6 +116,16 @@ public:
     /// </summary>
     void ApplyAbyssCameraCutout(const RailPath* rail, bool flipSide = false);
 
+    /// <summary>
+    /// 奈落の落とし穴領域リストを取得（カメラの引き判定などに利用）
+    /// </summary>
+    const std::vector<AbyssPitInfo>& GetAbyssPits() const { return abyssPits_; }
+
+    /// <summary>
+    /// 奈落（穴あけ・ベースフロア非表示）が有効な地形かどうか
+    /// </summary>
+    bool IsAbyssEnabled() const { return abyssEnabled_ || hideBaseFloor_; }
+
 private:
     struct AbyssCameraCut {
         Vector3 center;  // 奈落穴点のワールド位置
@@ -117,6 +134,7 @@ private:
     };
 
     void BuildMesh(const LevelObjectData& data);
+    void BuildAbyssPits();
     void SetupPSO();
 
 private:
@@ -140,6 +158,7 @@ private:
     bool                        hideBaseFloor_ = false;
     std::vector<Vector3>        innerAbyssPoints_;
     std::vector<AbyssCameraCut> abyssCameraCuts_;
+    std::vector<AbyssPitInfo>   abyssPits_;
 
     std::string grassTexturePath_;
     std::string roadTexturePath_;

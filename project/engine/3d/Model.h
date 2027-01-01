@@ -250,7 +250,7 @@ public: // 外部入出力
     static std::unique_ptr<Model> CreateFromMeshData(
         const std::vector<VertexData>& vertices,
         const std::vector<uint32_t>& indices,
-        const std::string& textureFilePath = "resources/white.png");
+        const std::string& textureFilePath = "resources/textures/common/white.png");
 
     /// <summary>
     /// 既存モデルを複製し、本体を少し縮小・上方オフセットした上で左右の立体足メッシュを "RightFoot" / "LeftFoot" サブパーツとして合成したモデルを生成する

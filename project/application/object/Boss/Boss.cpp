@@ -134,7 +134,7 @@ void Boss::Initialize(GameScene* gameScene, Camera* camera) {
     bodyObject_ = std::make_unique<Object3d>();
     bodyObject_->Initialize();
     bodyObject_->SetModel("BossBody");
-    bodyObject_->SetTexture("resources/white.png");
+    bodyObject_->SetTexture("resources/textures/common/white.png");
     bodyObject_->SetEnableLighting(true);
     bodyObject_->SetModelColor(bodyColor_);
     bodyObject_->SetScale(bodyScale_);

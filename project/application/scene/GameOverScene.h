@@ -86,8 +86,8 @@ private:
     Vector2 gameOverLogoBaseSize_ = { 500.0f, 272.0f };
 
     // 遷移先選択ボタンスプライト
-    std::unique_ptr<Sprite> stageSelectButtonSprite_; // resources/GAMOVER/StageSerect.png
-    std::unique_ptr<Sprite> titleButtonSprite_;       // resources/GAMOVER/GoToTitle.png
+    std::unique_ptr<Sprite> stageSelectButtonSprite_; // resources/ui/result/StageSerect.png
+    std::unique_ptr<Sprite> titleButtonSprite_;       // resources/ui/result/GoToTitle.png
     Vector2 stageSelectBaseSize_ = { 330.0f, 106.0f };
     Vector2 titleBaseSize_ = { 300.0f, 126.0f };
 

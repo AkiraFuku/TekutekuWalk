@@ -114,7 +114,7 @@ StageBackground::Config StageBackground::CreateDefaultConfig()
     horizonGround.distance    = 170.0f;
     horizonGround.bottomY     = -5.0f;
     horizonGround.uvScaleU    = 18.0f;
-    horizonGround.texturePath = "resources/terrain/grass_vivid.png";
+    horizonGround.texturePath = "resources/stages/terrain/grass_vivid.png";
     horizonGround.color       = { 0.40f, 0.78f, 0.36f, 1.0f };
     cfg.layers.push_back(horizonGround);
 
@@ -128,7 +128,7 @@ StageBackground::Config StageBackground::CreateDefaultConfig()
     nearHill.frequency   = 8.0f;  // 1周あたりの山の数
     nearHill.phase       = 0.5f;
     nearHill.uvScaleU    = 12.0f;
-    nearHill.texturePath = "resources/terrain/grass_vivid.png";
+    nearHill.texturePath = "resources/stages/terrain/grass_vivid.png";
     nearHill.color       = { 0.36f, 0.78f, 0.32f, 1.0f };
     cfg.layers.push_back(nearHill);
 
@@ -142,7 +142,7 @@ StageBackground::Config StageBackground::CreateDefaultConfig()
     farMountain.frequency   = 5.0f;
     farMountain.phase       = 2.1f;
     farMountain.uvScaleU    = 12.0f;
-    farMountain.texturePath = "resources/white.png";
+    farMountain.texturePath = "resources/textures/common/white.png";
     farMountain.color       = { 0.52f, 0.84f, 0.88f, 1.0f };
     cfg.layers.push_back(farMountain);
 
@@ -153,7 +153,7 @@ StageBackground::Config StageBackground::CreateDefaultConfig()
     sky.bottomY     = -25.0f;
     sky.baseHeight  = 130.0f;
     sky.uvScaleU    = 6.0f;
-    sky.texturePath = "resources/terrain/sky_clouds.png";
+    sky.texturePath = "resources/stages/terrain/sky_clouds.png";
     sky.color       = { 1.00f, 1.00f, 1.00f, 1.0f };
     cfg.layers.push_back(sky);
 

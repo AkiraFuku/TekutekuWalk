@@ -13,7 +13,7 @@ using namespace F9Engine;
 void PlayerLockOn::Initialize() {
   for (int i = 0; i < 4; ++i) {
     lockOnCursorBrackets_[i] = std::make_unique<Sprite>();
-    lockOnCursorBrackets_[i]->Initialize("resources/white.png");
+    lockOnCursorBrackets_[i]->Initialize("resources/textures/common/white.png");
     lockOnCursorBrackets_[i]->SetAnchorPoint({0.5f, 0.5f});
     lockOnCursorBrackets_[i]->SetSize({18.0f, 3.5f});
     lockOnCursorBrackets_[i]->SetColor({0.2f, 0.95f, 1.0f, 0.95f});
@@ -21,7 +21,7 @@ void PlayerLockOn::Initialize() {
 
   for (int i = 0; i < 4; ++i) {
     lockOnMouseParts_[i] = std::make_unique<Sprite>();
-    lockOnMouseParts_[i]->Initialize("resources/white.png");
+    lockOnMouseParts_[i]->Initialize("resources/textures/common/white.png");
     lockOnMouseParts_[i]->SetAnchorPoint({0.5f, 0.5f});
   }
 }

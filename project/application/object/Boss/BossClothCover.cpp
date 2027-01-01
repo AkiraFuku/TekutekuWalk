@@ -42,7 +42,7 @@ void BossClothCover::Initialize(Camera* camera, float bodyRadius, float weakOffs
     weakSphere.radius = weakRadius + 0.22f;
     cloth_->AddSphereCollider(weakSphere);
 
-    cloth_->SetTexture("resources/white.png");
+    cloth_->SetTexture("resources/textures/common/white.png");
     cloth_->SetColor(closedColor_);
     cloth_->SetEnableLighting(true);
     cloth_->SetCamera(camera);

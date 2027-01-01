@@ -102,8 +102,8 @@ private:
     std::vector<ConfettiPiece> confettiList_;
 
     // 遷移先選択ボタンスプライト
-    std::unique_ptr<Sprite> stageSelectButtonSprite_; // resources/GAMOVER/StageSerect.png
-    std::unique_ptr<Sprite> titleButtonSprite_;       // resources/GAMOVER/GoToTitle.png
+    std::unique_ptr<Sprite> stageSelectButtonSprite_; // resources/ui/result/StageSerect.png
+    std::unique_ptr<Sprite> titleButtonSprite_;       // resources/ui/result/GoToTitle.png
     Vector2 stageSelectBaseSize_ = { 310.0f, 100.0f };
     Vector2 titleBaseSize_ = { 280.0f, 118.0f };
 

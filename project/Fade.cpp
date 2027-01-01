@@ -13,7 +13,7 @@ void Fade::Initialize()
     // 2. スプライトの生成と初期化
     // ※ダミーの単色テクスチャや白画像などを指定します
     sprite_ = std::make_unique<Sprite>();
-    sprite_->Initialize("resources/white.png"); // ※環境に合わせて存在する画像パスに指定してください
+    sprite_->Initialize("resources/textures/common/white.png"); // ※環境に合わせて存在する画像パスに指定してください
     sprite_->SetPosition({ 0.0f, 0.0f });
     sprite_->SetSize({ static_cast<float>(WinApp::kClientWidth), static_cast<float>(WinApp::kClientHeight) });
     sprite_->SetAnchorPoint(Anchor::TopLeft);

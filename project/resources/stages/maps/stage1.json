@@ -2,7 +2,7 @@
     "name": "Stage1",
     "display_name": "Old Stage 1",
     "description": "旧ステージ 1",
-    "select_icon": "resources/stageTitle/Stage1.png",
+    "select_icon": "resources/ui/stage_select/Stage1.png",
     "select_telop": "",
     "coordinate_system": "GAME",
     "objects": [
@@ -67,8 +67,8 @@
             "type": "MESH",
             "object_type": "TERRAIN",
             "file_name": "TentativeStage.obj",
-            "model_dir": "resources/Stagemap",
-            "texture": "resources/Stagemap/863603.png",
+            "model_dir": "resources/stages/maps",
+            "texture": "resources/stages/maps/863603.png",
             "transform": {
                 "translation": [0.0, -0.5, 0.0],
                 "rotation": [0.0, 0.0, 0.0],
@@ -80,7 +80,7 @@
             "type": "MESH",
             "object_type": "BLOCK",
             "file_name": "box",
-            "texture": "resources/checker/checker_pink.png",
+            "texture": "resources/textures/checker/checker_pink.png",
             "transform": {
                 "translation": [-20.0, 0.4, 0.0],
                 "rotation": [0.0, 0.0, 0.0],
