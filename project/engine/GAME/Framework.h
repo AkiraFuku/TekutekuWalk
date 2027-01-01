@@ -6,6 +6,7 @@
 #pragma comment(lib,"Dbghelp.lib")
 #pragma comment(lib,"dxguid.lib")
 #include <memory>
+#include <chrono>
 #include"D3DResourceLeakChecker.h"//フレームワークに移植
 
 
@@ -22,6 +23,8 @@ public:
     virtual void Initialize();
     virtual void Finalize();
     virtual void Update();
+    virtual void FixedUpdate() {}
+    virtual void PostUpdate();
     virtual void PreDraw();
     virtual void Draw() = 0;
     bool IsEnd() {
@@ -46,6 +49,11 @@ private:
   
 
     AbstractSceneFactory* sceneFactory = nullptr;
+
+    // 固定タイムステップ制御用
+    std::chrono::steady_clock::time_point lastFrameTime_{};
+    double accumulator_ = 0.0;
+    bool isFirstFrame_ = true;
 };
 
 } // namespace F9Engine

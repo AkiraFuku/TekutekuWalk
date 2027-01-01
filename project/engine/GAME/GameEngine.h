@@ -18,6 +18,7 @@ public:
     void Finalize()override;
 
     void Update()override;
+    void FixedUpdate()override;
     void PreDraw()override;
 
     void Draw()override;

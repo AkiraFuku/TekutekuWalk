@@ -60,6 +60,7 @@ public:
         camera_ = camera;
     }
     void Draw();
+    void Clear();
 
 
     void DrawLine(const Vector3& start, const Vector3& end, const Vector4& color);

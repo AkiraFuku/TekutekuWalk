@@ -153,6 +153,14 @@ void PrimitiveDrawer::Draw() {
 #endif // USE_LINE
 }
 
+void PrimitiveDrawer::Clear() {
+#ifdef USE_LINE
+    vertices_.clear();
+    indices_.clear();
+    commands_.clear();
+#endif // USE_LINE
+}
+
 void PrimitiveDrawer::DrawLine(const Vector3& p1, const Vector3& p2,
     const Vector4& color) {
 #ifdef USE_LINE

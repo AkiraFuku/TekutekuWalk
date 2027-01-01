@@ -4,6 +4,8 @@
 #include "PSOManager.h"
 #include "TextureManager.h"
 #include "MathFunction.h"
+#include "PerfRecorder.h"
+#include <chrono>
 #include <cstring>
 #include <cassert>
 
@@ -324,6 +326,13 @@ void PbdCloth::DispatchGpuSimulation(ID3D12GraphicsCommandList* commandList) {
     auto psoMgr = PSOManager::GetInstance();
 
     // 2. 蓄積されたステップ数分だけ GPU シミュレーションを実行
+    const int executedSteps = pendingSteps_;
+    const bool recordPerf = (executedSteps == 1);
+    auto cpuStart = std::chrono::steady_clock::now();
+    if (recordPerf) {
+        PerfRecorder::GetInstance()->MarkPbdBegin(commandList);
+    }
+
     if (pendingSteps_ > 0) {
         TransitionResource(commandList, pointResource_.Get(), pointBufferState_, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
 
@@ -343,6 +352,10 @@ void PbdCloth::DispatchGpuSimulation(ID3D12GraphicsCommandList* commandList) {
             commandList->SetComputeRootUnorderedAccessView(1, pointGpuAddr);
             commandList->Dispatch(pointGroups, 1, 1);
             commandList->ResourceBarrier(1, &uavBarrier);
+
+            if (recordPerf && step == 0) {
+                PerfRecorder::GetInstance()->MarkPbdConstraintBegin(commandList);
+            }
 
             // 2-2. 制約の反復解消（グラフ彩色バッチごとに UAV バリア）
             for (int iter = 0; iter < solverIterations_; ++iter) {
@@ -373,6 +386,10 @@ void PbdCloth::DispatchGpuSimulation(ID3D12GraphicsCommandList* commandList) {
                 }
             }
 
+            if (recordPerf && step == 0) {
+                PerfRecorder::GetInstance()->MarkPbdConstraintEnd(commandList);
+            }
+
             // 2-4. 位置確定・速度再計算・ダンピング
             commandList->SetComputeRootSignature(finalizePso.rootSignature.Get());
             commandList->SetPipelineState(finalizePso.pipelineState.Get());
@@ -396,6 +413,18 @@ void PbdCloth::DispatchGpuSimulation(ID3D12GraphicsCommandList* commandList) {
     commandList->SetComputeRootShaderResourceView(1, pointGpuAddr);
     commandList->SetComputeRootUnorderedAccessView(2, vertexGpuAddr);
     commandList->Dispatch(pointGroups, 1, 1);
+
+    if (recordPerf) {
+        PerfRecorder::GetInstance()->MarkPbdEnd(commandList);
+        auto cpuEnd = std::chrono::steady_clock::now();
+        double cpuUs = std::chrono::duration<double, std::micro>(cpuEnd - cpuStart).count();
+        uint32_t totalConstraints = 0;
+        for (const auto& cb : colorBatches_) { totalConstraints += cb.count; }
+        PerfRecorder::GetInstance()->RecordPbdDispatchMeta(
+            cpuUs, solver_.GetWidth(), solver_.GetHeight(),
+            totalConstraints, static_cast<uint32_t>(colorBatches_.size()),
+            solverIterations_, executedSteps, dt_);
+    }
 
     // 4. 頂点バッファを描画用ステートへ遷移
     TransitionResource(commandList, vertexResource_.Get(), vertexBufferState_, D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER);

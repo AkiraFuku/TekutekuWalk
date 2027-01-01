@@ -39,6 +39,11 @@ public:
     void Initialize();
 
     void Update();
+    /// <summary>
+    /// 同一描画フレーム内で複数回シミュレーション更新を行う際、
+    /// 2回目以降のステップでトリガー入力やマウス移動量が二重発火しないよう消費する
+    /// </summary>
+    void ConsumeTriggers();
     // --- キーボード用 ---
     bool PushedKeyDown(BYTE keys);
     bool PushedKeyUp(BYTE keys);

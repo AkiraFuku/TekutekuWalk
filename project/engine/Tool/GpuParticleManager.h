@@ -241,6 +241,9 @@ public:
     // GPU側のバッファを再初期化するフラグを立てる（シーン切り替え時など）
     void ResetParticles();
 
+    // JSONファイルからエフェクトグループを一括読み込み・登録
+    bool LoadEffectsFromJson(const std::string& filePath);
+
 protected:
     GpuParticleManager() = default;
     ~GpuParticleManager() override = default;
@@ -270,6 +273,7 @@ private:
     std::unordered_map<std::string, bool> effectSetActive_;
 
     float totalTime_ = 0.0f;
+    float frameDeltaAccum_ = 0.0f;
 };
 
 } // namespace F9Engine

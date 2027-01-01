@@ -33,6 +33,8 @@ void GameEngine::Finalize() {
 };
 void GameEngine::Update() {
     Framework::Update();
+}
+void GameEngine::FixedUpdate() {
     SceneManager::GetInstance()->Update();
     Scene* curScene = SceneManager::GetInstance()->GetCurrentScene();
     if (!curScene || !curScene->IsGameTimeStopped()) {

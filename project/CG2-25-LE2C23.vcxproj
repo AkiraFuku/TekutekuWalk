@@ -39,6 +39,7 @@
     <ClCompile Include="application\object\Enemy\TestEnemy.cpp" />
     <ClCompile Include="application\object\Robot\TestRobot.cpp" />
     <ClCompile Include="application\scene\GameScene.cpp" />
+    <ClCompile Include="application\scene\GameSceneDebugUI.cpp" />
     <ClCompile Include="application\scene\TitleScene.cpp" />
     <ClCompile Include="application\scene\StageSelectScene.cpp" />
     <ClCompile Include="application\scene\CustomizeScene.cpp" />
@@ -141,6 +142,7 @@
     <ClCompile Include="application\object\player\Behavior\PlayerAction.cpp" />
     <ClCompile Include="application\object\player\Behavior\PlayerBehavior.cpp" />
     <ClCompile Include="engine\Tool\PrimitiveDrawer.cpp" />
+    <ClCompile Include="engine\Tool\PerfRecorder.cpp" />
     <ClCompile Include="application\Rail\RailMover.cpp" />
     <ClCompile Include="application\Rail\RailPath.cpp" />
     <ClCompile Include="application\object\Robot\Base\Robot.cpp" />
@@ -288,6 +290,7 @@
     <ClInclude Include="application\object\player\Behavior\PlayerAction.h" />
     <ClInclude Include="application\object\player\Behavior\PlayerBehavior.h" />
     <ClInclude Include="engine\Tool\PrimitiveDrawer.h" />
+    <ClInclude Include="engine\Tool\PerfRecorder.h" />
     <ClInclude Include="application\Rail\RailMover.h" />
     <ClInclude Include="application\Rail\RailPath.h" />
     <ClInclude Include="application\object\Robot\Base\Robot.h" />

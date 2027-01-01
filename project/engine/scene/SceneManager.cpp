@@ -44,6 +44,7 @@ void SceneManager::Update() {
         scene_->Initialize();
 
         OffScreen::GetInstance()->SetCamera(scene_->GetActiveCamera());
+        sceneChangedThisStep_ = true;
     }
     if (scene_) {
         scene_->Update();
@@ -80,6 +81,13 @@ void SceneManager::ChangeScene(const std::string& sceneName)
 {
     assert(sceneFactory_);
     nextScene_ = sceneFactory_->CreateScene(sceneName);
+}
+
+bool SceneManager::ConsumeSceneChanged()
+{
+    bool changed = sceneChangedThisStep_;
+    sceneChangedThisStep_ = false;
+    return changed;
 }
 
 } // namespace F9Engine

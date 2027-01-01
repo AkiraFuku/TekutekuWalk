@@ -52,6 +52,9 @@ public:
     Microsoft::WRL::ComPtr<ID3D12CommandQueue> GetCommandQueue() const {
         return commandQueue_.Get();
     }
+    const std::string& GetAdapterName() const {
+        return adapterName_;
+    }
     // コンパイルシェーダー
     Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(const std::wstring& filePath,
         const wchar_t* profile);
@@ -228,6 +231,7 @@ private:
     UINT64 screenshotTotalBytes_ = 0;
     UINT screenshotWidth_ = 0;
     UINT screenshotHeight_ = 0;
+    std::string adapterName_ = "Unknown GPU";
 };
 
 } // namespace F9Engine

@@ -16,12 +16,14 @@
 #include "ModelManager.h"//フレームワークに移植
 #include "SrvManager.h"//フレームワークに移植
 #include <fstream>
-#include <iostream> 
+#include <iostream>
+#include <algorithm>
 #include "PSOManager.h"
 #include "LightManager.h"
 #include "OffScreen.h"
 #include "JsonManager.h"
 #include "PrimitiveDrawer.h"
+#include "PerfRecorder.h"
 
 namespace F9Engine {
 
@@ -111,12 +113,17 @@ void Framework::Initialize()
     Object3dCommon::GetInstance()->Initialize();
     PbdCommon::GetInstance()->Initialize();
     Audio::GetInstance()->Initialize();
-
-
+    PerfRecorder::GetInstance()->Initialize(
+        DXCommon::GetInstance()->GetDevice().Get(),
+        DXCommon::GetInstance()->GetCommandQueue().Get(),
+        DXCommon::GetInstance()->GetAdapterName(),
+        WinApp::kClientWidth,
+        WinApp::kClientHeight);
 }
 
 void Framework::Finalize()
 {
+    PerfRecorder::GetInstance()->Finalize();
     JsonManager::GetInstance()->Finalize();
     LightManager::GetInstance()->Finalize();
     SrvManager::GetInstance()->Finalize();
@@ -181,13 +188,17 @@ void Framework::Update()
         EditorManager::GetInstance()->UpdateDebugCamera();
     }
 #endif
+}
+
+void Framework::PostUpdate()
+{
     Scene* curScene = SceneManager::GetInstance()->GetCurrentScene();
     bool pauseAudio = curScene ? curScene->IsEditorPaused() : false;
     Audio::GetInstance()->SetGlobalPaused(pauseAudio);
     Audio::GetInstance()->Update();
     LightManager::GetInstance()->Update();
 
-     OffScreen::GetInstance()->Update();
+    OffScreen::GetInstance()->Update();
 }
 
 void Framework::PreDraw()
@@ -239,14 +250,69 @@ void Framework::Draw()
 }
 void Framework::Run()
 {
+    constexpr double kFixedStepSec = 1.0 / 60.0;
+    constexpr double kSnapMinSec = 1.0 / 68.0;
+    constexpr double kSnapMaxSec = 1.0 / 54.0;
+    constexpr double kMaxFrameDeltaSec = 0.1;
+    constexpr int kMaxSubSteps = 4;
+
     Initialize();
+    lastFrameTime_ = std::chrono::steady_clock::now();
+    accumulator_ = 0.0;
+    isFirstFrame_ = true;
+
     while (true) {
+        auto now = std::chrono::steady_clock::now();
+        double rawDeltaSec = kFixedStepSec;
+        double frameDelta = kFixedStepSec;
+        if (isFirstFrame_) {
+            isFirstFrame_ = false;
+        } else {
+            rawDeltaSec = std::chrono::duration<double>(now - lastFrameTime_).count();
+            frameDelta = rawDeltaSec;
+            if (frameDelta >= kSnapMinSec && frameDelta <= kSnapMaxSec) {
+                frameDelta = kFixedStepSec;
+            }
+            frameDelta = std::clamp(frameDelta, 0.0, kMaxFrameDeltaSec);
+        }
+        lastFrameTime_ = now;
+        accumulator_ += frameDelta;
+
+        PerfRecorder::GetInstance()->BeginFrame();
+
         Update();
         if (IsEnd()) {
             break;
         }
+
+        int stepCount = 0;
+        while (accumulator_ >= kFixedStepSec && stepCount < kMaxSubSteps) {
+            if (stepCount > 0) {
+                Input::GetInstance()->ConsumeTriggers();
+                PrimitiveDrawer::GetInstance()->Clear();
+            }
+
+            FixedUpdate();
+
+            if (SceneManager::GetInstance()->ConsumeSceneChanged()) {
+                lastFrameTime_ = std::chrono::steady_clock::now();
+                accumulator_ = 0.0;
+                break;
+            }
+
+            accumulator_ -= kFixedStepSec;
+            ++stepCount;
+        }
+
+        // スパイラル・オブ・デス防止（最大更新回数に達しても大きく遅れている場合は残差を捨てる）
+        if (stepCount == kMaxSubSteps && accumulator_ > kFixedStepSec) {
+            accumulator_ = 0.0;
+        }
+
+        PostUpdate();
         PreDraw();
         Draw();
+        PerfRecorder::GetInstance()->EndFrame(rawDeltaSec);
     }
     Finalize();
 }

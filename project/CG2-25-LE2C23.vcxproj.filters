@@ -260,6 +260,9 @@
     <ClCompile Include="application\scene\GameScene.cpp">
       <Filter>application\scene</Filter>
     </ClCompile>
+    <ClCompile Include="application\scene\GameSceneDebugUI.cpp">
+      <Filter>application\scene</Filter>
+    </ClCompile>
     <ClCompile Include="application\scene\TitleScene.cpp">
       <Filter>application\scene</Filter>
     </ClCompile>
@@ -494,6 +497,9 @@
       <Filter>application\object\player\Behavior</Filter>
     </ClCompile>
     <ClCompile Include="engine\Tool\PrimitiveDrawer.cpp">
+      <Filter>engine\Tool</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\Tool\PerfRecorder.cpp">
       <Filter>engine\Tool</Filter>
     </ClCompile>
     <ClCompile Include="application\Rail\RailMover.cpp">
@@ -909,6 +915,9 @@
       <Filter>application\object\player\Behavior</Filter>
     </ClInclude>
     <ClInclude Include="engine\Tool\PrimitiveDrawer.h">
+      <Filter>engine\Tool</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\Tool\PerfRecorder.h">
       <Filter>engine\Tool</Filter>
     </ClInclude>
     <ClInclude Include="application\Rail\RailMover.h">

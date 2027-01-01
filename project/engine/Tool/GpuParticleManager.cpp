@@ -1,4 +1,5 @@
 #include "GpuParticleManager.h"
+#include "JsonManager.h"
 #include "SrvManager.h"
 #include "TextureManager.h"
 #include <numbers>
@@ -84,6 +85,7 @@ void GpuParticleManager::Initialize() {
     CreateSharedResources();
     CreatePrimitiveBuffers();
     totalTime_ = 0.0f;
+    frameDeltaAccum_ = 0.0f;
 }
 
 void GpuParticleManager::Finalize() {
@@ -562,9 +564,10 @@ void GpuParticleManager::Update() {
     if (!isActive_) return;
 
     totalTime_ += DXCommon::kDeltaTime;
+    frameDeltaAccum_ += DXCommon::kDeltaTime;
     if (perFrameData_) {
         perFrameData_->time = totalTime_;
-        perFrameData_->deltaTime = DXCommon::kDeltaTime;
+        perFrameData_->deltaTime = frameDeltaAccum_;
     }
 
     if (camera_) {
@@ -716,6 +719,99 @@ void GpuParticleManager::Draw() {
             commandList->DrawInstanced(prim.vertexCount, kMaxParticles, 0, 0);
         }
     }
+
+    frameDeltaAccum_ = 0.0f;
+}
+
+bool GpuParticleManager::LoadEffectsFromJson(const std::string& filePath) {
+    auto* jsonMgr = JsonManager::GetInstance();
+    if (!jsonMgr->Load("GpuParticleEffects", filePath)) {
+        return false;
+    }
+    const auto& root = jsonMgr->Get("GpuParticleEffects");
+    if (!root.contains("effects") || !root["effects"].is_array()) {
+        return false;
+    }
+
+    auto readVec2 = [](const JsonManager::json& j, const char* key, Vector2& out) {
+        if (j.contains(key) && j[key].is_array() && j[key].size() >= 2) {
+            out = { j[key][0].get<float>(), j[key][1].get<float>() };
+        }
+    };
+    auto readVec3 = [](const JsonManager::json& j, const char* key, Vector3& out) {
+        if (j.contains(key) && j[key].is_array() && j[key].size() >= 3) {
+            out = { j[key][0].get<float>(), j[key][1].get<float>(), j[key][2].get<float>() };
+        }
+    };
+    auto readVec4 = [](const JsonManager::json& j, const char* key, Vector4& out) {
+        if (j.contains(key) && j[key].is_array() && j[key].size() >= 4) {
+            out = { j[key][0].get<float>(), j[key][1].get<float>(), j[key][2].get<float>(), j[key][3].get<float>() };
+        }
+    };
+    auto parseBlendMode = [](const std::string& s) {
+        if (s == "Normal")   return BlendMode::Normal;
+        if (s == "Subtract") return BlendMode::Subtract;
+        if (s == "Multiply") return BlendMode::Multiply;
+        if (s == "Screen")   return BlendMode::Screen;
+        if (s == "None")     return BlendMode::None;
+        return BlendMode::Add;
+    };
+    auto parseEffectType = [](const std::string& s) {
+        if (s == "Ring")     return EffectType::Ring;
+        if (s == "Cylinder") return EffectType::Cylinder;
+        return EffectType::Plane;
+    };
+
+    for (const auto& item : root["effects"]) {
+        if (!item.is_object()) continue;
+        const std::string groupName = item.value("group", "");
+        const std::string effectName = item.value("name", "");
+        const std::string texturePath = item.value("texture", "");
+        if (groupName.empty() || effectName.empty() || texturePath.empty()) continue;
+
+        EmitterConfig cfg{};
+        if (item.contains("config") && item["config"].is_object()) {
+            const auto& c = item["config"];
+            cfg.count = std::clamp(c.value("count", cfg.count), 1u, kMaxParticles);
+            readVec3(c, "emitRangeMin", cfg.emitRangeMin);
+            readVec3(c, "emitRangeMax", cfg.emitRangeMax);
+            cfg.lifeTimeMin = (std::max)(0.01f, c.value("lifeTimeMin", cfg.lifeTimeMin));
+            cfg.lifeTimeMax = (std::max)(cfg.lifeTimeMin, c.value("lifeTimeMax", cfg.lifeTimeMax));
+            readVec3(c, "startScaleMin", cfg.startScaleMin);
+            readVec3(c, "startScaleMax", cfg.startScaleMax);
+            readVec3(c, "endScaleMin", cfg.endScaleMin);
+            readVec3(c, "endScaleMax", cfg.endScaleMax);
+            readVec3(c, "rotateMin", cfg.rotateMin);
+            readVec3(c, "rotateMax", cfg.rotateMax);
+            readVec3(c, "velocityMin", cfg.velocityMin);
+            readVec3(c, "velocityMax", cfg.velocityMax);
+            readVec4(c, "startColorMin", cfg.startColorMin);
+            readVec4(c, "startColorMax", cfg.startColorMax);
+            readVec4(c, "endColorMin", cfg.endColorMin);
+            readVec4(c, "endColorMax", cfg.endColorMax);
+            readVec3(c, "angularVelocityMin", cfg.angularVelocityMin);
+            readVec3(c, "angularVelocityMax", cfg.angularVelocityMax);
+            readVec2(c, "uvOffset", cfg.uvOffset);
+            readVec2(c, "uvScale", cfg.uvScale);
+            readVec2(c, "uvScrollSpeed", cfg.uvScrollSpeed);
+            cfg.uvTwist = c.value("uvTwist", cfg.uvTwist);
+            cfg.flipUvY = c.value("flipUvY", cfg.flipUvY);
+            cfg.useUvWrap = c.value("useUvWrap", cfg.useUvWrap);
+            cfg.drag = (std::max)(0.0f, c.value("drag", cfg.drag));
+            cfg.gravity = c.value("gravity", cfg.gravity);
+        }
+
+        RegisterEffectGroup(
+            groupName,
+            effectName,
+            texturePath,
+            cfg,
+            item.value("useBillboard", true),
+            item.value("useVelocityStretch", false),
+            parseBlendMode(item.value("blendMode", "Add")),
+            parseEffectType(item.value("effectType", "Plane")));
+    }
+    return true;
 }
 
 } // namespace F9Engine

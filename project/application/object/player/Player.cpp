@@ -15,7 +15,9 @@
 #include "PlayerCustomizeManager.h"
 #include "PlayerState.h"
 #include "PrimitiveDrawer.h"
+#include "PerfRecorder.h"
 #include "Projectile.h"
+#include <chrono>
 #include "RailMover.h"
 #include "RailPath.h"
 #include "Scene.h"
@@ -1289,7 +1291,13 @@ void Player::HandleInput() {
     return;
   }
 
+  auto inputStart = std::chrono::steady_clock::now();
   CommandBuffer &commands = inputHandler_->HandleInput();
+  auto inputEnd = std::chrono::steady_clock::now();
+  double inputUs = std::chrono::duration<double, std::micro>(inputEnd - inputStart).count();
+  PerfRecorder::GetInstance()->RecordInputSample(
+      inputUs, commands.Size(), sizeof(CommandVariant), sizeof(CommandBuffer),
+      CommandBuffer::kMaxCommands);
   for (size_t i = 0; i < commands.Size(); ++i) {
     ICommand *command = commands.Get(i);
     if (command && command->GetType() == CommandType::LockOnToggle) {

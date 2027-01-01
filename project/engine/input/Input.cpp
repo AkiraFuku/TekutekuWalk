@@ -137,6 +137,18 @@ void Input::Update()
     }
 }
 
+void Input::ConsumeTriggers()
+{
+    std::memcpy(preKey, key, sizeof(key));
+    preMouseState = mouseState;
+    mouseState.lX = 0;
+    mouseState.lY = 0;
+    mouseState.lZ = 0;
+    for (int i = 0; i < XUSER_MAX_COUNT; ++i) {
+        preState_[i] = state_[i];
+    }
+}
+
 bool Input::PushedKeyDown(BYTE keys)
 {
     if (isGameInputBlocked_) return false;

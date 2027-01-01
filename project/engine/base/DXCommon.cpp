@@ -632,6 +632,7 @@ void DXCommon::CreateDevice()
         hr_ = useAdapter.Get()->GetDesc3(&adapterDesc);
         assert(SUCCEEDED(hr_));
         if (!(adapterDesc.Flags & DXGI_ADAPTER_FLAG3_SOFTWARE)) {
+            adapterName_ = StringUtility::ConvertString(adapterDesc.Description);
             Logger::Log(StringUtility::ConvertString(std::format(L"Use Adapter:{}\n", adapterDesc.Description)));
             break;
         }
