@@ -44,10 +44,15 @@ private:
         std::string name;        // 表示名 (例: "Stage 1", "タイトルに戻る")
         std::string filePath;    // JSONファイルパス (ステージの場合)
         std::string description; // 説明
-        std::string textureName; // stageTitle内の画像ファイル名 (例: "Stage1.png")
+        std::string iconPath;    // ステージアイコン画像パス (例: "resources/stageTitle/Stage1.png")
         bool isSelectable = true; // 選択可能かどうかのフラグ
-        std::string telopTextureName = ""; // キューブ下に表示するテロップ画像名 (空なら非表示)
+        std::string telopPath = ""; // キューブ下に表示するテロップ画像パス (空なら非表示)
     };
+
+    /// <summary>
+    /// ステージリストJSONを読み込み、有効なステージ項目＋システム項目を構築する
+    /// </summary>
+    void LoadStageList(const std::string& listPath = "resources/config/stage_list.json");
 
     /// <summary>
     /// 指定方向(+1 / -1)にある次の選択可能な項目へ移動する

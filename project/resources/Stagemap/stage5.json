@@ -1,5 +1,9 @@
 {
     "name": "scene",
+    "display_name": "Stage 5",
+    "description": "巨大ステージ 5",
+    "select_icon": "resources/stageTitle/Stage5.png",
+    "select_telop": "",
     "coordinate_system": "GAME",
     "objects": [
         {

@@ -47,27 +47,22 @@ void StageSelectScene::Initialize()
     skyBox_->SetTextureByFilePath("resources/output_skybox.dds");
     Object3dCommon::GetInstance()->SetDefaultSkyBox(skyBox_.get());
 
-    // ステージ＆タイトル戻る項目の構築
+    // ステージリストJSONから有効なステージ＆システム項目を構築
     const std::string kTextureDir = "resources/stageTitle/";
-    itemList_ = {
-        // { 種類, 表示名, JSONパス, 説明, 画像, 選択可能フラグ, テロップ画像 }
-        { ItemType::Stage, "Tutorial", "resources/Stagemap/tutorial.json", "操作練習・チュートリアルステージ", "Test.png", true, "telop_tutorial.png" },
-        // ※ Stage 1 は旧 Stage 5 の内容 (stage5.json) を使用
-        { ItemType::Stage, "Stage 1", "resources/Stagemap/stage5.json", "基本ステージ 1", "Stage1.png", true, "" },
-        { ItemType::Stage, "Stage 1 (Abyss)", "resources/Stagemap/stage1_abyss.json", "ステージ 1（くぼみ奈落版）", "Stage1.png", true, "" },
-        { ItemType::Stage, "Stage 2", "resources/Stagemap/ring_island.json", "リング状浮島＆PBD垂れ幕ゲート", "Stage2.png", true },
-        { ItemType::Stage, "Stage 3", "resources/Stagemap/stage3.json", "上級ステージ 3", "Stage3.png", false },
-        { ItemType::Stage, "Stage 4", "resources/Stagemap/stage4.json", "高難易度ステージ 4", "Stage4.png", false },
-        { ItemType::Stage, "Stage 5", "resources/Stagemap/stage5.json", "巨大ステージ 5", "Stage5.png", false },
-        { ItemType::Stage, "Test Stage", "resources/Stagemap/test_stage.json", "開発・テスト用ステージ", "Test.png", true },
-        { ItemType::Stage, "Doc: Action", "resources/Stagemap/doc_action_showcase.json", "資料撮影用（アクション・レール・カメラ）", "Test.png", true },
-        { ItemType::Stage, "Doc: Boss", "resources/Stagemap/doc_boss_showcase.json", "資料撮影用（ボス・GPU PBD布物理）", "Stage2.png", true },
-        { ItemType::Customize, "Customize", "", "武器・足パーツを換装するガレージ", "Customize.png", true, "telop_customize.png" },
-        { ItemType::BackToTitle, "Title に戻る", "", "タイトル画面に戻ります", "Back.png", true },
-    };
+    LoadStageList("resources/config/stage_list.json");
 
     // ModelManager を使ってキューブモデルを生成
     ModelManager::GetInstance()->CreateBoxModel("StageSelectCube");
+
+    auto resolveTexturePath = [&](const std::string& path) -> std::string {
+        if (path.empty()) {
+            return "";
+        }
+        if (path.find('/') != std::string::npos || path.find('\\') != std::string::npos) {
+            return path;
+        }
+        return kTextureDir + path;
+    };
 
     // 各項目に対応するキューブオブジェクトを生成
     cubeObjects_.clear();
@@ -79,25 +74,28 @@ void StageSelectScene::Initialize()
         auto cube = std::make_unique<Object3d>();
         cube->Initialize();
         cube->SetModel("StageSelectCube");
-        if (!itemList_[i].textureName.empty()) {
-            cube->SetTexture(kTextureDir + itemList_[i].textureName);
+        const std::string resolvedIconPath = resolveTexturePath(itemList_[i].iconPath);
+        if (!resolvedIconPath.empty()) {
+            TextureManager::GetInstance()->LoadTexture(resolvedIconPath);
+            cube->SetTexture(resolvedIconPath);
         }
         cube->SetCamera(activeCamera_);
         cubeObjects_.push_back(std::move(cube));
 
         // ステージテロップ用スプライトの生成（キューブの下に表示）
-        if (!itemList_[i].telopTextureName.empty() &&
-            telopSprites_.find(itemList_[i].telopTextureName) == telopSprites_.end()) {
-            const std::string telopPath = kTextureDir + itemList_[i].telopTextureName;
-            TextureManager::GetInstance()->LoadTexture(telopPath);
+        const std::string resolvedTelopPath = resolveTexturePath(itemList_[i].telopPath);
+        if (!resolvedTelopPath.empty() &&
+            telopSprites_.find(resolvedTelopPath) == telopSprites_.end()) {
+            TextureManager::GetInstance()->LoadTexture(resolvedTelopPath);
             auto telop = std::make_unique<Sprite>();
-            telop->Initialize(telopPath);
+            telop->Initialize(resolvedTelopPath);
             telop->SetAnchorPoint({ 0.5f, 0.5f });
             telop->SetSize({ 340.0f, 68.0f });
             telop->SetPosition({ static_cast<float>(WinApp::kClientWidth) * 0.5f, 365.0f });
             telop->Update();
-            telopSprites_[itemList_[i].telopTextureName] = std::move(telop);
+            telopSprites_[resolvedTelopPath] = std::move(telop);
         }
+        itemList_[i].telopPath = resolvedTelopPath;
     }
 
     // 換装項目キューブに併設する小屋ガレージモデルの読み込み＆生成
@@ -181,6 +179,80 @@ void StageSelectScene::Finalize()
     playerAnimation_.reset();
     stageBackground_.reset();
     terrain_.reset();
+}
+
+void StageSelectScene::LoadStageList(const std::string& listPath)
+{
+    itemList_.clear();
+
+    bool ok = false;
+    auto listRoot = JsonManager::GetInstance()->LoadDirect(listPath, &ok);
+    if (ok && listRoot.is_object() && listRoot.contains("stages") && listRoot["stages"].is_array()) {
+        std::string stageFolder = listRoot.value("stageFolder", "resources/Stagemap");
+        while (!stageFolder.empty() && (stageFolder.back() == '/' || stageFolder.back() == '\\')) {
+            stageFolder.pop_back();
+        }
+
+        for (const auto& entry : listRoot["stages"]) {
+            if (!entry.is_object()) {
+                continue;
+            }
+            // 無効化されているステージは表示しない
+            if (!entry.value("enabled", true)) {
+                continue;
+            }
+
+            std::string rawPath = entry.value("path", entry.value("file", ""));
+            if (rawPath.empty()) {
+                continue;
+            }
+
+            std::string stagePath = rawPath;
+            if (rawPath.find('/') == std::string::npos && rawPath.find('\\') == std::string::npos && !stageFolder.empty()) {
+                stagePath = stageFolder + "/" + rawPath;
+            }
+
+            SelectItem item;
+            item.type = ItemType::Stage;
+            item.name = rawPath;
+            item.filePath = stagePath;
+            item.isSelectable = entry.value("selectable", true);
+
+            // 各ステージJSONから表示名・説明・アイコン・テロップを読み込む
+            if (std::filesystem::exists(stagePath)) {
+                bool stageOk = false;
+                auto stageJson = JsonManager::GetInstance()->LoadDirect(stagePath, &stageOk);
+                if (stageOk && stageJson.is_object()) {
+                    item.name        = stageJson.value("display_name", stageJson.value("name", rawPath));
+                    item.description = stageJson.value("description", "");
+                    item.iconPath    = stageJson.value("select_icon", "");
+                    item.telopPath   = stageJson.value("select_telop", "");
+                }
+            }
+
+            // リスト側で個別指定がある場合は上書きする
+            if (entry.contains("name") && entry["name"].is_string()) {
+                item.name = entry["name"].get<std::string>();
+            }
+            if (entry.contains("description") && entry["description"].is_string()) {
+                item.description = entry["description"].get<std::string>();
+            }
+            if (entry.contains("select_icon") && entry["select_icon"].is_string()) {
+                item.iconPath = entry["select_icon"].get<std::string>();
+            }
+            if (entry.contains("select_telop") && entry["select_telop"].is_string()) {
+                item.telopPath = entry["select_telop"].get<std::string>();
+            }
+
+            itemList_.push_back(std::move(item));
+        }
+    } else {
+        OutputDebugStringA(("[StageSelectScene] Failed to load stage list: " + listPath + "\n").c_str());
+    }
+
+    // システム項目（Customize / Title に戻る）を末尾に追加
+    itemList_.push_back({ ItemType::Customize, "Customize", "", "武器・足パーツを換装するガレージ", "resources/stageTitle/Customize.png", true, "resources/stageTitle/telop_customize.png" });
+    itemList_.push_back({ ItemType::BackToTitle, "Title に戻る", "", "タイトル画面に戻ります", "resources/stageTitle/Back.png", true, "" });
 }
 
 void StageSelectScene::MoveSelection(int direction)
@@ -299,7 +371,11 @@ void StageSelectScene::Update()
 
         for (int i = 0; i < count; ++i) {
             ImGui::PushID(i);
-            ImGui::Checkbox("##Selectable", &itemList_[i].isSelectable);
+            if (ImGui::Checkbox("##Selectable", &itemList_[i].isSelectable)) {
+                if (!CanSelectItem(selectedIndex_)) {
+                    MoveSelection(1);
+                }
+            }
             ImGui::SameLine();
             if (itemList_[i].isSelectable) {
                 ImGui::RadioButton(itemList_[i].name.c_str(), &selectedIndex_, i);
@@ -577,6 +653,13 @@ void StageSelectScene::Update()
                 cubeObjects_[i]->SetRotate({ 0.0f, itemAngle, 0.0f });
             }
 
+            // 選択不可（ロック中）のキューブは暗く表示して識別しやすくする
+            if (itemList_[i].isSelectable) {
+                cubeObjects_[i]->SetModelColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+            } else {
+                cubeObjects_[i]->SetModelColor({ 0.35f, 0.35f, 0.35f, 1.0f });
+            }
+
             cubeObjects_[i]->Update();
         }
     }
@@ -647,8 +730,8 @@ void StageSelectScene::Update()
     }
     // --- ステージテロップの更新 ---
     if (selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(itemList_.size())) {
-        const std::string& telopName = itemList_[selectedIndex_].telopTextureName;
-        auto it = telopSprites_.find(telopName);
+        const std::string& telopPath = itemList_[selectedIndex_].telopPath;
+        auto it = telopSprites_.find(telopPath);
         if (it != telopSprites_.end() && it->second) {
             float scale = isDecided_ ? 1.08f : 1.0f;
             it->second->SetSize({ 340.0f * scale, 68.0f * scale });
@@ -705,8 +788,8 @@ void StageSelectScene::Draw()
 
     // 選択中キューブの下にステージテロップを描画
     if (selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(itemList_.size())) {
-        const std::string& telopName = itemList_[selectedIndex_].telopTextureName;
-        auto it = telopSprites_.find(telopName);
+        const std::string& telopPath = itemList_[selectedIndex_].telopPath;
+        auto it = telopSprites_.find(telopPath);
         if (it != telopSprites_.end() && it->second) {
             it->second->Draw();
         }

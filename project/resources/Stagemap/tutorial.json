@@ -1,5 +1,9 @@
 {
     "name": "TutorialStage",
+    "display_name": "Tutorial",
+    "description": "操作練習・チュートリアルステージ",
+    "select_icon": "resources/stageTitle/Test.png",
+    "select_telop": "resources/stageTitle/telop_tutorial.png",
     "coordinate_system": "GAME",
     "objects": [
         {

@@ -1,5 +1,9 @@
 {
     "name": "scene",
+    "display_name": "Stage 3",
+    "description": "上級ステージ 3",
+    "select_icon": "resources/stageTitle/Stage3.png",
+    "select_telop": "",
     "coordinate_system": "GAME",
     "objects": [
         {

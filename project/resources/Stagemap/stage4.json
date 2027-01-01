@@ -1,5 +1,9 @@
 {
     "name": "scene",
+    "display_name": "Stage 4",
+    "description": "高難易度ステージ 4",
+    "select_icon": "resources/stageTitle/Stage4.png",
+    "select_telop": "",
     "coordinate_system": "GAME",
     "objects": [
         {

@@ -1,5 +1,9 @@
 {
     "name": "scene",
+    "display_name": "Old Stage 2",
+    "description": "旧ステージ 2",
+    "select_icon": "resources/stageTitle/Stage2.png",
+    "select_telop": "",
     "coordinate_system": "GAME",
     "objects": [
         {

@@ -322,7 +322,11 @@ LevelData LevelLoader::Load(const std::string& filePath)
         return result;
     }
 
-    result.sceneName = root.value("name", "unnamed");
+    result.sceneName   = root.value("name", "unnamed");
+    result.displayName = root.value("display_name", result.sceneName);
+    result.description = root.value("description", "");
+    result.selectIcon  = root.value("select_icon", "");
+    result.selectTelop = root.value("select_telop", "");
     bool isGameCoords = (root.value("coordinate_system", "BLENDER") == "GAME");
 
     if (root.contains("objects") && root["objects"].is_array()) {

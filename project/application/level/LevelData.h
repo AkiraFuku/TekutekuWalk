@@ -133,6 +133,10 @@ struct LevelObjectData {
 
 // ─── レベル全体データ ─────────────────────────────────────────────────
 struct LevelData {
-    std::string                 sceneName;  ///< シーン名
-    std::vector<LevelObjectData> objects;   ///< トップレベルオブジェクト一覧
+    std::string                 sceneName;    ///< シーン名
+    std::string                 displayName;  ///< セレクト画面用の表示名
+    std::string                 description;  ///< セレクト画面用の説明文
+    std::string                 selectIcon;   ///< セレクト画面用のステージアイコン画像パス
+    std::string                 selectTelop;  ///< セレクト画面用のテロップ画像パス
+    std::vector<LevelObjectData> objects;     ///< トップレベルオブジェクト一覧
 };

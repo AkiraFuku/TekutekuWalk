@@ -1,5 +1,9 @@
 {
     "name": "RingIslandStage",
+    "display_name": "Stage 2",
+    "description": "リング状浮島＆PBD垂れ幕ゲート",
+    "select_icon": "resources/stageTitle/Stage2.png",
+    "select_telop": "",
     "coordinate_system": "GAME",
     "objects": [
         {

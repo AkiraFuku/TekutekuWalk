@@ -1,5 +1,9 @@
 {
     "name": "DocBossShowcase",
+    "display_name": "Doc: Boss",
+    "description": "資料撮影用（ボス・GPU PBD布物理）",
+    "select_icon": "resources/stageTitle/Stage2.png",
+    "select_telop": "",
     "coordinate_system": "GAME",
     "objects": [
         {

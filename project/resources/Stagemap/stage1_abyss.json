@@ -1,5 +1,9 @@
 {
     "name":  "scene",
+    "display_name":  "Stage 1 (Abyss)",
+    "description":  "ステージ 1（くぼみ奈落版）",
+    "select_icon":  "resources/stageTitle/Stage1.png",
+    "select_telop":  "",
     "coordinate_system":  "GAME",
     "objects":  [
                     {

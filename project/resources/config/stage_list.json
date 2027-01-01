@@ -1,0 +1,15 @@
+{
+    "stageFolder": "resources/Stagemap",
+    "stages": [
+        { "file": "tutorial.json",            "enabled": true,  "selectable": true  },
+        { "file": "stage1_abyss.json",        "enabled": true,  "selectable": true  },
+        { "file": "ring_island.json",         "enabled": true,  "selectable": true  },
+        { "file": "stage3.json",              "enabled": true,  "selectable": false },
+        { "file": "stage4.json",              "enabled": true,  "selectable": false },
+        { "file": "stage5.json",              "enabled": true,  "selectable": false },
+        { "file": "stage1.json",              "enabled": false, "selectable": true  },
+        { "file": "test_stage.json",          "enabled": false, "selectable": true  },
+        { "file": "doc_action_showcase.json", "enabled": false, "selectable": true  },
+        { "file": "doc_boss_showcase.json",   "enabled": false, "selectable": true  }
+    ]
+}

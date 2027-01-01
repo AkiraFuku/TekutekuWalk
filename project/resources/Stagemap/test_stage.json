@@ -1,5 +1,9 @@
 {
     "name": "TestStage",
+    "display_name": "Test Stage",
+    "description": "開発・テスト用ステージ",
+    "select_icon": "resources/stageTitle/Test.png",
+    "select_telop": "",
     "coordinate_system": "GAME",
     "objects": [
         {
